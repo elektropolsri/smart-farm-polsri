@@ -17,7 +17,7 @@ class DeviceSeeder extends Seeder
         // Seed Nodes
         $nodeL1Id = DB::table('nodes')->insertGetId([
             'area_id' => null,
-            'name' => 'Level Gateway 1',
+            'name' => 'Level Sensor 1',
             'mqtt_topic' => 'T3/rain/level/1',
             'filter_key' => null,
             'filter_value' => null,
@@ -28,7 +28,7 @@ class DeviceSeeder extends Seeder
 
         $nodeL2Id = DB::table('nodes')->insertGetId([
             'area_id' => null,
-            'name' => 'Level Gateway 2',
+            'name' => 'Level Sensor 2',
             'mqtt_topic' => 'T3/rain/level/2',
             'filter_key' => null,
             'filter_value' => null,
@@ -39,10 +39,10 @@ class DeviceSeeder extends Seeder
 
         $nodeRain1Id = DB::table('nodes')->insertGetId([
             'area_id' => null,
-            'name' => 'Rain Station Node 1',
+            'name' => 'Rain Station 1',
             'mqtt_topic' => 'T3/rain/bucket/1',
-            'filter_key' => 'name',
-            'filter_value' => 'rain_station_1',
+            'filter_key' => null,
+            'filter_value' => null,
             'is_active' => true,
             'created_at' => now(),
             'updated_at' => now(),
@@ -50,10 +50,10 @@ class DeviceSeeder extends Seeder
 
         $nodeRain2Id = DB::table('nodes')->insertGetId([
             'area_id' => null,
-            'name' => 'Rain Station Node 2',
+            'name' => 'Rain Station 2',
             'mqtt_topic' => 'T3/rain/bucket/2',
-            'filter_key' => 'name',
-            'filter_value' => 'rain_station_2',
+            'filter_key' => null,
+            'filter_value' => null,
             'is_active' => true,
             'created_at' => now(),
             'updated_at' => now(),
@@ -64,7 +64,7 @@ class DeviceSeeder extends Seeder
             // Level 1 Sensors
             [
                 'node_id' => $nodeL1Id,
-                'name' => 'Level Sensor 1',
+                'name' => 'Level Rate 1',
                 'value_path' => 'val',
                 'type' => 'level',
                 'unit' => 'mm',
@@ -74,7 +74,7 @@ class DeviceSeeder extends Seeder
             // Level 2 Sensors
             [
                 'node_id' => $nodeL2Id,
-                'name' => 'Level Sensor 2',
+                'name' => 'Level Rate 2',
                 'value_path' => 'val',
                 'type' => 'level',
                 'unit' => 'mm',
