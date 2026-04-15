@@ -66,7 +66,7 @@
                                 d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
                                 clip-rule="evenodd" />
                         </svg>
-                        Create Device
+                        Create Sensor
                     </button>
                 </div>
             </div>
@@ -81,10 +81,10 @@
                             No</th>
                         <th scope="col"
                             class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                            Name</th>
+                            Sensor Name</th>
                         <th scope="col"
                             class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                            MQTT Topic</th>
+                            Node / Hardware</th>
                         <th scope="col"
                             class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                             Value Path</th>
@@ -94,9 +94,7 @@
                         <th scope="col"
                             class="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                             Unit</th>
-                        <th scope="col"
-                            class="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                            Status</th>
+
                         <th scope="col"
                             class="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider w-24">
                             Action</th>
@@ -112,7 +110,7 @@
                                 {{ $device->name }}
                             </td>
                             <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-300">
-                                <code class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs">{{ $device->mqtt_topic ?? '—' }}</code>
+                                {{ $device->node->name ?? '—' }}
                             </td>
                             <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-300">
                                 <code class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs">{{ $device->value_path ?? 'RAW' }}</code>
@@ -126,12 +124,7 @@
                             <td class="px-4 py-4 whitespace-nowrap text-sm text-center text-gray-600 dark:text-gray-300">
                                 {{ $device->unit }}
                             </td>
-                            <td class="px-4 py-4 whitespace-nowrap text-sm text-center">
-                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium
-                                    {{ $device->is_active ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200' : 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200' }}">
-                                    {{ $device->is_active ? 'Active' : 'Inactive' }}
-                                </span>
-                            </td>
+
                             <td class="px-4 py-4 whitespace-nowrap text-sm font-medium">
                                 <div class="flex items-center justify-center space-x-2">
                                     <a href="{{ route('devices.edit', $device->id) }}"
@@ -174,7 +167,7 @@
                 <form method="POST" action={{ route('devices.store') }} class="p-6 space-y-4">
                     @csrf
                     <input type="hidden" name="is_active" value="1">
-                    <h2 class="text-md font-semibold text-gray-800 dark:text-white">Create New Device</h2>
+                    <h2 class="text-md font-semibold text-gray-800 dark:text-white">Create New Sensor</h2>
 
                     @error('error')
                         <x-error-alert message="{{ $message }}" />
@@ -191,16 +184,16 @@
                         <x-input-error :messages="$errors->get('name')" class="mt-2" />
                     </div>
 
-                    <!-- Area -->
+                    <!-- Node Selection -->
                     <div>
-                        <x-input-label for="area_id" :value="__('Area')" required class="text-xs" />
-                        <select id="area_id" name="area_id" class="block mt-1 w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white shadow-sm focus:ring-blue-500 focus:border-blue-500 text-sm">
-                            <option value="">-- No Area (Optional) --</option>
-                            @foreach ($areas as $area)
-                                <option value="{{ $area->id }}" {{ old('area_id') == $area->id ? 'selected' : '' }}>{{ $area->name }}</option>
+                        <x-input-label for="node_id" :value="__('Parent Node (Hardware)')" required class="text-xs" />
+                        <select id="node_id" name="node_id" class="block mt-1 w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white shadow-sm focus:ring-blue-500 focus:border-blue-500 text-sm">
+                            <option value="">-- Choose Node --</option>
+                            @foreach ($nodes as $node)
+                                <option value="{{ $node->id }}" {{ old('node_id') == $node->id ? 'selected' : '' }}>{{ $node->name }}</option>
                             @endforeach
                         </select>
-                        <x-input-error :messages="$errors->get('area_id')" class="mt-2" />
+                        <x-input-error :messages="$errors->get('node_id')" class="mt-2" />
                     </div>
 
                     <!-- Type & Unit -->
@@ -219,20 +212,14 @@
                         </div>
                     </div>
 
-                    <!-- MQTT Topic -->
-                    <div>
-                        <x-input-label for="mqtt_topic" :value="__('MQTT Topic')" class="text-xs" />
-                        <x-text-input id="mqtt_topic" class="block mt-1 w-full" type="text" name="mqtt_topic"
-                            :value="old('mqtt_topic')" placeholder="e.g. AP2/T1/Data" />
-                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">The MQTT topic this sensor's data arrives on.</p>
-                    </div>
+
 
                     <!-- Value Path -->
                     <div>
                         <x-input-label for="value_path" :value="__('Value Path (JSON)')" class="text-xs" />
-                        <x-text-input id="value_path" class="block mt-1 w-full" type="text" name="value_path"
-                            :value="old('value_path')" placeholder="e.g. sensors.level_a (leave empty for raw)" />
-                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">JSON path to extract value. Leave empty if payload is a raw number.</p>
+                        <x-text-input id="value_path" class="block mt-1 w-full font-mono text-sm" type="text" name="value_path"
+                            :value="old('value_path')" placeholder="e.g. mm_per_menit" />
+                        <p class="mt-1 text-[10px] text-gray-500 dark:text-gray-400">The JSON key to extract the numeric value (e.g. <code>temperature</code> or <code>sensors.level</code>). Leave empty if the MQTT payload is just a raw number.</p>
                     </div>
 
                     <div class="flex justify-end space-x-3 pt-4">
@@ -242,7 +229,7 @@
                         </button>
                         <button type="submit"
                             class="px-4 py-2 text-xs font-medium text-white bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl hover:from-blue-600 hover:to-purple-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transform hover:scale-105 transition-all duration-200 shadow-lg">
-                            Create Device
+                            Create Sensor
                         </button>
                     </div>
                 </form>
@@ -311,18 +298,10 @@
                     ],
 
                     columnDefs: [{
-                            targets: [0],
+                            targets: [0, 6],
                             orderable: false,
                             searchable: false,
-                            className: 'text-center'
-                        },
-                        {
-                            targets: [7],
-                            orderable: false,
-                            searchable: false,
-                            className: 'text-center'
-                        }
-                    ],
+                        }],
 
                     dom: '<"flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4"<"flex sm:flex-row sm:items-center gap-3"lB><""f>>rtip',
                     buttons: [{
@@ -334,14 +313,14 @@
                                 extend: 'copy',
                                 text: '📋 Copy to clipboard',
                                 exportOptions: {
-                                    columns: [1, 2, 3, 4, 5, 6]
+                                    columns: [1, 2, 3, 4, 5]
                                 }
                             },
                             {
                                 extend: 'excel',
                                 text: '📄 Export as Excel',
                                 exportOptions: {
-                                    columns: [1, 2, 3, 4, 5, 6]
+                                    columns: [1, 2, 3, 4, 5]
                                 }
                             },
                             {
@@ -350,14 +329,14 @@
                                 orientation: 'landscape',
                                 pageSize: 'A4',
                                 exportOptions: {
-                                    columns: [1, 2, 3, 4, 5, 6]
+                                    columns: [1, 2, 3, 4, 5]
                                 }
                             },
                             {
                                 extend: 'print',
                                 text: '🖨️ Print',
                                 exportOptions: {
-                                    columns: [1, 2, 3, 4, 5, 6]
+                                    columns: [1, 2, 3, 4, 5]
                                 }
                             }
                         ]

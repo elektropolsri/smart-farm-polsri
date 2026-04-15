@@ -159,11 +159,11 @@
         </div>
 
         <div class="space-y-8" data-device-grid>
-            @forelse ($groupedDevices as $areaName => $devices)
+            @forelse ($groupedDevices as $nodeName => $devices)
                 <div>
-                    @if ($areaName !== 'Tanpa Area')
+                    @if ($nodeName !== 'Standalone Sensors')
                         <h3 class="text-md font-semibold text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-700 pb-2 mb-4">
-                            Area: {{ $areaName }}
+                            Node: {{ $nodeName }}
                         </h3>
                     @endif
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">

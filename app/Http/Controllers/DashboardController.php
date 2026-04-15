@@ -9,20 +9,19 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        $devices = Device::with('area')
-            ->where('is_active', true)
+        $devices = Device::with('node')
             ->orderBy('name')
             ->get();
 
-        // Group devices by area name, use 'Tanpa Area' for devices without an area
+        // Group devices by node name
         $groupedDevices = $devices->groupBy(function ($device) {
-            return $device->area ? $device->area->name : 'Tanpa Area';
+            return $device->node ? $device->node->name : 'Standalone Sensors';
         });
 
-        // Ensure 'Tanpa Area' is always at the bottom if it exists
-        $tanpaArea = $groupedDevices->pull('Tanpa Area');
-        if ($tanpaArea) {
-            $groupedDevices->put('Tanpa Area', $tanpaArea);
+        // Ensure 'Standalone Sensors' is always at the bottom if it exists
+        $standalone = $groupedDevices->pull('Standalone Sensors');
+        if ($standalone) {
+            $groupedDevices->put('Standalone Sensors', $standalone);
         }
 
         return view('pages.dashboard.index', compact('groupedDevices'));

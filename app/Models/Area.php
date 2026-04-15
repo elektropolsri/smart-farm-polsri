@@ -11,13 +11,9 @@ class Area extends Model
         'name',
     ];
 
-    public function devices(): HasMany
+    public function nodes()
     {
-        return $this->hasMany(Device::class);
+        return $this->hasMany(Node::class);
     }
 
-    public function deviceReadings(): HasMany
-    {
-        return $this->hasMany(DeviceReading::class);
-    }
 }
