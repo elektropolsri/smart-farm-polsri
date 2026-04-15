@@ -14,6 +14,12 @@ const scenarios = [
             return JSON.stringify({
                 level_a: parseFloat((Math.random() * 50 + 100).toFixed(2)), // 100.00 - 150.00 cm
                 level_b: parseFloat((Math.random() * 50 + 100).toFixed(2)), // 100.00 - 150.00 cm
+                data: {
+                    level_c: parseFloat((Math.random() * 50 + 100).toFixed(2)), // 100.00 - 150.00 cm
+                    level_d: parseFloat((Math.random() * 50 + 100).toFixed(2)), // 100.00 - 150.00 cm
+                },
+                rainfall_a: parseFloat((Math.random() * 15).toFixed(2)), // 0.00 - 15.00 mm
+                rainfall_b: parseFloat((Math.random() * 15).toFixed(2)), // 0.00 - 15.00 mm
                 battery: Math.floor(Math.random() * 100), // Data ekstra, akan diabaikan mapper
                 timestamp: new Date().toISOString(),
             });
@@ -37,6 +43,26 @@ const scenarios = [
             return JSON.stringify({
                 value: parseFloat((Math.random() * 10).toFixed(2)), // 0.00 - 10.00 mm
                 status: "OK",
+            });
+        },
+    },
+    {
+        name: "Temperature",
+        topic: "coffee/storage",
+        type: "json_flat",
+        generate: () => {
+            return JSON.stringify({
+                Temperature: parseFloat((Math.random() * 10).toFixed(2)),
+            });
+        },
+    },
+    {
+        name: "Humidity",
+        topic: "coffee/storage",
+        type: "json_flat",
+        generate: () => {
+            return JSON.stringify({
+                Humidity: parseFloat((Math.random() * 10).toFixed(2)),
             });
         },
     },

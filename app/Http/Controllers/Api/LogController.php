@@ -20,7 +20,9 @@ class LogController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = DeviceReading::with('device:id,name,type,unit');
+        $query = DeviceReading::with(['device' => function ($q) {
+            $q->withTrashed()->select('id', 'name', 'type', 'unit');
+        }]);
 
         // Filter by specific device
         if ($request->filled('device_id') && $request->device_id !== 'all') {
@@ -32,7 +34,7 @@ class LogController extends Controller
             $searchTerm = strtolower($request->search);
             $query->where(function ($q) use ($searchTerm) {
                 $q->whereHas('device', function ($sub) use ($searchTerm) {
-                    $sub->whereRaw('LOWER(name) LIKE ?', ['%' . $searchTerm . '%']);
+                    $sub->withTrashed()->whereRaw('LOWER(name) LIKE ?', ['%' . $searchTerm . '%']);
                 })
                 ->orWhereRaw('CAST(CAST(value AS REAL) AS TEXT) LIKE ?', ['%' . $searchTerm . '%'])
                 ->orWhereRaw("LOWER(TO_CHAR(received_at, 'YYYY-MM-DD HH24:MI:SS')) LIKE ?", ['%' . $searchTerm . '%']);
@@ -94,7 +96,9 @@ class LogController extends Controller
 
     public function export(Request $request)
     {
-        $query = DeviceReading::with('device:id,name,type,unit');
+        $query = DeviceReading::with(['device' => function ($q) {
+            $q->withTrashed()->select('id', 'name', 'type', 'unit');
+        }]);
 
         if ($request->filled('start_date')) {
             $query->whereDate('received_at', '>=', $request->start_date);
