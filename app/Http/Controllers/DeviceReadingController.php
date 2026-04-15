@@ -14,7 +14,9 @@ class DeviceReadingController extends Controller
 {
     public function index(Request $request)
     {
-        $query = DeviceReading::with('device');
+        $query = DeviceReading::with(['device' => function ($q) {
+            $q->withTrashed();
+        }]);
 
         if ($request->filled('device_id') && $request->device_id !== 'all') {
             $query->where('device_id', $request->device_id);
@@ -66,7 +68,9 @@ class DeviceReadingController extends Controller
 
     public function filter(Request $request)
     {
-        $query = DeviceReading::with('device');
+        $query = DeviceReading::with(['device' => function ($q) {
+            $q->withTrashed();
+        }]);
 
         if ($request->filled('device_id') && $request->device_id !== 'all') {
             $query->where('device_id', $request->device_id);
@@ -98,7 +102,7 @@ class DeviceReadingController extends Controller
             'data' => $logs->map(function ($log, $index) {
                 return [
                     'no' => $index + 1,
-                    'device_name' => $log->device->name,
+                    'device_name' => $log->device->name ?? 'Deleted Device',
                     'type' => $log->device->type ?? 'level',
                     'value' => $log->value,
                     'unit' => $log->device->unit ?? 'mm',

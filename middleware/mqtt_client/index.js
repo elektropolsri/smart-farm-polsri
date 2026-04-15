@@ -166,9 +166,8 @@ async function handleMQTTMessage(topic, message) {
         const value = extractValue(payload, device.value_path);
 
         if (value === null || isNaN(value)) {
-            console.warn(
-                `⚠️ Could not extract value for "${device.name}" (path: ${device.value_path}) from topic ${topic}`
-            );
+            // Kita hilangkan console.warn ini agar terminal tidak penuh (spam)
+            // saat ada beberapa payload terpisah di dalam topic yang sama.
             continue;
         }
 

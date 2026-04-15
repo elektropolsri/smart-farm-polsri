@@ -19,7 +19,9 @@ class TrendingController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = DeviceReading::with('device:id,name,type,unit');
+        $query = DeviceReading::with(['device' => function ($q) {
+            $q->withTrashed();
+        }]);
 
         // Filter by specific device
         if ($request->filled('device_id') && $request->device_id !== 'all') {
