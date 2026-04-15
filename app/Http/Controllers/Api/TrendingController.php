@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Device;
 use App\Models\DeviceReading;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -15,20 +14,12 @@ class TrendingController extends Controller
      * GET /api/trending
      *
      * Returns time-series data grouped by device for charting.
-     * Supports filters: metric (temperature|humidity|battery), device_id, start_date, end_date.
-     * Defaults to today's temperature data when no filter is provided.
-     *
-     * Response format follows INTEGRATION_SOP.md §1 (envelope: success, message, data).
+     * Supports filters: device_id, start_date, end_date.
+     * Defaults to today's data when no filter is provided.
      */
     public function index(Request $request): JsonResponse
     {
-        $metric = $request->query('metric', 'temperature');
-        $allowedMetrics = ['temperature', 'humidity', 'battery'];
-        if (!in_array($metric, $allowedMetrics, true)) {
-            $metric = 'temperature';
-        }
-
-        $query = DeviceReading::with('device:id,name');
+        $query = DeviceReading::with('device:id,name,type,unit');
 
         // Filter by specific device
         if ($request->filled('device_id') && $request->device_id !== 'all') {
@@ -53,7 +44,7 @@ class TrendingController extends Controller
         }
 
         $readings = $query
-            ->select('id', 'device_id', $metric, 'received_at')
+            ->select('id', 'device_id', 'value', 'received_at')
             ->orderBy('received_at')
             ->get();
 
@@ -62,8 +53,9 @@ class TrendingController extends Controller
 
         $series = $readings
             ->groupBy('device_id')
-            ->map(function ($rows) use ($metric, $maxPointsPerDevice) {
-                $deviceName = optional($rows->first()->device)->name ?? 'Unknown Device';
+            ->map(function ($rows) use ($maxPointsPerDevice) {
+                $device = $rows->first()->device;
+                $deviceName = $device->name ?? 'Unknown Device';
                 $deviceId = $rows->first()->device_id;
 
                 // Sample evenly if too many data points
@@ -77,33 +69,27 @@ class TrendingController extends Controller
                     $rows = $sampled;
                 }
 
-                $data = $rows->map(function ($row) use ($metric) {
+                $data = $rows->map(function ($row) {
                     return [
                         'x' => $row->received_at->getTimestamp() * 1000,
-                        'y' => (float) $row->{$metric},
+                        'y' => (float) $row->value,
                     ];
                 })->values();
 
                 return [
                     'device_id' => $deviceId,
                     'name'      => $deviceName,
+                    'unit'      => $device->unit ?? 'mm',
+                    'type'      => $device->type ?? 'level',
                     'data'      => $data,
                 ];
             })
             ->values();
 
-        $metricLabel = match ($metric) {
-            'humidity'    => 'Humidity',
-            'battery'     => 'Battery',
-            default       => 'Temperature',
-        };
-
         return response()->json([
             'success' => true,
             'message' => 'Trending data retrieved.',
             'data'    => [
-                'metric'        => $metric,
-                'metric_label'  => $metricLabel,
                 'showing_today' => !$hasDateFilter,
                 'total_records' => $readings->count(),
                 'series'        => $series,

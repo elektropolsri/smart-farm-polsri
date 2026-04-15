@@ -7,26 +7,15 @@ use Illuminate\Database\Eloquent\Model;
 class DeviceReading extends Model
 {
     protected $fillable = [
-        'area_id',
         'device_id',
-        'battery',
-        'temperature',
-        'humidity',
+        'value',
         'received_at',
     ];
 
     protected $casts = [
-        'temperature' => 'decimal:2',
-        'humidity' => 'decimal:2',
-        'battery' => 'integer',
+        'value' => 'decimal:2',
         'received_at' => 'datetime',
     ];
-
-
-    public function area()
-    {
-        return $this->belongsTo(Area::class);
-    }
 
     public function device()
     {

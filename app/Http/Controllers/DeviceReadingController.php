@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreDeviceReadingRequest​;
 use App\Models\Device;
 use App\Models\DeviceReading;
 use Carbon\Carbon;
@@ -100,9 +99,9 @@ class DeviceReadingController extends Controller
                 return [
                     'no' => $index + 1,
                     'device_name' => $log->device->name,
-                    'battery' => $log->battery,
-                    'temperature' => $log->temperature,
-                    'humidity' => $log->humidity,
+                    'type' => $log->device->type ?? 'level',
+                    'value' => $log->value,
+                    'unit' => $log->device->unit ?? 'mm',
                     'received_at' => Carbon::parse($log->received_at)->format('d/m/Y H:i:s'),
                     'received_at_raw' => $log->received_at
                 ];
@@ -110,11 +109,16 @@ class DeviceReadingController extends Controller
         ]);
     }
 
+    /**
+     * Store sensor reading from MQTT Client (Node.js).
+     * Expects: { device_id: int, value: float }
+     */
     public function store(Request $request): JsonResponse
     {
         $timestamp = now();
         try {
-            $device = Device::where('name', $request->input('deviceName'))->first();
+            $deviceId = $request->input('device_id');
+            $device = Device::find($deviceId);
 
             if (!$device) {
                 return response()->json([
@@ -124,11 +128,8 @@ class DeviceReadingController extends Controller
             }
 
             DB::table('device_readings')->insert([
-                'area_id'     => $device->area_id,
                 'device_id'   => $device->id,
-                'temperature' => $request->input('temperature') ?? 0,
-                'humidity'    => $request->input('humidity') ?? 0,
-                'battery'     => $request->input('battery') ?? 0,
+                'value'       => $request->input('value') ?? 0,
                 'received_at' => $timestamp,
                 'created_at'  => $timestamp,
                 'updated_at'  => $timestamp,

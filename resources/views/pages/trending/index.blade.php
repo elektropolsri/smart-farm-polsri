@@ -141,28 +141,13 @@
         <form id="filterForm" method="GET" action="{{ route('trending.index') }}">
             <div class="filter-grid">
                 <div class="filter-group">
-                    <label for="metric">
-                        <i class="fas fa-chart-line mr-1"></i>Parameter
-                    </label>
-                    <select id="metric" name="metric">
-                        <option value="temperature" {{ $metric === 'temperature' ? 'selected' : '' }}>Temperature</option>
-                        <option value="battery" {{ $metric === 'battery' ? 'selected' : '' }}>Battery</option>
-                        <option value="humidity" {{ $metric === 'humidity' ? 'selected' : '' }}>Humidity</option>
-                    </select>
-                </div>
-
-                <div class="filter-group">
-                    <label for="startDate">
-                        <i class="fas fa-calendar-alt mr-1"></i>Start Date
-                    </label>
+                    <label for="startDate">Start Date</label>
                     <input type="date" id="startDate" name="start_date" class="datepicker" value="{{ $startDate }}"
                         placeholder="Select start date">
                 </div>
 
                 <div class="filter-group">
-                    <label for="endDate">
-                        <i class="fas fa-calendar-alt mr-1"></i>End Date
-                    </label>
+                    <label for="endDate">End Date</label>
                     <input type="date" id="endDate" name="end_date" class="datepicker" value="{{ $endDate }}"
                         placeholder="Select end date">
                 </div>
@@ -170,12 +155,12 @@
                 <div class="filter-group filter-actions">
                     <div class="flex gap-2">
                         <button type="submit" class="btn-apply" title="Apply filters">
-                            <i class="fas fa-filter mr-1"></i>Apply Filter
+                            Apply Filter
                         </button>
                         <a href="{{ route('trending.index') }}"
                             class="btn bg-green-500 hover:bg-green-600 text-white px-3 py-2 rounded text-sm inline-flex items-center"
                             title="Show today's data">
-                            <i class="fas fa-list mr-1"></i>Today's Data
+                            Today's Data
                         </a>
                     </div>
                 </div>
@@ -190,9 +175,9 @@
         <div class="px-6 py-4 mb-2">
             <div class="flex items-center justify-between">
                 <div>
-                    <h3 class="text-lg font-medium text-gray-900 dark:text-white">Trending - {{ $metricLabel }}</h3>
+                    <h3 class="text-lg font-medium text-gray-900 dark:text-white">Trending — Sensor Values</h3>
                     <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                        Trend per device untuk parameter {{ strtolower($metricLabel) }}
+                        Trend per device untuk nilai pembacaan sensor
                     </p>
                 </div>
             </div>
@@ -206,10 +191,7 @@
         <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
         <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
         <script>
-            const metric = @json($metric);
             const series = @json($series);
-
-            const ySuffix = metric === 'temperature' ? '°C' : (metric === 'humidity' ? '%' : '%');
 
             const chartOptions = {
                 chart: {
@@ -239,9 +221,7 @@
                 yaxis: {
                     labels: {
                         formatter: function(value) {
-                            if (metric === 'battery') return Math.round(value) + ySuffix;
-                            if (metric === 'humidity') return Math.round(value) + ySuffix;
-                            return value.toFixed(1) + ySuffix;
+                            return value.toFixed(2) + ' mm';
                         }
                     }
                 },
@@ -251,16 +231,14 @@
                     },
                     y: {
                         formatter: function(value) {
-                            if (metric === 'battery') return Math.round(value) + ySuffix;
-                            if (metric === 'humidity') return Math.round(value) + ySuffix;
-                            return value.toFixed(1) + ySuffix;
+                            return value.toFixed(2) + ' mm';
                         }
                     }
                 },
                 legend: {
                     position: 'top'
                 },
-                colors: ['#2563eb', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6']
+                colors: ['#2563eb', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316']
             };
 
             const chartEl = document.querySelector('#trendingChart');
@@ -271,17 +249,15 @@
 
             function updateFilterStatus() {
                 const activeFilters = [];
-                const metricLabel = document.querySelector('#metric option:checked')?.textContent;
                 const startDate = document.querySelector('#startDate').value;
                 const endDate = document.querySelector('#endDate').value;
 
-                if (metricLabel) activeFilters.push('Parameter: ' + metricLabel);
                 if (startDate) activeFilters.push('From: ' + startDate);
                 if (endDate) activeFilters.push('To: ' + endDate);
 
                 const statusElement = document.getElementById('filterStatus');
                 if (activeFilters.length > 0) {
-                    statusElement.innerHTML = '<i class="fas fa-filter mr-1"></i>Active filters: ' + activeFilters.join(', ');
+                    statusElement.innerHTML = 'Active filters: ' + activeFilters.join(', ');
                     statusElement.style.display = 'block';
                 } else {
                     statusElement.style.display = 'none';

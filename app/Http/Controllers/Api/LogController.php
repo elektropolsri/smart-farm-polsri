@@ -8,7 +8,6 @@ use App\Models\DeviceReading;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class LogController extends Controller
 {
@@ -18,12 +17,10 @@ class LogController extends Controller
      * Returns paginated device readings for the mobile app.
      * Supports filters: device_id, start_date, end_date, search.
      * Defaults to today's data when no date filter is provided.
-     *
-     * Response format follows INTEGRATION_SOP.md §2 (Laravel ->paginate()).
      */
     public function index(Request $request): JsonResponse
     {
-        $query = DeviceReading::with('device:id,name');
+        $query = DeviceReading::with('device:id,name,type,unit');
 
         // Filter by specific device
         if ($request->filled('device_id') && $request->device_id !== 'all') {
@@ -37,9 +34,7 @@ class LogController extends Controller
                 $q->whereHas('device', function ($sub) use ($searchTerm) {
                     $sub->whereRaw('LOWER(name) LIKE ?', ['%' . $searchTerm . '%']);
                 })
-                ->orWhereRaw('CAST(CAST(battery AS REAL) AS TEXT) LIKE ?', ['%' . $searchTerm . '%'])
-                ->orWhereRaw('CAST(CAST(temperature AS REAL) AS TEXT) LIKE ?', ['%' . $searchTerm . '%'])
-                ->orWhereRaw('CAST(CAST(humidity AS REAL) AS TEXT) LIKE ?', ['%' . $searchTerm . '%'])
+                ->orWhereRaw('CAST(CAST(value AS REAL) AS TEXT) LIKE ?', ['%' . $searchTerm . '%'])
                 ->orWhereRaw("LOWER(TO_CHAR(received_at, 'YYYY-MM-DD HH24:MI:SS')) LIKE ?", ['%' . $searchTerm . '%']);
             });
         }
@@ -63,14 +58,14 @@ class LogController extends Controller
         $logs = $query->orderBy('received_at', 'desc')
                       ->paginate($request->input('per_page', 20));
 
-        // Transform data to include device_name at root level
+        // Transform data
         $logs->getCollection()->transform(function ($reading) {
             return [
                 'id'           => $reading->id,
                 'device_name'  => $reading->device->name ?? 'Unknown',
-                'battery'      => $reading->battery,
-                'temperature'  => $reading->temperature,
-                'humidity'     => $reading->humidity,
+                'type'         => $reading->device->type ?? 'level',
+                'value'        => $reading->value,
+                'unit'         => $reading->device->unit ?? 'mm',
                 'received_at'  => $reading->received_at
                     ? Carbon::parse($reading->received_at)->format('Y-m-d H:i:s')
                     : null,
@@ -88,7 +83,7 @@ class LogController extends Controller
     public function devices(): JsonResponse
     {
         $devices = Device::orderBy('name')
-                         ->get(['id', 'name']);
+                         ->get(['id', 'name', 'type', 'unit']);
 
         return response()->json([
             'success' => true,
@@ -99,7 +94,7 @@ class LogController extends Controller
 
     public function export(Request $request)
     {
-        $query = DeviceReading::with('device:id,name');
+        $query = DeviceReading::with('device:id,name,type,unit');
 
         if ($request->filled('start_date')) {
             $query->whereDate('received_at', '>=', $request->start_date);
@@ -109,7 +104,7 @@ class LogController extends Controller
             $query->whereDate('received_at', '<=', $request->end_date);
         }
 
-        $fileName = "ThermIQ_Logs_" . now()->format('Ymd_His') . ".xls";
+        $fileName = "Rainlytics_Logs_" . now()->format('Ymd_His') . ".xls";
 
         $headers = [
             "Content-Type"        => "application/vnd.ms-excel",
@@ -132,7 +127,7 @@ class LogController extends Controller
 
             // Headers
             echo '   <Row>' . "\n";
-            $columns = ['Device Name', 'Battery', 'Temperature', 'Humidity', 'Received At'];
+            $columns = ['Device Name', 'Type', 'Value', 'Unit', 'Received At'];
             foreach ($columns as $col) {
                 echo '    <Cell><Data ss:Type="String">' . htmlspecialchars($col) . '</Data></Cell>' . "\n";
             }
@@ -142,9 +137,9 @@ class LogController extends Controller
                 foreach ($readings as $reading) {
                     echo '   <Row>' . "\n";
                     echo '    <Cell><Data ss:Type="String">' . htmlspecialchars($reading->device ? $reading->device->name : 'Unknown') . '</Data></Cell>' . "\n";
-                    echo '    <Cell><Data ss:Type="String">' . ($reading->battery !== null ? $reading->battery . '%' : '-') . '</Data></Cell>' . "\n";
-                    echo '    <Cell><Data ss:Type="String">' . ($reading->temperature !== null ? $reading->temperature . '°C' : '-') . '</Data></Cell>' . "\n";
-                    echo '    <Cell><Data ss:Type="String">' . ($reading->humidity !== null ? $reading->humidity . '%' : '-') . '</Data></Cell>' . "\n";
+                    echo '    <Cell><Data ss:Type="String">' . htmlspecialchars($reading->device ? ucfirst($reading->device->type) : '-') . '</Data></Cell>' . "\n";
+                    echo '    <Cell><Data ss:Type="String">' . ($reading->value !== null ? $reading->value : '-') . '</Data></Cell>' . "\n";
+                    echo '    <Cell><Data ss:Type="String">' . htmlspecialchars($reading->device ? $reading->device->unit : 'mm') . '</Data></Cell>' . "\n";
                     echo '    <Cell><Data ss:Type="String">' . ($reading->received_at ? Carbon::parse($reading->received_at)->format('Y-m-d H:i:s') : '-') . '</Data></Cell>' . "\n";
                     echo '   </Row>' . "\n";
                 }

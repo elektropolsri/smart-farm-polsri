@@ -25,9 +25,13 @@ class StoreDeviceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'area_id' => 'required|exists:areas,id',
-            'name' => 'required|string|max:255|unique:devices,name',
-            'is_active' => 'required|boolean',
+            'area_id'    => 'required|exists:areas,id',
+            'name'       => 'required|string|max:255|unique:devices,name',
+            'is_active'  => 'required|boolean',
+            'mqtt_topic' => 'nullable|string|max:255',
+            'value_path' => 'nullable|string|max:255',
+            'type'       => 'required|in:level,rainfall',
+            'unit'       => 'required|string|max:20',
         ];
     }
 

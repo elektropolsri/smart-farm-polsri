@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -14,15 +13,21 @@ class TerminalSeeder extends Seeder
     public function run(): void
     {
         DB::table('terminals')->insert([
-            'name' => 'T1A',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('terminals')->insert([
-            'name' => 'T1B',
-            'created_at' => now(),
-            'updated_at' => now(),
+            [
+                'name' => 'Terminal 1',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'name' => 'Terminal 2',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'name' => 'Area Luar',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
         ]);
     }
 }

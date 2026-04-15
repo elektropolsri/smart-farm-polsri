@@ -20,6 +20,11 @@ class DatabaseSeeder extends Seeder
         //     'email' => 'test@example.com',
         // ]);
 
-        $this->call([UserSeeder::class, TerminalSeeder::class, AreaSeeder::class]);
+        $this->call([
+            UserSeeder::class,
+            TerminalSeeder::class,
+            AreaSeeder::class,
+            DeviceSeeder::class
+        ]);
     }
 }

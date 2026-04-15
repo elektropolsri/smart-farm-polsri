@@ -1,35 +1,6 @@
 <x-app-layout>
     @push('styles')
         <style>
-            .blinking-red {
-                color: red;
-            }
-
-            .battery-icon {
-                width: 16px;
-                height: 10px;
-                border: 1px solid currentColor;
-                border-radius: 2px;
-                position: relative;
-            }
-
-            .battery-icon::after {
-                content: '';
-                position: absolute;
-                right: -3px;
-                top: 2px;
-                width: 2px;
-                height: 6px;
-                background: currentColor;
-                border-radius: 0 1px 1px 0;
-            }
-
-            .battery-fill {
-                height: 100%;
-                border-radius: 1px;
-                transition: width 0.3s ease;
-            }
-
             .device-card {
                 transition: all 0.2s ease;
             }
@@ -79,6 +50,17 @@
                 }
             }
 
+            @keyframes dataFlash {
+                0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4); }
+                50% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.1); }
+                100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+            }
+
+            .data-flash {
+                animation: dataFlash 0.6s ease-out;
+                border-color: #22c55e !important;
+            }
+
             .status-pill {
                 display: inline-flex;
                 align-items: center;
@@ -119,6 +101,23 @@
                 height: 8px;
                 border-radius: 9999px;
                 background: currentColor;
+            }
+
+            .sensor-icon {
+                font-size: 1.5rem;
+                line-height: 1;
+            }
+
+            .sensor-value {
+                font-size: 1.75rem;
+                font-weight: 700;
+                line-height: 1.2;
+            }
+
+            .sensor-unit {
+                font-size: 0.875rem;
+                font-weight: 500;
+                opacity: 0.7;
             }
         </style>
     @endpush
@@ -163,65 +162,40 @@
             data-device-grid>
             @forelse ($devices as $device)
                 <div class="device-card bg-white dark:bg-white/[0.03] rounded-lg border border-gray-200 dark:border-gray-800 p-4 shadow-sm hover:shadow-md"
-                    id="device-{{ $device->name }}" data-device-name="{{ strtolower($device->name) }}">
+                    data-device-id="{{ $device->id }}" data-device-name="{{ strtolower($device->name) }}">
 
-                    <div class="flex items-start justify-between gap-2">
-                        <h3
-                            class="device-name font-medium text-gray-900 dark:text-white text-sm mb-4 leading-tight break-words">
-                            {{ $device->name }}
-                        </h3>
-                        {{-- <span
-                            class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium
-                            {{ $device->is_active ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200' : 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200' }}">
-                            {{ $device->is_active ? 'Active' : 'Inactive' }}
-                        </span> --}}
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="sensor-icon">{{ $device->type === 'level' ? '🌊' : '🌧️' }}</span>
+                            <h3 class="device-name font-medium text-gray-900 dark:text-white text-sm leading-tight break-words">
+                                {{ $device->name }}
+                            </h3>
+                        </div>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium
+                            {{ $device->type === 'level' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' : 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300' }}">
+                            {{ ucfirst($device->type) }}
+                        </span>
                     </div>
 
-                    <div class="space-y-3">
-                        <!-- Battery -->
-                        <div
-                            class="battery flex items-center justify-between p-2 rounded-md bg-green-50 dark:bg-green-500/10">
-                            <div class="flex items-center gap-2">
-                                <div class="battery-icon">
-                                    <div class="battery-fill bg-green-600" style="width: 50%"></div>
-                                </div>
-                                <span class="text-sm font-medium text-gray-700 dark:text-gray-400">Battery</span>
-                            </div>
-                            <span class="battery-value text-sm font-bold text-green-600">50%</span>
-                        </div>
+                    <div class="flex items-baseline justify-center gap-1 py-4">
+                        <span class="sensor-value text-gray-900 dark:text-white">—</span>
+                        <span class="sensor-unit text-gray-500 dark:text-gray-400">{{ $device->unit }}</span>
+                    </div>
 
-                        <!-- Temperature -->
-                        <div
-                            class="temperature flex items-center justify-between p-2 rounded-md bg-blue-50 dark:bg-blue-500/10">
-                            <div class="flex items-center gap-2">
-                                <span class="text-blue-600">🌡️</span>
-                                <span class="text-sm font-medium text-gray-700 dark:text-gray-400">Temp</span>
-                            </div>
-                            <span
-                                class="temperature-value text-sm font-bold text-blue-600 dark:text-blue-500">25°C</span>
-                        </div>
-
-                        <!-- Humidity -->
-                        <div class="humidity flex items-center justify-between p-2 rounded-md bg-gray-50 dark:bg-gray-300">
-                            <div class="flex items-center gap-2">
-                                <span class="text-gray-600">💧</span>
-                                <span class="text-sm font-medium text-gray-700">Humidity</span>
-                            </div>
-                            <span class="humidity-value text-sm font-bold text-gray-600">50%</span>
-                        </div>
-
-                        <!-- Timestamp -->
-                        <div class="timestamp flex items-center justify-between p-2 rounded-md bg-gray-50 dark:bg-gray-300">
-                            <div class="flex items-center gap-2">
-                                <span class="text-gray-600">🕒</span>
-                                <span class="text-sm font-medium text-gray-700">Timestamp</span>
-                            </div>
-                            <span class="timestamp-value text-sm font-bold text-gray-600">—</span>
+                    <div class="flex items-center justify-between pt-3 border-t border-gray-100 dark:border-gray-700">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-gray-400 text-xs">🕒</span>
+                            <span class="timestamp-value text-xs text-gray-500 dark:text-gray-400">Waiting for data...</span>
                         </div>
                     </div>
                 </div>
             @empty
-                <p class="text-gray-800 dark:text-white/90">No devices found.</p>
+                <div class="col-span-full text-center py-12">
+                    <p class="text-gray-500 dark:text-gray-400 text-lg">No active devices found.</p>
+                    <p class="text-gray-400 dark:text-gray-500 text-sm mt-1">Add devices in the
+                        <a href="{{ route('devices.index') }}" class="text-blue-500 hover:underline">Device Management</a> page.
+                    </p>
+                </div>
             @endforelse
         </div>
 
@@ -244,14 +218,6 @@
                 const STALE_MS = 5 * 60 * 1000;
                 let socketConnected = false;
                 let lastGlobalUpdate = null;
-
-                // Initialize device loading states
-                document.querySelectorAll('[id^="device-"]').forEach(card => {
-                    card.querySelector('.battery-value').innerText = 'No data';
-                    card.querySelector('.temperature-value').innerText = 'No data';
-                    card.querySelector('.humidity-value').innerText = 'No data';
-                    card.querySelector('.timestamp-value').innerText = '—';
-                });
 
                 // Search functionality
                 const searchInput = document.querySelector('[data-device-search]');
@@ -350,10 +316,6 @@
                     lastUpdateEl.textContent = formatLastUpdate(lastGlobalUpdate);
                 }
 
-                function refreshAllStatuses() {
-                    updateGlobalStatus();
-                }
-
                 // Socket.IO connection
                 const socket = io("{{ env('WEBSOCKET_SERVER_URL') }}", {
                     transports: ['websocket', 'polling'],
@@ -383,94 +345,38 @@
                 });
 
                 socket.on('sensor_data', function(data) {
-                    const card = document.getElementById(`device-${data.deviceName}`);
+                    // data = { deviceId, deviceName, value, unit, type, receivedAt }
+                    const card = document.querySelector(`[data-device-id="${data.deviceId}"]`);
 
                     if (card) {
-                        const receivedAt = data.receivedAt ? new Date(data.receivedAt) : null;
-                        if (receivedAt && !isNaN(receivedAt)) {
-                            lastGlobalUpdate = receivedAt;
-                        } else {
-                            lastGlobalUpdate = new Date();
+                        const receivedAt = data.receivedAt ? new Date(data.receivedAt) : new Date();
+                        lastGlobalUpdate = receivedAt;
+
+                        // Update value
+                        const valueEl = card.querySelector('.sensor-value');
+                        if (valueEl && data.value !== undefined) {
+                            valueEl.textContent = parseFloat(data.value).toFixed(2);
                         }
 
-                        if (data.battery !== undefined) {
-                            card.querySelector('.battery-value').innerText = `${data.battery}%`;
-                        } else {
-                            card.querySelector('.battery-value').innerText = "Error";
+                        // Update timestamp
+                        const tsEl = card.querySelector('.timestamp-value');
+                        if (tsEl) {
+                            tsEl.textContent = formatLastUpdate(receivedAt);
                         }
 
-                        if (data.temperature !== undefined) {
-                            card.querySelector('.temperature-value').innerText = `${data.temperature}°C`;
-                        } else {
-                            card.querySelector('.temperature-value').innerText = "N/A";
-                        }
-
-                        if (data.humidity !== undefined) {
-                            card.querySelector('.humidity-value').innerText = `${data.humidity}%`;
-                        } else {
-                            card.querySelector('.humidity-value').innerText = "N/A";
-                        }
-
-                        if (data.receivedAt !== undefined) {
-                            const tsElement = card.querySelector('.timestamp-value');
-                            const date = new Date(data.receivedAt);
-                            tsElement.innerText = date.toLocaleString('en-CA', {
-                                year: 'numeric',
-                                month: '2-digit',
-                                day: '2-digit',
-                                hour: '2-digit',
-                                minute: '2-digit',
-                                hour12: false
-                            }).replace(',', '');
-                        }
-
-                        const batteryBg = card.querySelector('.battery');
-                        const batteryIcon = card.querySelector('.battery-icon');
-                        const batteryFill = card.querySelector('.battery-fill');
-                        const batteryValue = card.querySelector('.battery-value');
-
-                        if (data.battery !== undefined) {
-                            const color = getBatteryColor(data.battery);
-
-                            batteryBg.className =
-                                `battery flex items-center justify-between p-2 rounded-md gap-2 ${color.bg}`;
-                            batteryIcon.className = `battery-icon ${color.text}`;
-                            batteryFill.className = `battery-fill ${color.fill}`;
-                            batteryFill.style.width = `${data.battery}%`;
-                            batteryValue.className = `battery-value text-sm font-bold ${color.text}`;
-                        } else {
-                            batteryBg.className =
-                                "battery flex items-center justify-between p-2 rounded-md gap-2";
-                            batteryIcon.className = "battery-icon text-gray-400";
-                            batteryFill.className = "battery-fill bg-gray-300";
-                            batteryFill.style.width = "0%";
-                            batteryValue.className = "battery-value text-sm font-bold text-gray-400";
-                        }
+                        // Flash animation
+                        card.classList.remove('data-flash');
+                        // Force reflow to restart animation
+                        void card.offsetWidth;
+                        card.classList.add('data-flash');
+                        setTimeout(() => card.classList.remove('data-flash'), 600);
 
                         updateGlobalStatus();
                     }
                 });
 
-                function getBatteryColor(battery) {
-                    if (battery > 60) return {
-                        text: "text-green-600 dark:text-green-500",
-                        bg: "bg-green-50 dark:bg-green-500/10",
-                        fill: "bg-green-600 dark:bg-green-500"
-                    };
-                    if (battery > 30) return {
-                        text: "text-yellow-500 dark:text-yellow-400",
-                        bg: "bg-yellow-50 dark:bg-yellow-500/10",
-                        fill: "bg-yellow-500 dark:bg-yellow-400"
-                    };
-                    return {
-                        text: "text-red-500 dark:text-red-400",
-                        bg: "bg-red-50 dark:bg-red-500/10",
-                        fill: "bg-red-500 dark:bg-red-400"
-                    };
-                }
-
-                refreshAllStatuses();
-                setInterval(refreshAllStatuses, 30 * 1000);
+                updateGlobalStatus();
+                setInterval(updateGlobalStatus, 30 * 1000);
             })
         </script>
     @endpush

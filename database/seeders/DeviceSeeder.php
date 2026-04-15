@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -13,156 +12,53 @@ class DeviceSeeder extends Seeder
      */
     public function run(): void
     {
-        DB::table('devices')->insert([
-            'area_id' => 1,
-            'name' => 'BoardingLounge-B1-T1A-EM300-TH',
-            'is_active' => 1,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        $areas = DB::table('areas')->pluck('id', 'name');
 
         DB::table('devices')->insert([
-            'area_id' => 1,
-            'name' => 'BoardingLounge-B2-T1A-EM300-TH',
-            'is_active' => 1,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('devices')->insert([
-            'area_id' => 1,
-            'name' => 'Lingkingatas-B1-T1A-EM300-TH',
-            'is_active' => 1,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('devices')->insert([
-            'area_id' => 1,
-            'name' => 'Lingkingatas-B2-T1A-EM300-TH',
-            'is_active' => 1,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('devices')->insert([
-            'area_id' => 1,
-            'name' => 'ConnectingB1-B2-T1A-EM300-TH',
-            'is_active' => 1,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('devices')->insert([
-            'area_id' => 1,
-            'name' => 'ConnectingB2-B3-T1A-EM300-TH',
-            'is_active' => 1,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('devices')->insert([
-            'area_id' => 1,
-            'name' => 'CCatas-BoardingLounge-T1A-EM300-TH',
-            'is_active' => 1,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('devices')->insert([
-            'area_id' => 1,
-            'name' => 'CCatas-setelahPSCP-T1A-EM300-TH',
-            'is_active' => 1,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('devices')->insert([
-            'area_id' => 2,
-            'name' => 'Checkin-1-T1A-EM300-TH',
-            'is_active' => 1,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('devices')->insert([
-            'area_id' => 2,
-            'name' => 'Checkin-2-T1A-EM300-TH',
-            'is_active' => 1,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('devices')->insert([
-            'area_id' => 2,
-            'name' => 'Hallcheckin-T1A-EM300-TH',
-            'is_active' => 1,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('devices')->insert([
-            'area_id' => 2,
-            'name' => 'SCP1-T1A-EM300-TH',
-            'is_active' => 1,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('devices')->insert([
-            'area_id' => 2,
-            'name' => 'PerkantoranSayapKiriKeberangkatan-T1A-EM300-TH',
-            'is_active' => 1,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('devices')->insert([
-            'area_id' => 3,
-            'name' => 'Lingkingbawah-B1-T1A-EM300-TH',
-            'is_active' => 1,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('devices')->insert([
-            'area_id' => 3,
-            'name' => 'Lingkingbawah-B2-T1A-EM300-TH',
-            'is_active' => 1,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('devices')->insert([
-            'area_id' => 3,
-            'name' => 'Lingkingbawah-B3-T1A-EM300-TH',
-            'is_active' => 1,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('devices')->insert([
-            'area_id' => 3,
-            'name' => 'Lingkingbawah-B4-T1A-EM300-TH',
-            'is_active' => 1,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('devices')->insert([
-            'area_id' => 4,
-            'name' => 'BoardingLounge-B1-T1B-AM102',
-            'is_active' => 1,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('devices')->insert([
-            'area_id' => 4,
-            'name' => 'BoardingLounge-B2-T1B-AM102',
-            'is_active' => 1,
-            'created_at' => now(),
-            'updated_at' => now(),
+            [
+                'area_id' => $areas['Basement T1'],
+                'name' => 'Level Sensor A',
+                'is_active' => 1,
+                'mqtt_topic' => 'AP2/T1/Data',
+                'value_path' => 'level_a',
+                'type' => 'level',
+                'unit' => 'mm',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'area_id' => $areas['Parking Area T1'],
+                'name' => 'Level Sensor B',
+                'is_active' => 1,
+                'mqtt_topic' => 'AP2/T1/Data',
+                'value_path' => 'level_b',
+                'type' => 'level',
+                'unit' => 'mm',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'area_id' => $areas['Departure T2'],
+                'name' => 'Rainfall Sensor A',
+                'is_active' => 1,
+                'mqtt_topic' => 'AP2/sensor/rainfall_a',
+                'value_path' => null, // Raw value
+                'type' => 'rainfall',
+                'unit' => 'mm',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'area_id' => $areas['Runway Area'],
+                'name' => 'Rainfall Sensor B',
+                'is_active' => 1,
+                'mqtt_topic' => 'AP2/sensor/rainfall_b',
+                'value_path' => 'value', // JSON format { "value": 12.3 }
+                'type' => 'rainfall',
+                'unit' => 'mm',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
         ]);
     }
 }

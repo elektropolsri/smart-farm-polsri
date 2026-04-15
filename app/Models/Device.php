@@ -11,6 +11,14 @@ class Device extends Model
         'area_id',
         'name',
         'is_active',
+        'mqtt_topic',
+        'value_path',
+        'type',
+        'unit',
+    ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
     ];
 
     public function area(): BelongsTo

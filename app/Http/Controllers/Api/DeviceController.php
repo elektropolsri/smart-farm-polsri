@@ -11,9 +11,9 @@ class DeviceController extends Controller
      * GET /api/devices/latest
      *
      * Mengembalikan semua device yang terdaftar beserta data reading
-     * terakhirnya (battery, temperature, humidity, received_at).
+     * terakhirnya (value, unit, type, received_at).
      *
-     * Diakses oleh Mobile App (ThermIQ) via Bearer Token (Sanctum).
+     * Diakses oleh Mobile App via Bearer Token (Sanctum).
      */
     public function latestReadings()
     {
@@ -28,10 +28,10 @@ class DeviceController extends Controller
                     'name'       => $device->name,
                     'is_active'  => $device->is_active,
                     'area_id'    => $device->area_id,
+                    'type'       => $device->type,
+                    'unit'       => $device->unit,
                     'latest_reading' => $reading ? [
-                        'battery'     => $reading->battery,
-                        'temperature' => $reading->temperature,
-                        'humidity'    => $reading->humidity,
+                        'value'       => $reading->value,
                         'received_at' => $reading->received_at?->toIso8601String(),
                     ] : null,
                 ];

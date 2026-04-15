@@ -15,14 +15,65 @@
         <form method="POST" action="{{ route('devices.update', $device->id) }}" class="p-6 space-y-4">
             @csrf
             @method('PUT')
-            <input type="hidden" name="is_active" value="{{ old('is_active', $device->is_active) }}">
 
             <!-- Name -->
             <div>
-                <x-input-label for="name" :value="__('Name')" required class="text-xs" />
+                <x-input-label for="name" :value="__('Device Name')" required class="text-xs" />
                 <x-text-input id="name" class="block mt-1 w-full" type="text" name="name" :value="old('name', $device->name)"
                     required autocomplete="name" placeholder="Enter the name" />
                 <x-input-error :messages="$errors->get('name')" class="mt-2" />
+            </div>
+
+            <!-- Area -->
+            <div>
+                <x-input-label for="area_id" :value="__('Area')" required class="text-xs" />
+                <select id="area_id" name="area_id" class="block mt-1 w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white shadow-sm focus:ring-blue-500 focus:border-blue-500 text-sm">
+                    @foreach ($areas as $area)
+                        <option value="{{ $area->id }}" {{ old('area_id', $device->area_id) == $area->id ? 'selected' : '' }}>{{ $area->name }}</option>
+                    @endforeach
+                </select>
+                <x-input-error :messages="$errors->get('area_id')" class="mt-2" />
+            </div>
+
+            <!-- Type & Unit -->
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <x-input-label for="type" :value="__('Sensor Type')" required class="text-xs" />
+                    <select id="type" name="type" class="block mt-1 w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white shadow-sm focus:ring-blue-500 focus:border-blue-500 text-sm">
+                        <option value="level" {{ old('type', $device->type) === 'level' ? 'selected' : '' }}>🌊 Level</option>
+                        <option value="rainfall" {{ old('type', $device->type) === 'rainfall' ? 'selected' : '' }}>🌧️ Rainfall</option>
+                    </select>
+                </div>
+                <div>
+                    <x-input-label for="unit" :value="__('Unit')" required class="text-xs" />
+                    <x-text-input id="unit" class="block mt-1 w-full" type="text" name="unit"
+                        :value="old('unit', $device->unit)" required placeholder="e.g. mm" />
+                </div>
+            </div>
+
+            <!-- MQTT Topic -->
+            <div>
+                <x-input-label for="mqtt_topic" :value="__('MQTT Topic')" class="text-xs" />
+                <x-text-input id="mqtt_topic" class="block mt-1 w-full" type="text" name="mqtt_topic"
+                    :value="old('mqtt_topic', $device->mqtt_topic)" placeholder="e.g. AP2/T1/Data" />
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">The MQTT topic this sensor's data arrives on.</p>
+            </div>
+
+            <!-- Value Path -->
+            <div>
+                <x-input-label for="value_path" :value="__('Value Path (JSON)')" class="text-xs" />
+                <x-text-input id="value_path" class="block mt-1 w-full" type="text" name="value_path"
+                    :value="old('value_path', $device->value_path)" placeholder="e.g. sensors.level_a (leave empty for raw)" />
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">JSON path to extract value. Leave empty if payload is a raw number.</p>
+            </div>
+
+            <!-- Status -->
+            <div>
+                <x-input-label for="is_active" :value="__('Status')" required class="text-xs" />
+                <select id="is_active" name="is_active" class="block mt-1 w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white shadow-sm focus:ring-blue-500 focus:border-blue-500 text-sm">
+                    <option value="1" {{ old('is_active', $device->is_active) ? 'selected' : '' }}>Active</option>
+                    <option value="0" {{ !old('is_active', $device->is_active) ? 'selected' : '' }}>Inactive</option>
+                </select>
             </div>
 
             <!-- Actions -->

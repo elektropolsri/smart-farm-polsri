@@ -13,76 +13,51 @@ const io = new Server(server, {
     },
 });
 
-// Store connected clients by room/device
-const connectedClients = new Map();
+// Store latest data per device (keyed by deviceId)
+const latestData = new Map();
+
 let messageStats = {
     total: 0,
     lastReceived: null,
 };
 
-const latestData = new Map();
-// Cache untuk data overview dashboard (baru ditambahkan)
-let lastOverviewPayload = null;
-
 io.on("connection", (socket) => {
     console.log(`🔌 Client connected: ${socket.id}`);
 
+    // Send latest data to newly connected clients
     if (latestData.size > 0) {
         latestData.forEach((data) => {
             socket.emit("sensor_data", data);
         });
     }
 
-    if (lastOverviewPayload) {
-        console.log(
-            `📦 Mengirim data overview terakhir ke client ${socket.id}`,
-        );
-        socket.emit("dashboard_overview_update", lastOverviewPayload);
-    }
-
     // Handle MQTT data from bridge
     socket.on("mqtt_data", (data) => {
         messageStats.total++;
         messageStats.lastReceived = new Date().toISOString();
-        console.log("data", data);
 
-        if (!data || typeof data !== "object") return;
+        if (!data || typeof data !== "object" || !data.deviceId) return;
 
-        const key = data.deviceName;
-        latestData.set(key, {
+        // Store latest data keyed by deviceId
+        latestData.set(data.deviceId, {
             ...data,
         });
 
-        // Broadcast to frontend clients
-        // Option A: Broadcast to all clients
+        // Broadcast to all frontend clients
         socket.broadcast.emit("sensor_data", data);
     });
 
-    // Handle data overview yang sudah diagregasi
-    socket.on("overview_data", (payload) => {
-        console.log("📊 Menerima data overview agregat.");
-        lastOverviewPayload = payload;
-        // Langsung broadcast payload ini ke semua client dengan event baru
-        io.emit("dashboard_overview_update", payload);
+    // Handle reload_subscriptions signal from Laravel (via API call)
+    socket.on("trigger_reload", () => {
+        console.log("🔄 Broadcasting reload_subscriptions to all clients...");
+        io.emit("reload_subscriptions");
     });
 
     // Handle frontend client room joining
-    socket.on("join_device_room", (deviceName) => {
-        const roomName = `device_${deviceName}`;
+    socket.on("join_device_room", (deviceId) => {
+        const roomName = `device_${deviceId}`;
         socket.join(roomName);
         console.log(`👥 Client ${socket.id} joined room: ${roomName}`);
-
-        // Track clients per room
-        if (!connectedClients.has(roomName)) {
-            connectedClients.set(roomName, new Set());
-        }
-        connectedClients.get(roomName).add(socket.id);
-    });
-
-    socket.on("join_topic_room", (topic) => {
-        const roomName = `topic_${topic.replace("/", "_")}`;
-        socket.join(roomName);
-        console.log(`📡 Client ${socket.id} joined topic: ${roomName}`);
     });
 
     // Health check endpoint
@@ -91,20 +66,12 @@ io.on("connection", (socket) => {
             totalMessages: messageStats.total,
             lastReceived: messageStats.lastReceived,
             connectedClients: io.engine.clientsCount,
-            rooms: Array.from(connectedClients.keys()),
+            cachedDevices: latestData.size,
         });
     });
 
     socket.on("disconnect", (reason) => {
         console.log(`🔌 Client disconnected: ${socket.id} (${reason})`);
-
-        // Clean up client from rooms
-        connectedClients.forEach((clients, room) => {
-            clients.delete(socket.id);
-            if (clients.size === 0) {
-                connectedClients.delete(room);
-            }
-        });
     });
 });
 
@@ -115,10 +82,11 @@ app.get("/health", (req, res) => {
         uptime: process.uptime(),
         clients: io.engine.clientsCount,
         messages: messageStats,
+        cachedDevices: latestData.size,
     });
 });
 
 const PORT = process.env.WEBSOCKET_PORT || 3000;
 server.listen(PORT, () => {
-    console.log(`🚀 WebSocket Server running on port ${PORT}`);
+    console.log(`🚀 Rainlytics WebSocket Server running on port ${PORT}`);
 });

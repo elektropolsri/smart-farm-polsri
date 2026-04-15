@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreDeviceRequest;
 use App\Http\Requests\UpdateDeviceRequest;
+use App\Models\Area;
 use App\Models\Device;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,17 +16,10 @@ class DeviceController extends Controller
      */
     public function index()
     {
-        $devices = Device::orderBy('created_at', 'desc')->get();
+        $devices = Device::with('area')->orderBy('created_at', 'desc')->get();
+        $areas = Area::orderBy('name')->get();
 
-        return view('pages.devices.index', compact('devices'));
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
+        return view('pages.devices.index', compact('devices', 'areas'));
     }
 
     /**
@@ -36,9 +30,13 @@ class DeviceController extends Controller
         DB::beginTransaction();
         try {
             Device::create([
-                'area_id' => $request->input('area_id'),
-                'name' => $request->input('name'),
-                'is_active' => $request->input('is_active')
+                'area_id'    => $request->input('area_id'),
+                'name'       => $request->input('name'),
+                'is_active'  => $request->input('is_active'),
+                'mqtt_topic' => $request->input('mqtt_topic'),
+                'value_path' => $request->input('value_path'),
+                'type'       => $request->input('type'),
+                'unit'       => $request->input('unit'),
             ]);
 
             DB::commit();
@@ -53,21 +51,14 @@ class DeviceController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
-
-    /**
      * Show the form for editing the specified resource.
      */
     public function edit(string $id)
     {
         $device = Device::findOrFail($id);
+        $areas = Area::orderBy('name')->get();
 
-        return view('pages.devices.edit', compact('device'));
+        return view('pages.devices.edit', compact('device', 'areas'));
     }
 
     /**
@@ -80,9 +71,13 @@ class DeviceController extends Controller
             $device = Device::findOrFail($id);
 
             $device->update([
-                'area_id'   => $request->input('area_id'),
-                'name'      => $request->input('name'),
-                'is_active' => $request->input('is_active'),
+                'area_id'    => $request->input('area_id'),
+                'name'       => $request->input('name'),
+                'is_active'  => $request->input('is_active'),
+                'mqtt_topic' => $request->input('mqtt_topic'),
+                'value_path' => $request->input('value_path'),
+                'type'       => $request->input('type'),
+                'unit'       => $request->input('unit'),
             ]);
 
             DB::commit();
@@ -104,9 +99,9 @@ class DeviceController extends Controller
     {
         DB::beginTransaction();
         try {
-            $user = Device::findOrFail($id);
+            $device = Device::findOrFail($id);
 
-            $user->delete();
+            $device->delete();
 
             DB::commit();
 
@@ -118,13 +113,24 @@ class DeviceController extends Controller
         }
     }
 
-    public function checkDeviceExists(Request $request)
+    /**
+     * GET /api/mqtt-subscriptions
+     *
+     * Returns all unique MQTT topics and their device mappings.
+     * Used by Node.js MQTT Client for dynamic subscription.
+     */
+    public function mqttSubscriptions()
     {
-        $device = Device::where('name', $request->name)->first();
-        if ($device) {
-            return response()->json(true);
-        } else {
-            return response()->json(false);
-        }
+        $devices = Device::where('is_active', true)
+            ->whereNotNull('mqtt_topic')
+            ->orderBy('mqtt_topic')
+            ->get(['id', 'name', 'mqtt_topic', 'value_path', 'type', 'unit']);
+
+        $topics = $devices->pluck('mqtt_topic')->unique()->values();
+
+        return response()->json([
+            'topics'  => $topics,
+            'devices' => $devices,
+        ]);
     }
 }

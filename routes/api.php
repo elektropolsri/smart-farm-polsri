@@ -41,7 +41,7 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 Route::middleware('auth.api-key')->group(function () {
-    Route::get('/device-exists', [DeviceController::class, 'checkDeviceExists']);
+    Route::get('/mqtt-subscriptions', [DeviceController::class, 'mqttSubscriptions']);
     Route::post('/device-readings', [DeviceReadingController::class, 'store']);
 });
 

@@ -9,8 +9,9 @@ let mqttClient = null;
 let socketClient = null;
 let lastMessageTime = null;
 
-const deviceCache = new Map();
-const CACHE_TTL = 1 * 60 * 1000;
+// Device mapping cache: topic -> [{ id, name, value_path, type, unit }]
+let topicDeviceMap = new Map();
+let subscribedTopics = new Set();
 
 // ensuring that only authorized mqtt.js services can access specific API endpoints by including an API key with each request.
 const API_KEY = process.env.MQTT_SERVICE_API_KEY;
@@ -28,8 +29,7 @@ const apiRequest = axios.create({
 const config = {
     host: process.env.MQTT_HOST || "public.grootech.id",
     port: process.env.MQTT_PORT || "1883",
-    clientId: `device_${Math.random().toString(16).slice(3)}`,
-    topic: process.env.MQTT_TOPIC_SIGNATURE || "sensor/ambience",
+    clientId: `rainlytics_${Math.random().toString(16).slice(3)}`,
     options: {
         clean: true,
         connectTimeout: 10000,
@@ -51,99 +51,147 @@ const wsConfig = {
     },
 };
 
-function validatePayload(payload) {
-    if (!payload || typeof payload !== "object") {
-        return { valid: false, reason: "Invalid payload structure" };
+/**
+ * Extract a value from a payload using a dot-notation path.
+ * - If valuePath is null/empty, treat the entire payload as a raw number.
+ * - If valuePath is "level_a", return payload.level_a
+ * - If valuePath is "sensors.level_a", return payload.sensors.level_a
+ */
+function extractValue(payload, valuePath) {
+    if (!valuePath) {
+        // Raw value — payload might be a number, string-number, or the parsed JSON itself
+        if (typeof payload === "number") return payload;
+        if (typeof payload === "string") return parseFloat(payload);
+        // If it's an object but no path, can't extract
+        return null;
     }
 
-    const expectedFields = ["deviceName", "temperature", "humidity"];
-    const hasValidField = expectedFields.some((field) =>
-        payload.hasOwnProperty(field)
-    );
+    // Traverse nested path
+    const value = valuePath.split(".").reduce((obj, key) => {
+        if (obj === null || obj === undefined) return undefined;
+        return obj[key];
+    }, payload);
 
-    if (!hasValidField) {
-        return { valid: false, reason: "No expected fields found" };
-    }
-
-    return { valid: true };
+    if (value === undefined || value === null) return null;
+    return typeof value === "number" ? value : parseFloat(value);
 }
 
-// Helper untuk device check dengan cache
-async function isDeviceRegistered(deviceName) {
-    const cached = deviceCache.get(deviceName);
-
-    // Return dari cache jika masih valid
-    if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-        return cached.exists;
-    }
-
+/**
+ * Fetch device mappings from Laravel API and update subscriptions.
+ */
+async function loadSubscriptions() {
     try {
-        const { data: deviceExists } = await apiRequest.get("/device-exists", {
-            params: { name: deviceName },
-            timeout: 5000,
+        console.log("📡 Fetching MQTT subscriptions from API...");
+        const { data } = await apiRequest.get("/mqtt-subscriptions", {
+            timeout: 10000,
         });
 
-        // Simpan ke cache
-        deviceCache.set(deviceName, {
-            exists: deviceExists,
-            timestamp: Date.now(),
-        });
+        const { topics, devices } = data;
 
-        return deviceExists;
+        // Build topic -> devices map
+        const newMap = new Map();
+        for (const device of devices) {
+            const topic = device.mqtt_topic;
+            if (!topic) continue;
+
+            if (!newMap.has(topic)) {
+                newMap.set(topic, []);
+            }
+            newMap.get(topic).push({
+                id: device.id,
+                name: device.name,
+                value_path: device.value_path,
+                type: device.type,
+                unit: device.unit,
+            });
+        }
+
+        // Unsubscribe from old topics that are no longer needed
+        const newTopics = new Set(topics);
+        for (const oldTopic of subscribedTopics) {
+            if (!newTopics.has(oldTopic) && mqttClient?.connected) {
+                mqttClient.unsubscribe(oldTopic, () => {
+                    console.log(`🔕 Unsubscribed from: ${oldTopic}`);
+                });
+            }
+        }
+
+        // Subscribe to new topics
+        for (const topic of topics) {
+            if (!subscribedTopics.has(topic) && mqttClient?.connected) {
+                mqttClient.subscribe(topic, { qos: 1 }, (err) => {
+                    if (err) {
+                        console.error(`❌ Subscribe error for ${topic}:`, err.message);
+                    } else {
+                        console.log(`📨 Subscribed to: ${topic}`);
+                    }
+                });
+            }
+        }
+
+        topicDeviceMap = newMap;
+        subscribedTopics = newTopics;
+
+        console.log(
+            `✅ Loaded ${devices.length} devices across ${topics.length} topics`
+        );
     } catch (error) {
-        console.error(`Device check failed for ${deviceName}:`, error.message);
-        // Fallback ke cache lama jika ada
-        return cached ? cached.exists : false;
+        console.error("❌ Failed to load subscriptions:", error.message);
     }
 }
 
 async function handleMQTTMessage(topic, message) {
     if (isShuttingDown) return;
 
+    const devices = topicDeviceMap.get(topic);
+    if (!devices || devices.length === 0) {
+        console.warn(`⚠️ No devices mapped to topic: ${topic}`);
+        return;
+    }
+
+    // Try to parse as JSON first, fallback to raw string
     let payload;
+    const raw = message.toString().trim();
 
-    // Parse JSON dengan error handling yang lebih baik
     try {
-        payload = JSON.parse(message.toString());
-    } catch (parseError) {
-        console.error(`Invalid JSON from ${topic}:`, parseError.message);
-        return;
+        payload = JSON.parse(raw);
+    } catch {
+        // Not JSON — treat as raw value
+        payload = raw;
     }
 
-    // Validasi payload
-    const validation = validatePayload(payload);
-    if (!validation.valid) {
-        console.warn(`Invalid payload from ${topic}:`, validation.reason);
-        return;
-    }
+    const timestamp = new Date().toISOString();
 
-    // Check deviceName exists
-    const { deviceName } = payload;
-    if (!deviceName) {
-        console.warn(`Missing deviceName from ${topic}`);
-        return;
-    }
+    for (const device of devices) {
+        const value = extractValue(payload, device.value_path);
 
-    const deviceExists = await isDeviceRegistered(deviceName);
-    if (!deviceExists) {
-        console.warn(`Device "${deviceName}" not registered. Ignored.`);
-        return;
-    }
+        if (value === null || isNaN(value)) {
+            console.warn(
+                `⚠️ Could not extract value for "${device.name}" (path: ${device.value_path}) from topic ${topic}`
+            );
+            continue;
+        }
 
-    // Create enriched payload
-    const enrichedPayload = {
-        ...payload,
-        receivedAt: new Date().toISOString(),
-    };
+        // Build enriched payload for WebSocket and API
+        const enrichedPayload = {
+            deviceId: device.id,
+            deviceName: device.name,
+            value: value,
+            unit: device.unit,
+            type: device.type,
+            receivedAt: timestamp,
+        };
 
-    sendDataToAPI(enrichedPayload);
+        // Send to API for logging
+        sendDataToAPI({ device_id: device.id, value: value });
 
-    // Forward to WebSocket
-    if (socketClient?.connected) {
-        socketClient.emit("mqtt_data", enrichedPayload);
-        lastMessageTime = Date.now();
-    } else {
-        console.warn("WebSocket not connected, message dropped");
+        // Forward to WebSocket
+        if (socketClient?.connected) {
+            socketClient.emit("mqtt_data", enrichedPayload);
+            lastMessageTime = Date.now();
+        } else {
+            console.warn("⚠️ WebSocket not connected, message dropped for", device.name);
+        }
     }
 }
 
@@ -181,18 +229,12 @@ function initMQTT() {
         ...config.options,
     });
 
-    mqttClient.on("connect", () => {
+    mqttClient.on("connect", async () => {
         console.log(`✅ MQTT Connected to ${connectUrl}`);
         console.log(`📡 Client ID: ${config.clientId}`);
 
-        mqttClient.subscribe(config.topic, { qos: 1 }, (err) => {
-            if (err) {
-                console.error("❌ Subscribe error:", err.message);
-                setTimeout(() => mqttClient.subscribe(config.topic), 5000);
-            } else {
-                console.log(`📨 Subscribed to: ${config.topic}`);
-            }
-        });
+        // Load subscriptions dynamically from API
+        await loadSubscriptions();
     });
 
     mqttClient.on("error", (error) => {
@@ -219,7 +261,6 @@ function initWebSocket() {
         console.log(`🆔 Socket ID: ${socketClient.id}`);
     });
 
-    // Hapus manual reconnection logic - biar Socket.IO yang handle
     socketClient.on("connect_error", (error) => {
         console.error("❌ WebSocket Error:", error.message);
     });
@@ -231,6 +272,12 @@ function initWebSocket() {
     socketClient.on("reconnect", (attemptNumber) => {
         console.log(`🔄 WebSocket Reconnected after ${attemptNumber} attempts`);
     });
+
+    // Hot reload: When admin adds/edits/deletes a device, reload subscriptions
+    socketClient.on("reload_subscriptions", async () => {
+        console.log("🔄 Received reload_subscriptions signal, refreshing...");
+        await loadSubscriptions();
+    });
 }
 
 // Health monitoring
@@ -241,9 +288,14 @@ function startHealthCheck() {
         const lastMsg = lastMessageTime
             ? `${Math.round((Date.now() - lastMessageTime) / 1000)}s ago`
             : "Never";
+        const topicCount = subscribedTopics.size;
+        const deviceCount = Array.from(topicDeviceMap.values()).reduce(
+            (sum, devices) => sum + devices.length,
+            0
+        );
 
         console.log(
-            `🏥 Status: MQTT ${mqttStatus} | WS ${wsStatus}  | Last: ${lastMsg}`
+            `🏥 Status: MQTT ${mqttStatus} | WS ${wsStatus} | Topics: ${topicCount} | Devices: ${deviceCount} | Last: ${lastMsg}`
         );
     }, 30000);
 }
@@ -285,7 +337,7 @@ process.on("unhandledRejection", (reason) => {
 });
 
 // Start everything
-console.log("🚀 Starting MQTT-WebSocket Bridge...");
+console.log("🚀 Starting Rainlytics MQTT-WebSocket Bridge (Dynamic Mode)...");
 initMQTT();
 initWebSocket();
 startHealthCheck();

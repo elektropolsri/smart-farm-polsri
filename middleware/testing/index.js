@@ -1,57 +1,63 @@
-const mqtt = require("mqtt");
+import mqtt from "mqtt";
 
 // === Konfigurasi MQTT Broker ===
 const brokerUrl = "mqtt://public.grootech.id:1883";
-// const topic = "AP2/T1/Data";
-const topic = "sensor/ambience";
 
-const deviceNames = [
-    "SENSOR-1",
-    "SENSOR-2",
-    // "BoardingLounge-B1-T1A-EM300-TH",
-    // "BoardingLounge-B2-T1A-EM300-TH",
-    // "Lingkingatas-B1-T1A-EM300-TH",
-    // "Lingkingatas-B2-T1A-EM300-TH",
-    // "ConnectingB1-B2-T1A-EM300-TH",
-    // "ConnectingB2-B3-T1A-EM300-TH",
-    // "CCatas-BoardingLounge-T1A-EM300-TH",
-    // "CCatas-setelahPSCP-T1A-EM300-TH",
-    // "Checkin-1-T1A-EM300-TH",
-    // "Checkin-2-T1A-EM300-TH",
-    // "Hallcheckin-T1A-EM300-TH",
-    // "SCP1-T1A-EM300-TH",
-    // "PerkantoranSayapKiriKeberangkatan-T1A-EM300-TH",
-    // "Lingkingbawah-B1-T1A-EM300-TH",
-    // "Lingkingbawah-B2-T1A-EM300-TH",
-    // "Lingkingbawah-B3-T1A-EM300-TH",
-    // "Lingkingbawah-B4-T1A-EM300-TH",
-    // "BoardingLounge-B1-T1B-AM102",
-    // "BoardingLounge-B2-T1B-AM102",
+// === Skenario Sensor & Payload Dinamis ===
+// Ini akan mensimulasikan data sesuai dengan yang kita seed di database (DeviceSeeder)
+const scenarios = [
+    {
+        name: "Level Sensor A & B",
+        topic: "AP2/T1/Data",
+        type: "json_nested",
+        generate: () => {
+            return JSON.stringify({
+                level_a: parseFloat((Math.random() * 50 + 100).toFixed(2)), // 100.00 - 150.00 cm
+                level_b: parseFloat((Math.random() * 50 + 100).toFixed(2)), // 100.00 - 150.00 cm
+                battery: Math.floor(Math.random() * 100), // Data ekstra, akan diabaikan mapper
+                timestamp: new Date().toISOString(),
+            });
+        },
+    },
+    {
+        name: "Rainfall Sensor A",
+        topic: "AP2/sensor/rainfall_a",
+        type: "raw",
+        generate: () => {
+            // Simulasi payload raw angka mentah (bukan JSON)
+            return (Math.random() * 15).toFixed(2).toString(); // 0.00 - 15.00 mm
+        },
+    },
+    {
+        name: "Rainfall Sensor B",
+        topic: "AP2/sensor/rainfall_b",
+        type: "json_flat",
+        generate: () => {
+            // JSON sederhana dengan key value_path: "value"
+            return JSON.stringify({
+                value: parseFloat((Math.random() * 10).toFixed(2)), // 0.00 - 10.00 mm
+                status: "OK",
+            });
+        },
+    },
 ];
-
-// === Fungsi generate data random ===
-function generatePayload(deviceName) {
-    return {
-        battery: Math.floor(Math.random() * 100),
-        devEUI: Math.random().toString(16).substr(2, 16), // optional
-        deviceName,
-        humidity: parseFloat((Math.random() * 40 + 30).toFixed(1)), // 30–70%
-        temperature: parseFloat((Math.random() * 10 + 24).toFixed(1)), // 24–34°C
-    };
-}
 
 const client = mqtt.connect(brokerUrl);
 
 client.on("connect", () => {
     console.log(`✅ Connected to MQTT Broker at ${brokerUrl}`);
+    console.log(`🚀 Memulai simulasi publish payload MOCK MULTI-SENSOR...`);
 
     setInterval(() => {
-        deviceNames.forEach((device) => {
-            const payload = generatePayload(device);
-            client.publish(topic, JSON.stringify(payload));
-            console.log(`📤 Published for ${device} →`, payload);
+        scenarios.forEach((scenario) => {
+            const payload = scenario.generate();
+            client.publish(scenario.topic, payload);
+            console.log(
+                `📤 [${scenario.name}] published to ${scenario.topic} →`,
+                payload,
+            );
         });
-    }, 5000);
+    }, 5000); // Publish setiap 5 detik
 });
 
 client.on("error", (err) => {

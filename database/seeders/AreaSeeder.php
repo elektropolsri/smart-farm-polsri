@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -13,46 +12,36 @@ class AreaSeeder extends Seeder
      */
     public function run(): void
     {
-        DB::table('areas')->insert([
-            'terminal_id' => 1,
-            'name' => 'CC Atas',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        $terminals = DB::table('terminals')->pluck('id', 'name');
 
         DB::table('areas')->insert([
-            'terminal_id' => 1,
-            'name' => 'CC Bawah',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('areas')->insert([
-            'terminal_id' => 1,
-            'name' => 'Transit',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('areas')->insert([
-            'terminal_id' => 2,
-            'name' => 'CC Atas',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('areas')->insert([
-            'terminal_id' => 2,
-            'name' => 'CC Bawah',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('areas')->insert([
-            'terminal_id' => 2,
-            'name' => 'Transit',
-            'created_at' => now(),
-            'updated_at' => now(),
+            // Terminal 1
+            [
+                'terminal_id' => $terminals['Terminal 1'],
+                'name' => 'Basement T1',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'terminal_id' => $terminals['Terminal 1'],
+                'name' => 'Parking Area T1',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            // Terminal 2
+            [
+                'terminal_id' => $terminals['Terminal 2'],
+                'name' => 'Departure T2',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            // Area Luar
+            [
+                'terminal_id' => $terminals['Area Luar'],
+                'name' => 'Runway Area',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
         ]);
     }
 }

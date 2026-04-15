@@ -93,56 +93,6 @@
                 background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
             }
 
-            /* DataTable Search Enhancement */
-            .dataTables_filter {
-                position: relative;
-                display: flex;
-                align-items: center;
-            }
-
-            .dataTables_filter input {
-                padding-left: 35px !important;
-                border-radius: 8px !important;
-                border: 1px solid #d1d5db !important;
-                transition: all 0.2s ease !important;
-            }
-
-            .dataTables_filter input:focus {
-                border-color: #3b82f6 !important;
-                box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
-            }
-
-            .clear-search {
-                background: #f3f4f6 !important;
-                border: 1px solid #d1d5db !important;
-                border-radius: 6px !important;
-                padding: 8px 10px !important;
-                font-size: 12px !important;
-                transition: all 0.2s ease !important;
-                cursor: pointer !important;
-            }
-
-            .clear-search:hover {
-                background: #e5e7eb !important;
-                transform: scale(1.05);
-            }
-
-            /* Filter Status Styling */
-            #filterStatus {
-                padding: 8px 12px;
-                background: rgba(59, 130, 246, 0.1);
-                border: 1px solid rgba(59, 130, 246, 0.2);
-                border-radius: 6px;
-                font-size: 0.8rem;
-                color: #1e40af;
-            }
-
-            .dark #filterStatus {
-                background: rgba(59, 130, 246, 0.2);
-                border-color: rgba(59, 130, 246, 0.3);
-                color: #93c5fd;
-            }
-
             /* Table Row Hover Effects */
             #logsTable tbody tr:hover {
                 background: linear-gradient(90deg, #f8fafc 0%, #f1f5f9 100%) !important;
@@ -154,30 +104,26 @@
                 background: linear-gradient(90deg, rgba(255, 255, 255, 0.02) 0%, rgba(255, 255, 255, 0.05) 100%) !important;
             }
 
-            /* Responsive Adjustments */
             @media (max-width: 768px) {
                 .filter-grid {
                     grid-template-columns: 1fr;
                 }
-
-                .filter-actions {
-                    margin-top: 16px;
-                }
-
-                .filter-actions .flex {
-                    flex-direction: column;
-                    gap: 8px;
-                }
-
-                .filter-actions button {
-                    width: 100%;
-                    justify-content: center;
-                }
             }
 
-            /* Animation for filter status */
             #filterStatus {
+                padding: 8px 12px;
+                background: rgba(59, 130, 246, 0.1);
+                border: 1px solid rgba(59, 130, 246, 0.2);
+                border-radius: 6px;
+                font-size: 0.8rem;
+                color: #1e40af;
                 animation: slideIn 0.3s ease-out;
+            }
+
+            .dark #filterStatus {
+                background: rgba(59, 130, 246, 0.2);
+                border-color: rgba(59, 130, 246, 0.3);
+                color: #93c5fd;
             }
 
             @keyframes slideIn {
@@ -190,12 +136,6 @@
                     opacity: 1;
                     transform: translateY(0);
                 }
-            }
-
-            /* Battery indicator styling */
-            .battery-indicator {
-                position: relative;
-                overflow: hidden;
             }
         </style>
     @endpush
@@ -222,9 +162,7 @@
         <form id="filterForm" method="GET" action="{{ route('logs.index') }}">
             <div class="filter-grid">
                 <div class="filter-group">
-                    <label for="deviceFilter">
-                        <i class="fas fa-microchip mr-1"></i>Device
-                    </label>
+                    <label for="deviceFilter">Device</label>
                     <select id="deviceFilter" name="device_id">
                         <option value="all">All Devices</option>
                         @foreach ($devices as $device)
@@ -237,17 +175,13 @@
                 </div>
 
                 <div class="filter-group">
-                    <label for="startDate">
-                        <i class="fas fa-calendar-alt mr-1"></i>Start Date
-                    </label>
+                    <label for="startDate">Start Date</label>
                     <input type="date" id="startDate" name="start_date" class="datepicker"
                         value="{{ request('start_date') }}" placeholder="Select start date">
                 </div>
 
                 <div class="filter-group">
-                    <label for="endDate">
-                        <i class="fas fa-calendar-alt mr-1"></i>End Date
-                    </label>
+                    <label for="endDate">End Date</label>
                     <input type="date" id="endDate" name="end_date" class="datepicker"
                         value="{{ request('end_date') }}" placeholder="Select end date">
                 </div>
@@ -255,25 +189,23 @@
                 <div class="filter-group filter-actions">
                     <div class="flex gap-2">
                         <button type="button" id="applyFilter" class="btn-apply" title="Apply filters">
-                            <i class="fas fa-filter mr-1"></i>Apply Filter
+                            Apply Filter
                         </button>
                         <a href="{{ route('logs.index') }}"
                             class="btn bg-green-500 hover:bg-green-600 text-white px-3 py-2 rounded text-sm inline-flex items-center"
                             title="Show all data">
-                            <i class="fas fa-list mr-1"></i>Today's Data
+                            Today's Data
                         </a>
                     </div>
                 </div>
             </div>
         </form>
 
-        <!-- Filter Status Display -->
         <div id="filterStatus" class="mt-3 text-sm text-blue-600 dark:text-blue-400" style="display: none;"></div>
 
         <!-- Info Section -->
         <div class="mt-3 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
             <div class="flex items-start">
-                <i class="fas fa-info-circle text-blue-500 mr-2 mt-0.5"></i>
                 <div class="text-sm text-blue-700 dark:text-blue-300">
                     <strong>Filter Guide:</strong>
                     <ul class="mt-1 space-y-1">
@@ -286,7 +218,7 @@
         </div>
     </div>
 
-    <!-- Enhanced Header Section -->
+    <!-- Table Section -->
     <div
         class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] overflow-hidden shadow-md">
         <div class="px-6 py-4 mb-5">
@@ -295,9 +227,6 @@
                     <h3 class="text-lg font-medium text-gray-900 dark:text-white">Device Logs</h3>
                     <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
                         Monitor and track device sensor readings
-                        <span class="ml-2 text-xs bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">
-                            💡 Use search box to find within loaded data
-                        </span>
                     </p>
                 </div>
                 <div class="flex items-center gap-2">
@@ -313,7 +242,6 @@
             </div>
         </div>
 
-        <!-- Loading Overlay Container -->
         <div class="relative">
             <div class="overflow-x-auto px-6 py-4">
                 <table id="logsTable" class="min-w-full border dark:border-gray-600 rounded">
@@ -326,14 +254,14 @@
                                 class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                                 Device Name</th>
                             <th scope="col"
-                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider whitespace-normal">
-                                Battery</th>
+                                class="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                Type</th>
                             <th scope="col"
-                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                Temperature</th>
+                                class="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                Value</th>
                             <th scope="col"
-                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                                Humidity</th>
+                                class="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                Unit</th>
                             <th scope="col"
                                 class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                                 Received at</th>
@@ -347,37 +275,20 @@
                                     {{ $index + 1 }}
                                 </td>
                                 <td
-                                    class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 text-center dark:text-white">
+                                    class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">
                                     {{ $log->device->name }}
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-center dark:text-white">
-                                    @php
-                                        $batteryColor = match (true) {
-                                            $log->battery > 60 => [
-                                                'text' => 'text-green-600 dark:text-green-500',
-                                                'bg' => 'bg-green-50 dark:bg-green-500/10',
-                                            ],
-                                            $log->battery > 30 => [
-                                                'text' => 'text-yellow-500 dark:text-yellow-400',
-                                                'bg' => 'bg-yellow-50 dark:bg-yellow-500/10',
-                                            ],
-                                            default => [
-                                                'text' => 'text-red-500 dark:text-red-400',
-                                                'bg' => 'bg-red-50 dark:bg-red-500/10',
-                                            ],
-                                        };
-                                    @endphp
-
-                                    <span
-                                        class="px-2 py-1 text-xs rounded-full battery-indicator {{ $batteryColor['bg'] }} {{ $batteryColor['text'] }}">
-                                        {{ $log->battery }}%
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-center dark:text-white">
+                                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium
+                                        {{ ($log->device->type ?? 'level') === 'level' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200' : 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-200' }}">
+                                        {{ ($log->device->type ?? 'level') === 'level' ? '🌊 Level' : '🌧️ Rainfall' }}
                                     </span>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-center dark:text-white">
-                                    {{ $log->temperature }}°C
+                                <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-semibold text-gray-900 dark:text-white">
+                                    {{ $log->value }}
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-center dark:text-white">
-                                    {{ $log->humidity }}%
+                                <td class="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-600 dark:text-gray-300">
+                                    {{ $log->device->unit ?? 'mm' }}
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-center dark:text-white"
                                     data-order="{{ $log->received_at }}">
@@ -404,7 +315,6 @@
 
         <script>
             $(document).ready(function() {
-                // Initialize DataTable with client-side features only
                 var table = $('#logsTable').DataTable({
                     processing: true,
                     pageLength: 10,
@@ -430,47 +340,34 @@
                         buttons: [{
                                 extend: 'copy',
                                 text: '📋 Copy to clipboard',
-                                exportOptions: {
-                                    columns: [1, 2, 3, 4, 5]
-                                }
+                                exportOptions: { columns: [1, 2, 3, 4, 5] }
                             },
                             {
                                 extend: 'excel',
                                 text: '📄 Export as Excel',
-                                exportOptions: {
-                                    columns: [1, 2, 3, 4, 5]
-                                }
+                                exportOptions: { columns: [1, 2, 3, 4, 5] }
                             },
                             {
                                 extend: 'pdf',
                                 text: '🧾 Export as PDF',
                                 orientation: 'landscape',
                                 pageSize: 'A4',
-                                exportOptions: {
-                                    columns: [0, 1, 2, 3, 4, 5]
-                                }
+                                exportOptions: { columns: [0, 1, 2, 3, 4, 5] }
                             },
                             {
                                 extend: 'print',
                                 text: '🖨️ Print',
-                                exportOptions: {
-                                    columns: [0, 1, 2, 3, 4, 5]
-                                }
+                                exportOptions: { columns: [0, 1, 2, 3, 4, 5] }
                             }
                         ]
                     }],
-                    search: {
-                        caseInsensitive: true
-                    },
+                    search: { caseInsensitive: true },
                     initComplete: function() {
-                        // Enhance search input
                         $('.dataTables_filter input').attr('placeholder', 'Search in current data...');
-                        $('.dataTables_filter input').addClass(
-                            'px-3 py-2 border border-gray-300 rounded-md text-sm');
+                        $('.dataTables_filter input').addClass('px-3 py-2 border border-gray-300 rounded-md text-sm');
                     }
                 });
 
-                // Initialize Flatpickr for date inputs
                 flatpickr(".datepicker", {
                     dateFormat: "Y-m-d",
                     allowInput: true
@@ -478,13 +375,10 @@
 
                 function applyFiltersWithReload() {
                     var url = new URL(window.location.href);
-
-                    // Clear existing parameters
                     url.searchParams.delete('device_id');
                     url.searchParams.delete('start_date');
                     url.searchParams.delete('end_date');
 
-                    // Add new parameters
                     var deviceFilter = $('#deviceFilter').val();
                     var startDate = $('#startDate').val();
                     var endDate = $('#endDate').val();
@@ -496,100 +390,39 @@
                     window.location.href = url.toString();
                 }
 
-                // Update filter status display
                 function updateFilterStatus() {
                     var activeFilters = [];
-
                     if ($('#deviceFilter').val() && $('#deviceFilter').val() !== 'all') {
                         activeFilters.push('Device: ' + $('#deviceFilter option:selected').text());
                     }
-                    if ($('#startDate').val()) {
-                        activeFilters.push('From: ' + $('#startDate').val());
-                    }
-                    if ($('#endDate').val()) {
-                        activeFilters.push('To: ' + $('#endDate').val());
-                    }
+                    if ($('#startDate').val()) activeFilters.push('From: ' + $('#startDate').val());
+                    if ($('#endDate').val()) activeFilters.push('To: ' + $('#endDate').val());
 
                     var statusElement = $('#filterStatus');
-                    if (statusElement.length === 0) {
-                        $('.filter-container').append(
-                            '<div id="filterStatus" class="mt-2 text-sm text-blue-600 dark:text-blue-400"></div>');
-                        statusElement = $('#filterStatus');
-                    }
-
                     if (activeFilters.length > 0) {
-                        statusElement.html('<i class="fas fa-filter mr-1"></i>Active filters: ' + activeFilters.join(
-                            ', '));
+                        statusElement.html('Active filters: ' + activeFilters.join(', '));
                         statusElement.show();
                     } else {
                         statusElement.hide();
                     }
                 }
 
-                // Update URL without reload
-                function updateURL() {
-                    var url = new URL(window.location.href);
-
-                    // Update URL parameters
-                    var deviceFilter = $('#deviceFilter').val();
-                    var startDate = $('#startDate').val();
-                    var endDate = $('#endDate').val();
-
-                    if (deviceFilter && deviceFilter !== 'all') {
-                        url.searchParams.set('device_id', deviceFilter);
-                    } else {
-                        url.searchParams.delete('device_id');
-                    }
-
-                    if (startDate) {
-                        url.searchParams.set('start_date', startDate);
-                    } else {
-                        url.searchParams.delete('start_date');
-                    }
-
-                    if (endDate) {
-                        url.searchParams.set('end_date', endDate);
-                    } else {
-                        url.searchParams.delete('end_date');
-                    }
-
-                    // Update browser history
-                    window.history.replaceState({}, '', url.toString());
-                }
-
-                // Update record count display
-                function updateRecordCount(count) {
-                    $('#totalRecords').text('Total: ' + count + ' records');
-                }
-
-                // Event handlers
                 $('#applyFilter').on('click', function() {
                     applyFiltersWithReload();
                 });
 
-                // Restore filters from URL on page load
                 function restoreFiltersFromURL() {
                     var urlParams = new URLSearchParams(window.location.search);
-
-                    if (urlParams.get('device_id')) {
-                        $('#deviceFilter').val(urlParams.get('device_id'));
-                    }
-                    if (urlParams.get('start_date')) {
-                        $('#startDate').val(urlParams.get('start_date'));
-                    }
-                    if (urlParams.get('end_date')) {
-                        $('#endDate').val(urlParams.get('end_date'));
-                    }
-
+                    if (urlParams.get('device_id')) $('#deviceFilter').val(urlParams.get('device_id'));
+                    if (urlParams.get('start_date')) $('#startDate').val(urlParams.get('start_date'));
+                    if (urlParams.get('end_date')) $('#endDate').val(urlParams.get('end_date'));
                     updateFilterStatus();
                 }
 
-                // Enhanced refresh function
                 window.refreshTable = function() {
                     location.reload();
                 };
 
-                // Initialize
                 restoreFiltersFromURL();
             });
         </script>

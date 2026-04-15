@@ -77,28 +77,63 @@
                 <thead class="bg-gray-200 dark:bg-gray-800">
                     <tr>
                         <th scope="col"
-                            class="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider w-12">
+                            class="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider w-12">
                             No</th>
                         <th scope="col"
-                            class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                            Device Name</th>
+                            class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                            Name</th>
                         <th scope="col"
-                            class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider w-32">
+                            class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                            MQTT Topic</th>
+                        <th scope="col"
+                            class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                            Value Path</th>
+                        <th scope="col"
+                            class="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                            Type</th>
+                        <th scope="col"
+                            class="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                            Unit</th>
+                        <th scope="col"
+                            class="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                            Status</th>
+                        <th scope="col"
+                            class="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider w-24">
                             Action</th>
                     </tr>
                 </thead>
                 <tbody class="bg-white dark:bg-transparent">
                     @foreach ($devices as $index => $device)
                         <tr class="hover:bg-gray-50 transition-colors">
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-center dark:text-white">
+                            <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-900 text-center dark:text-white">
                                 {{ $index + 1 }}
                             </td>
-                            <td
-                                class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 text-center dark:text-white">
+                            <td class="px-4 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">
                                 {{ $device->name }}
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                <div class="flex items-center space-x-2">
+                            <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-300">
+                                <code class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs">{{ $device->mqtt_topic ?? '—' }}</code>
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-300">
+                                <code class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs">{{ $device->value_path ?? 'RAW' }}</code>
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap text-sm text-center dark:text-white">
+                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium
+                                    {{ $device->type === 'level' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200' : 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-200' }}">
+                                    {{ $device->type === 'level' ? '🌊 Level' : '🌧️ Rainfall' }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap text-sm text-center text-gray-600 dark:text-gray-300">
+                                {{ $device->unit }}
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap text-sm text-center">
+                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium
+                                    {{ $device->is_active ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200' : 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200' }}">
+                                    {{ $device->is_active ? 'Active' : 'Inactive' }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap text-sm font-medium">
+                                <div class="flex items-center justify-center space-x-2">
                                     <a href="{{ route('devices.edit', $device->id) }}"
                                         class="text-yellow-600 hover:text-yellow-900" title="Edit">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -121,7 +156,7 @@
             </table>
         </div>
 
-        <!-- Modal -->
+        <!-- Create Modal -->
         <div x-show="createModal" x-transition:enter="transition ease-out duration-300"
             x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
             x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100"
@@ -134,7 +169,7 @@
                     x-transition:leave="transition ease-in duration-200"
                     x-transition:leave-start="opacity-100 scale-100 translate-y-0"
                     x-transition:leave-end="opacity-0 scale-95 translate-y-4"
-                class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl w-full max-w-md mx-4 shadow-2xl modal-content max-h-[80vh] overflow-auto scroll-thin">
+                class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl w-full max-w-lg mx-4 shadow-2xl modal-content max-h-[80vh] overflow-auto scroll-thin">
 
                 <form method="POST" action={{ route('devices.store') }} class="p-6 space-y-4">
                     @csrf
@@ -148,11 +183,55 @@
                         <x-error-alert message="{{ $errors->first('area_id') }}" />
                     @endif
 
+                    <!-- Name -->
                     <div>
-                        <x-input-label for="name" :value="__('Name')" required class="text-xs" />
+                        <x-input-label for="name" :value="__('Device Name')" required class="text-xs" />
                         <x-text-input id="name" class="block mt-1 w-full" type="text" name="name"
-                            :value="old('name')" required autofocus autocomplete="name" placeholder="Enter the name" />
+                            :value="old('name')" required autofocus autocomplete="name" placeholder="e.g. Level A" />
                         <x-input-error :messages="$errors->get('name')" class="mt-2" />
+                    </div>
+
+                    <!-- Area -->
+                    <div>
+                        <x-input-label for="area_id" :value="__('Area')" required class="text-xs" />
+                        <select id="area_id" name="area_id" class="block mt-1 w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white shadow-sm focus:ring-blue-500 focus:border-blue-500 text-sm">
+                            @foreach ($areas as $area)
+                                <option value="{{ $area->id }}" {{ old('area_id') == $area->id ? 'selected' : '' }}>{{ $area->name }}</option>
+                            @endforeach
+                        </select>
+                        <x-input-error :messages="$errors->get('area_id')" class="mt-2" />
+                    </div>
+
+                    <!-- Type & Unit -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <x-input-label for="type" :value="__('Sensor Type')" required class="text-xs" />
+                            <select id="type" name="type" class="block mt-1 w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white shadow-sm focus:ring-blue-500 focus:border-blue-500 text-sm">
+                                <option value="level" {{ old('type') === 'level' ? 'selected' : '' }}>🌊 Level</option>
+                                <option value="rainfall" {{ old('type') === 'rainfall' ? 'selected' : '' }}>🌧️ Rainfall</option>
+                            </select>
+                        </div>
+                        <div>
+                            <x-input-label for="unit" :value="__('Unit')" required class="text-xs" />
+                            <x-text-input id="unit" class="block mt-1 w-full" type="text" name="unit"
+                                :value="old('unit', 'mm')" required placeholder="e.g. mm" />
+                        </div>
+                    </div>
+
+                    <!-- MQTT Topic -->
+                    <div>
+                        <x-input-label for="mqtt_topic" :value="__('MQTT Topic')" class="text-xs" />
+                        <x-text-input id="mqtt_topic" class="block mt-1 w-full" type="text" name="mqtt_topic"
+                            :value="old('mqtt_topic')" placeholder="e.g. AP2/T1/Data" />
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">The MQTT topic this sensor's data arrives on.</p>
+                    </div>
+
+                    <!-- Value Path -->
+                    <div>
+                        <x-input-label for="value_path" :value="__('Value Path (JSON)')" class="text-xs" />
+                        <x-text-input id="value_path" class="block mt-1 w-full" type="text" name="value_path"
+                            :value="old('value_path')" placeholder="e.g. sensors.level_a (leave empty for raw)" />
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">JSON path to extract value. Leave empty if payload is a raw number.</p>
                     </div>
 
                     <div class="flex justify-end space-x-3 pt-4">
@@ -169,6 +248,7 @@
             </div>
         </div>
 
+        <!-- Delete Modal -->
         <div x-show="deleteModal" x-transition:enter="transition ease-out duration-300"
             x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
             x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100"
@@ -221,7 +301,6 @@
 
         <script>
             $(document).ready(function() {
-                // Initialize DataTable
                 var table = $('#devicesTable').DataTable({
                     processing: true,
                     pageLength: 10,
@@ -237,15 +316,13 @@
                             className: 'text-center'
                         },
                         {
-                            targets: [2], // Aksi
+                            targets: [7],
                             orderable: false,
                             searchable: false,
                             className: 'text-center'
                         }
                     ],
 
-
-                    // Buttons Configuration dengan Tailwind Classes
                     dom: '<"flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4"<"flex sm:flex-row sm:items-center gap-3"lB><""f>>rtip',
                     buttons: [{
                         extend: 'collection',
@@ -256,14 +333,14 @@
                                 extend: 'copy',
                                 text: '📋 Copy to clipboard',
                                 exportOptions: {
-                                    columns: [1]
+                                    columns: [1, 2, 3, 4, 5, 6]
                                 }
                             },
                             {
                                 extend: 'excel',
                                 text: '📄 Export as Excel',
                                 exportOptions: {
-                                    columns: [1]
+                                    columns: [1, 2, 3, 4, 5, 6]
                                 }
                             },
                             {
@@ -272,26 +349,24 @@
                                 orientation: 'landscape',
                                 pageSize: 'A4',
                                 exportOptions: {
-                                    columns: [1]
+                                    columns: [1, 2, 3, 4, 5, 6]
                                 }
                             },
                             {
                                 extend: 'print',
                                 text: '🖨️ Print',
                                 exportOptions: {
-                                    columns: [1]
+                                    columns: [1, 2, 3, 4, 5, 6]
                                 }
                             }
                         ]
                     }],
 
-                    // Search Configuration
                     search: {
                         caseInsensitive: true
                     }
                 });
 
-                // Refresh table function
                 window.refreshTable = function() {
                     location.reload();
                 }

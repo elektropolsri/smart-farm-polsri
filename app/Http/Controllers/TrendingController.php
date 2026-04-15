@@ -10,12 +10,6 @@ class TrendingController extends Controller
 {
     public function index(Request $request)
     {
-        $metric = $request->query('metric', 'temperature');
-        $allowedMetrics = ['temperature', 'humidity', 'battery'];
-        if (!in_array($metric, $allowedMetrics, true)) {
-            $metric = 'temperature';
-        }
-
         $query = DeviceReading::with('device');
 
         $hasDateFilter =
@@ -41,12 +35,12 @@ class TrendingController extends Controller
 
         $series = $readings
             ->groupBy('device_id')
-            ->map(function ($rows) use ($metric) {
+            ->map(function ($rows) {
                 $deviceName = optional($rows->first()->device)->name ?? 'Unknown Device';
-                $data = $rows->map(function ($row) use ($metric) {
+                $data = $rows->map(function ($row) {
                     return [
                         'x' => $row->received_at->getTimestamp() * 1000,
-                        'y' => (float) $row->{$metric},
+                        'y' => (float) $row->value,
                     ];
                 })->values();
 
@@ -57,16 +51,8 @@ class TrendingController extends Controller
             })
             ->values();
 
-        $metricLabel = match ($metric) {
-            'humidity' => 'Humidity',
-            'battery' => 'Battery',
-            default => 'Temperature',
-        };
-
         return view('pages.trending.index', [
             'series' => $series,
-            'metric' => $metric,
-            'metricLabel' => $metricLabel,
             'showingToday' => $showingToday,
             'startDate' => $request->start_date,
             'endDate' => $request->end_date,
