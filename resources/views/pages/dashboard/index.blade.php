@@ -193,13 +193,18 @@
                                     <span class="text-lg flex-shrink-0">{{ $device->type === 'level' ? '🌊' : '🌧️' }}</span>
                                     <div class="min-w-0">
                                         <p class="device-name text-sm font-medium text-gray-900 dark:text-white truncate">{{ $device->name }}</p>
-                                        <p class="timestamp-value text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">Waiting...</p>
+                                        <p class="timestamp-value text-[11px] text-gray-400 dark:text-gray-500 mt-0.5" 
+                                           data-time="{{ $device->latestReading ? $device->latestReading->received_at : '' }}">
+                                            {{ $device->latestReading ? \Carbon\Carbon::parse($device->latestReading->received_at)->format('Y-m-d H:i:s') : 'Waiting...' }}
+                                        </p>
                                     </div>
                                 </div>
 
                                 {{-- Right: Value + Unit --}}
                                 <div class="flex items-baseline gap-1 flex-shrink-0">
-                                    <span class="sensor-value text-gray-900 dark:text-white">—</span>
+                                    <span class="sensor-value text-gray-900 dark:text-white">
+                                        {{ $device->latestReading ? number_format($device->latestReading->value, 2) : '—' }}
+                                    </span>
                                     <span class="sensor-unit text-gray-500 dark:text-gray-400">{{ $device->unit }}</span>
                                 </div>
                             </div>
@@ -235,6 +240,18 @@
                 const STALE_MS = 5 * 60 * 1000;
                 let socketConnected = false;
                 let lastGlobalUpdate = null;
+
+                // Sync initial DOM dates to find real lastGlobalUpdate from seeded state
+                const allTimestamps = document.querySelectorAll('.timestamp-value[data-time]');
+                allTimestamps.forEach(el => {
+                    const timeStr = el.getAttribute('data-time');
+                    if (timeStr) {
+                        const d = new Date(timeStr);
+                        if (!lastGlobalUpdate || d > lastGlobalUpdate) {
+                            lastGlobalUpdate = d;
+                        }
+                    }
+                });
 
                 // Search functionality
                 const searchInput = document.querySelector('[data-device-search]');

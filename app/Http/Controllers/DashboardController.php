@@ -9,7 +9,7 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        $devices = Device::with('node')
+        $devices = Device::with(['node', 'latestReading'])
             ->orderBy('name')
             ->get();
 
