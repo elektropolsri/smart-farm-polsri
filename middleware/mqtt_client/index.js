@@ -12,6 +12,11 @@ let lastMessageTime = null;
 // Device mapping cache: topic -> [{ id, name, value_path, type, unit }]
 let topicDeviceMap = new Map();
 let subscribedTopics = new Set();
+let lastDbLogMap = new Map(); // Track last DB log per sensor to throttle logging
+
+// Configuration Constants
+const DB_LOG_INTERVAL = (parseInt(process.env.DB_LOG_INTERVAL_SECONDS) || 120) * 1000; // Default 2 minutes
+const HEALTH_CHECK_INTERVAL = 30000;
 
 // ensuring that only authorized mqtt.js services can access specific API endpoints by including an API key with each request.
 const API_KEY = process.env.MQTT_SERVICE_API_KEY;
@@ -57,6 +62,12 @@ const wsConfig = {
  * - If valuePath is "level_a", return payload.level_a
  * - If valuePath is "sensors.level_a", return payload.sensors.level_a
  */
+/**
+ * Extract a value from a payload using a dot-notation path.
+ * - If valuePath is null/empty, treat the entire payload as a raw number.
+ * - If valuePath is "level_a", return payload.level_a
+ * - If valuePath is "sensors.level_a", return payload.sensors.level_a
+ */
 function extractValue(payload, valuePath) {
     if (!valuePath) {
         // Raw value — payload might be a number, string-number, or the parsed JSON itself
@@ -77,7 +88,7 @@ function extractValue(payload, valuePath) {
 }
 
 /**
- * Fetch device mappings from Laravel API and update subscriptions.
+ * Fetch Nodes mappings from Laravel API and update subscriptions.
  */
 async function loadSubscriptions() {
     try {
@@ -86,24 +97,35 @@ async function loadSubscriptions() {
             timeout: 10000,
         });
 
-        const { topics, devices } = data;
+        const { topics, nodes } = data;
 
-        // Build topic -> devices map
+        // Build topic -> nodes map
         const newMap = new Map();
-        for (const device of devices) {
-            const topic = device.mqtt_topic;
+        let totalDevicesLoaded = 0;
+
+        for (const node of nodes) {
+            const topic = node.mqtt_topic;
             if (!topic) continue;
 
             if (!newMap.has(topic)) {
                 newMap.set(topic, []);
             }
+
             newMap.get(topic).push({
-                id: device.id,
-                name: device.name,
-                value_path: device.value_path,
-                type: device.type,
-                unit: device.unit,
+                nodeId: node.id,
+                nodeName: node.name,
+                filterKey: node.filter_key,
+                filterValue: node.filter_value,
+                devices: node.devices.map(device => ({
+                    id: device.id,
+                    name: device.name,
+                    value_path: device.value_path,
+                    type: device.type,
+                    unit: device.unit,
+                })),
             });
+
+            totalDevicesLoaded += node.devices.length;
         }
 
         // Unsubscribe from old topics that are no longer needed
@@ -129,11 +151,11 @@ async function loadSubscriptions() {
             }
         }
 
-        topicDeviceMap = newMap;
+        topicDeviceMap = newMap; // It's actually a 'topicNodeMap' now, but keeping variable name for simplicity
         subscribedTopics = newTopics;
 
         console.log(
-            `✅ Loaded ${devices.length} devices across ${topics.length} topics`
+            `✅ Loaded ${nodes.length} nodes with ${totalDevicesLoaded} sensors across ${topics.length} topics.`
         );
     } catch (error) {
         console.error("❌ Failed to load subscriptions:", error.message);
@@ -143,9 +165,9 @@ async function loadSubscriptions() {
 async function handleMQTTMessage(topic, message) {
     if (isShuttingDown) return;
 
-    const devices = topicDeviceMap.get(topic);
-    if (!devices || devices.length === 0) {
-        console.warn(`⚠️ No devices mapped to topic: ${topic}`);
+    const nodes = topicDeviceMap.get(topic);
+    if (!nodes || nodes.length === 0) {
+        console.warn(`⚠️ No nodes mapped to topic: ${topic}`);
         return;
     }
 
@@ -162,34 +184,66 @@ async function handleMQTTMessage(topic, message) {
 
     const timestamp = new Date().toISOString();
 
-    for (const device of devices) {
-        const value = extractValue(payload, device.value_path);
+    for (const node of nodes) {
+        // Validation 1: Check Filter Key/Value
+        if (node.filterKey && node.filterValue) {
+            // Only object payloads can be filtered
+            if (typeof payload !== "object" || payload === null) {
+                continue; // Skip node since payload cannot satisfy filter
+            }
 
-        if (value === null || isNaN(value)) {
-            // Kita hilangkan console.warn ini agar terminal tidak penuh (spam)
-            // saat ada beberapa payload terpisah di dalam topic yang sama.
-            continue;
+            // Extract the value at the filterKey path explicitly without Float parsing
+            const extractedFilterValue = node.filterKey.split(".").reduce((obj, key) => {
+                if (obj === null || obj === undefined) return undefined;
+                return obj[key];
+            }, payload);
+            
+            // Validate value using loose equal string casting
+            if (extractedFilterValue === undefined || extractedFilterValue === null) {
+                continue; // Skip node since filter key is missing in payload
+            }
+            
+            if (String(extractedFilterValue) !== String(node.filterValue)) {
+                continue; // Skip node, filter didn't match
+            }
         }
 
-        // Build enriched payload for WebSocket and API
-        const enrichedPayload = {
-            deviceId: device.id,
-            deviceName: device.name,
-            value: value,
-            unit: device.unit,
-            type: device.type,
-            receivedAt: timestamp,
-        };
+        // Feature 1: Process Sensors belonging to the filtered Node
+        for (const device of node.devices) {
+            const value = extractValue(payload, device.value_path);
 
-        // Send to API for logging
-        sendDataToAPI({ device_id: device.id, value: value });
+            if (value === null || isNaN(value)) {
+                continue;
+            }
 
-        // Forward to WebSocket
-        if (socketClient?.connected) {
-            socketClient.emit("mqtt_data", enrichedPayload);
-            lastMessageTime = Date.now();
-        } else {
-            console.warn("⚠️ WebSocket not connected, message dropped for", device.name);
+            // Build enriched payload for WebSocket and API
+            const enrichedPayload = {
+                nodeId: node.nodeId,
+                nodeName: node.nodeName,
+                deviceId: device.id,
+                deviceName: device.name,
+                value: value,
+                unit: device.unit,
+                type: device.type,
+                receivedAt: timestamp,
+            };
+
+            // Send to API for logging (Throttled per 2 minutes)
+            const now = Date.now();
+            const lastLog = lastDbLogMap.get(device.id) || 0;
+
+            if (now - lastLog >= DB_LOG_INTERVAL) {
+                sendDataToAPI({ device_id: device.id, value: value });
+                lastDbLogMap.set(device.id, now);
+            }
+
+            // Forward to WebSocket
+            if (socketClient?.connected) {
+                socketClient.emit("mqtt_data", enrichedPayload);
+                lastMessageTime = Date.now();
+            } else {
+                console.warn(`⚠️ WebSocket disconnected, dropped message for sensor ${device.name}`);
+            }
         }
     }
 }

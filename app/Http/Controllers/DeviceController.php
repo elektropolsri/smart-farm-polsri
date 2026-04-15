@@ -18,127 +18,127 @@ class DeviceController extends Controller
      */
     public function index()
     {
-        $devices = Device::with('area')->orderBy('created_at', 'desc')->get();
-        $areas = Area::orderBy('name')->get();
+        // Load node for display
+        $devices = Device::with('node')->orderBy('created_at', 'desc')->get();
+        // For the dropdown in create/edit modal
+        $nodes = \App\Models\Node::orderBy('name')->get();
 
-        return view('pages.devices.index', compact('devices', 'areas'));
+        return view('pages.devices.index', compact('devices', 'nodes'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(StoreDeviceRequest $request)
+    public function store(Request $request)
     {
+        $request->validate([
+            'node_id'    => 'required|exists:nodes,id',
+            'name'       => 'required|string|max:255',
+            'value_path' => 'nullable|string|max:255',
+            'type'       => 'required|string|max:255',
+            'unit'       => 'nullable|string|max:255',
+            'is_active'  => 'boolean',
+        ]);
+
         DB::beginTransaction();
         try {
             Device::create([
-                'area_id'    => $request->input('area_id'),
+                'node_id'    => $request->input('node_id'),
                 'name'       => $request->input('name'),
-                'is_active'  => $request->input('is_active'),
-                'mqtt_topic' => $request->input('mqtt_topic'),
                 'value_path' => $request->input('value_path'),
                 'type'       => $request->input('type'),
                 'unit'       => $request->input('unit'),
+                'is_active'  => $request->input('is_active', true),
             ]);
 
             DB::commit();
-
             $this->triggerReload();
 
-            return redirect()->back()->with('success', 'Device created successfully.');
+            return redirect()->back()->with('success', 'Sensor created successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
-
-            return redirect()->back()->withErrors(['error' => 'Failed to create device. Please try again.'])->withInput()
+            return redirect()->back()->withErrors(['error' => 'Failed to create sensor. Please try again.'])->withInput()
                 ->with('show_create_modal', true);
         }
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(string $id)
     {
         $device = Device::findOrFail($id);
-        $areas = Area::orderBy('name')->get();
+        $nodes = \App\Models\Node::orderBy('name')->get();
 
-        return view('pages.devices.edit', compact('device', 'areas'));
+        return view('pages.devices.edit', compact('device', 'nodes'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(UpdateDeviceRequest $request, string $id)
+    public function update(Request $request, string $id)
     {
+        $request->validate([
+            'node_id'    => 'required|exists:nodes,id',
+            'name'       => 'required|string|max:255',
+            'value_path' => 'nullable|string|max:255',
+            'type'       => 'required|string|max:255',
+            'unit'       => 'nullable|string|max:255',
+            'is_active'  => 'boolean',
+        ]);
+
         DB::beginTransaction();
         try {
             $device = Device::findOrFail($id);
 
             $device->update([
-                'area_id'    => $request->input('area_id'),
+                'node_id'    => $request->input('node_id'),
                 'name'       => $request->input('name'),
-                'is_active'  => $request->input('is_active'),
-                'mqtt_topic' => $request->input('mqtt_topic'),
                 'value_path' => $request->input('value_path'),
                 'type'       => $request->input('type'),
                 'unit'       => $request->input('unit'),
+                'is_active'  => $request->has('is_active') ? $request->input('is_active') : $device->is_active,
             ]);
 
             DB::commit();
-
             $this->triggerReload();
 
-            return redirect()->route('devices.index')->with('success', 'Device updated successfully.');
+            return redirect()->route('devices.index')->with('success', 'Sensor updated successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
-
             return redirect()->back()
-                ->withErrors(['error' => 'Failed to update device. Please try again.'])
+                ->withErrors(['error' => 'Failed to update sensor. Please try again.'])
                 ->withInput();
         }
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(string $id)
     {
         DB::beginTransaction();
         try {
             $device = Device::findOrFail($id);
-
             $device->delete();
 
             DB::commit();
-
             $this->triggerReload();
 
-            return redirect()->back()->with('success', 'Device deleted successfully.');
+            return redirect()->back()->with('success', 'Sensor deleted successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
-
-            return redirect()->back()->withErrors(['error' => 'Failed to delete device. Please try again.']);
+            return redirect()->back()->withErrors(['error' => 'Failed to delete sensor. Please try again.']);
         }
     }
 
     /**
      * GET /api/mqtt-subscriptions
      *
-     * Returns all unique MQTT topics and their device mappings.
+     * Returns all unique MQTT topics and their Node+Device mappings.
      * Used by Node.js MQTT Client for dynamic subscription.
      */
     public function mqttSubscriptions()
     {
-        $devices = Device::where('is_active', true)
+        $nodes = \App\Models\Node::with('devices')
+            ->where('is_active', true)
             ->whereNotNull('mqtt_topic')
             ->orderBy('mqtt_topic')
-            ->get(['id', 'name', 'mqtt_topic', 'value_path', 'type', 'unit']);
+            ->get(['id', 'area_id', 'name', 'mqtt_topic', 'filter_key', 'filter_value']);
 
-        $topics = $devices->pluck('mqtt_topic')->unique()->values();
+        $topics = $nodes->pluck('mqtt_topic')->unique()->values();
 
         return response()->json([
-            'topics'  => $topics,
-            'devices' => $devices,
+            'topics' => $topics,
+            'nodes'  => $nodes,
         ]);
     }
 

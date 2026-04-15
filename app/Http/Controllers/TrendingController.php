@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Device;
 use App\Models\DeviceReading;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -10,9 +11,20 @@ class TrendingController extends Controller
 {
     public function index(Request $request)
     {
+        $devices = Device::orderBy('name')->get();
+
         $query = DeviceReading::with(['device' => function ($q) {
             $q->withTrashed();
         }]);
+
+        $selectedDevice = $request->device_id;
+        if (!$selectedDevice && $devices->count() > 0) {
+            $selectedDevice = $devices->first()->id;
+        }
+
+        if ($selectedDevice) {
+            $query->where('device_id', $selectedDevice);
+        }
 
         $hasDateFilter =
             $request->filled('start_date') ||
@@ -59,6 +71,8 @@ class TrendingController extends Controller
             'startDate' => $request->start_date,
             'endDate' => $request->end_date,
             'totalRecords' => $readings->count(),
+            'devices' => $devices,
+            'selectedDevice' => $selectedDevice,
         ]);
     }
 }

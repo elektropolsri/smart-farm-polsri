@@ -141,6 +141,17 @@
         <form id="filterForm" method="GET" action="{{ route('trending.index') }}">
             <div class="filter-grid">
                 <div class="filter-group">
+                    <label for="deviceFilter">Device</label>
+                    <select id="deviceFilter" name="device_id" class="form-select">
+                        @foreach($devices as $device)
+                            <option value="{{ $device->id }}" {{ $selectedDevice == $device->id ? 'selected' : '' }}>
+                                {{ $device->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="filter-group">
                     <label for="startDate">Start Date</label>
                     <input type="date" id="startDate" name="start_date" class="datepicker" value="{{ $startDate }}"
                         placeholder="Select start date">
@@ -250,6 +261,10 @@
 
             function updateFilterStatus() {
                 const activeFilters = [];
+                const deviceElement = document.querySelector('#deviceFilter');
+                if (deviceElement && deviceElement.options[deviceElement.selectedIndex]) {
+                    activeFilters.push('Device: ' + deviceElement.options[deviceElement.selectedIndex].text);
+                }
                 const startDate = document.querySelector('#startDate').value;
                 const endDate = document.querySelector('#endDate').value;
 
