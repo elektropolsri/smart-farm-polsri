@@ -86,6 +86,13 @@ app.get("/health", (req, res) => {
     });
 });
 
+// Trigger reload endpoint for Laravel backend
+app.post("/api/trigger-reload", (req, res) => {
+    console.log("🔄 Triggering reload from internal application...");
+    io.emit("reload_subscriptions");
+    res.json({ success: true, message: "Reload signal broadcasted" });
+});
+
 const PORT = process.env.WEBSOCKET_PORT || 3000;
 server.listen(PORT, () => {
     console.log(`🚀 Rainlytics WebSocket Server running on port ${PORT}`);

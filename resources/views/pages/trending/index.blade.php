@@ -221,7 +221,7 @@
                 yaxis: {
                     labels: {
                         formatter: function(value) {
-                            return value.toFixed(2) + ' mm';
+                            return value.toFixed(2);
                         }
                     }
                 },
@@ -230,8 +230,9 @@
                         format: 'dd/MM/yyyy HH:mm:ss'
                     },
                     y: {
-                        formatter: function(value) {
-                            return value.toFixed(2) + ' mm';
+                        formatter: function(value, { seriesIndex, w }) {
+                            const unit = w.config.series[seriesIndex].unit || '';
+                            return value.toFixed(2) + ' ' + unit;
                         }
                     }
                 },

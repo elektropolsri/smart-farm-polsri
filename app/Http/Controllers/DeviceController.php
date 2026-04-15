@@ -8,6 +8,8 @@ use App\Models\Area;
 use App\Models\Device;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class DeviceController extends Controller
 {
@@ -40,6 +42,8 @@ class DeviceController extends Controller
             ]);
 
             DB::commit();
+
+            $this->triggerReload();
 
             return redirect()->back()->with('success', 'Device created successfully.');
         } catch (\Exception $e) {
@@ -82,6 +86,8 @@ class DeviceController extends Controller
 
             DB::commit();
 
+            $this->triggerReload();
+
             return redirect()->route('devices.index')->with('success', 'Device updated successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
@@ -104,6 +110,8 @@ class DeviceController extends Controller
             $device->delete();
 
             DB::commit();
+
+            $this->triggerReload();
 
             return redirect()->back()->with('success', 'Device deleted successfully.');
         } catch (\Exception $e) {
@@ -132,5 +140,18 @@ class DeviceController extends Controller
             'topics'  => $topics,
             'devices' => $devices,
         ]);
+    }
+
+    /**
+     * Helper to trigger hot reload on node.js bridges
+     */
+    private function triggerReload()
+    {
+        try {
+            $url = env('WEBSOCKET_INTERNAL_URL', 'http://websocket:3000') . '/api/trigger-reload';
+            Http::timeout(2)->post($url);
+        } catch (\Exception $e) {
+            Log::warning('Failed to trigger hot reload: ' . $e->getMessage());
+        }
     }
 }
