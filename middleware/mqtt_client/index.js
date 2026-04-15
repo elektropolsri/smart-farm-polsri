@@ -12,6 +12,11 @@ let lastMessageTime = null;
 // Device mapping cache: topic -> [{ id, name, value_path, type, unit }]
 let topicDeviceMap = new Map();
 let subscribedTopics = new Set();
+let lastDbLogMap = new Map(); // Track last DB log per sensor to throttle logging
+
+// Configuration Constants
+const DB_LOG_INTERVAL = (parseInt(process.env.DB_LOG_INTERVAL_SECONDS) || 120) * 1000; // Default 2 minutes
+const HEALTH_CHECK_INTERVAL = 30000;
 
 // ensuring that only authorized mqtt.js services can access specific API endpoints by including an API key with each request.
 const API_KEY = process.env.MQTT_SERVICE_API_KEY;
@@ -223,8 +228,14 @@ async function handleMQTTMessage(topic, message) {
                 receivedAt: timestamp,
             };
 
-            // Send to API for logging
-            sendDataToAPI({ device_id: device.id, value: value });
+            // Send to API for logging (Throttled per 2 minutes)
+            const now = Date.now();
+            const lastLog = lastDbLogMap.get(device.id) || 0;
+
+            if (now - lastLog >= DB_LOG_INTERVAL) {
+                sendDataToAPI({ device_id: device.id, value: value });
+                lastDbLogMap.set(device.id, now);
+            }
 
             // Forward to WebSocket
             if (socketClient?.connected) {
