@@ -38,7 +38,7 @@ class DeviceSeeder extends Seeder
                 'updated_at' => now(),
             ],
             [
-                'area_id' => $areas['Departure T2'],
+                'area_id' => null, // Sensor Testing tanpa Area
                 'name' => 'Rainfall Sensor A',
                 'is_active' => 1,
                 'mqtt_topic' => 'AP2/sensor/rainfall_a',

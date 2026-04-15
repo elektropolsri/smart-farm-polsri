@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreAreaRequest;
 use App\Http\Requests\UpdateAreaRequest;
 use App\Models\Area;
-use App\Models\Terminal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -17,9 +16,8 @@ class AreaController extends Controller
      */
     public function index()
     {
-        $terminals = Terminal::pluck('name', 'id');
-        $areas = Area::with('terminal')->orderBy('created_at', 'desc')->get();
-        return view('pages.areas.index', compact('areas', 'terminals'));
+        $areas = Area::orderBy('created_at', 'desc')->get();
+        return view('pages.areas.index', compact('areas'));
     }
 
     /**
@@ -38,7 +36,6 @@ class AreaController extends Controller
         DB::beginTransaction();
         try {
             Area::create([
-                'terminal_id' => $request->input('terminal_id'),
                 'name' => $request->input('name'),
             ]);
 
@@ -66,8 +63,7 @@ class AreaController extends Controller
      */
     public function edit(Area $area)
     {
-        $terminals = Terminal::pluck('name', 'id');
-        return view('pages.areas.edit', compact('area', 'terminals'));
+        return view('pages.areas.edit', compact('area'));
     }
 
     /**
@@ -80,7 +76,6 @@ class AreaController extends Controller
             $device = Area::findOrFail($id);
 
             $device->update([
-                'terminal_id' => $request->input('terminal_id'),
                 'name'      => $request->input('name'),
             ]);
 

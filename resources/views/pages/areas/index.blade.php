@@ -17,7 +17,6 @@
         <x-error-alert message="{{ $message }}" />
     @enderror
 
-
     <div x-data="{ createModal: {{ session('show_create_modal') ? 'true' : 'false' }}, deleteModal: false, areaId: null }"
         class ="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800
         dark:bg-white/[0.03] overflow-hidden shadow-md">
@@ -55,9 +54,6 @@
                             No</th>
                         <th scope="col"
                             class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                            Terminal Name</th>
-                        <th scope="col"
-                            class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                             Area Name</th>
                         <th scope="col"
                             class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider w-32">
@@ -69,10 +65,6 @@
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-center dark:text-white">
                                 {{ $index + 1 }}
-                            </td>
-                            <td
-                                class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 text-center dark:text-white">
-                                {{ $area->terminal->name }}
                             </td>
                             <td
                                 class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 text-center dark:text-white">
@@ -117,7 +109,7 @@
                 x-transition:leave-end="opacity-0 scale-95 translate-y-4"
                 class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl w-full max-w-md mx-4 shadow-2xl modal-content max-h-[80vh] overflow-auto scroll-thin">
 
-                <form method="POST" action='' class="p-6 space-y-4">
+                <form method="POST" action={{ route('areas.store') }} class="p-6 space-y-4">
                     @csrf
                     <h2 class="text-md font-semibold text-gray-800 dark:text-white">Create New Area</h2>
 
@@ -125,28 +117,12 @@
                         <x-error-alert message="{{ $message }}" />
                     @enderror
 
-
                     <div>
-                        <x-input-label for="name" :value="__('Name')" required class="text-xs" />
+                        <x-input-label for="name" :value="__('Area Name')" required class="text-xs" />
                         <x-text-input id="name" class="block mt-1 w-full" type="text" name="name"
                             :value="old('name')" required autofocus autocomplete="name"
                             placeholder="Enter the area name" />
                         <x-input-error :messages="$errors->get('name')" class="mt-2" />
-                    </div>
-
-                    <div class="space-y-2">
-                        <x-input-label for="terminal_id" :value="__('Terminal')" required class="text-xs" />
-
-                        <select name="terminal_id" id="terminal_id"
-                            class="form-input w-full px-4 py-2.5 transition-all duration-200 text-sm text-gray-800 bg-transparent border border-gray-300 rounded-lg appearance-none dark:bg-dark-900 h-11 bg-none shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800">
-                            <option value="">-- Select Terminal --</option>
-                            @foreach ($terminals as $id => $name)
-                                <option value="{{ $id }}" {{ old('terminal_id') == $id ? 'selected' : '' }}>
-                                    🏙️ {{ $name }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <x-input-error :messages="$errors->get('terminal_id')" class="mt-2" />
                     </div>
 
                     <div class="flex justify-end space-x-3 pt-4">
@@ -215,7 +191,6 @@
 
         <script>
             $(document).ready(function() {
-                // Initialize DataTable
                 var table = $('#areasTable').DataTable({
                     processing: true,
                     pageLength: 10,
@@ -223,7 +198,6 @@
                         [10, 25, 50, 100, -1],
                         [10, 25, 50, 100, "All"]
                     ],
-
                     columnDefs: [{
                             targets: [0],
                             orderable: false,
@@ -231,14 +205,12 @@
                             className: 'text-center'
                         },
                         {
-                            targets: [3], // Aksi
+                            targets: [2],
                             orderable: false,
                             searchable: false,
                             className: 'text-center'
                         }
                     ],
-
-                    // Buttons Configuration dengan Tailwind Classes
                     dom: '<"flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4"<"flex sm:flex-row sm:items-center gap-3"lB><""f>>rtip',
                     buttons: [{
                         extend: 'collection',
@@ -249,14 +221,14 @@
                                 extend: 'copy',
                                 text: '📋 Copy to clipboard',
                                 exportOptions: {
-                                    columns: [0, 1, 2]
+                                    columns: [0, 1]
                                 }
                             },
                             {
                                 extend: 'excel',
                                 text: '📄 Export as Excel',
                                 exportOptions: {
-                                    columns: [0, 1, 2]
+                                    columns: [0, 1]
                                 }
                             },
                             {
@@ -265,26 +237,23 @@
                                 orientation: 'landscape',
                                 pageSize: 'A4',
                                 exportOptions: {
-                                    columns: [0, 1, 2]
+                                    columns: [0, 1]
                                 }
                             },
                             {
                                 extend: 'print',
                                 text: '🖨️ Print',
                                 exportOptions: {
-                                    columns: [0, 1, 2]
+                                    columns: [0, 1]
                                 }
                             }
                         ]
                     }],
-
-                    // Search Configuration
                     search: {
                         caseInsensitive: true
                     }
                 });
 
-                // Refresh table function
                 window.refreshTable = function() {
                     location.reload();
                 }

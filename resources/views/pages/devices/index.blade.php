@@ -195,6 +195,7 @@
                     <div>
                         <x-input-label for="area_id" :value="__('Area')" required class="text-xs" />
                         <select id="area_id" name="area_id" class="block mt-1 w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white shadow-sm focus:ring-blue-500 focus:border-blue-500 text-sm">
+                            <option value="">-- No Area (Optional) --</option>
                             @foreach ($areas as $area)
                                 <option value="{{ $area->id }}" {{ old('area_id') == $area->id ? 'selected' : '' }}>{{ $area->name }}</option>
                             @endforeach

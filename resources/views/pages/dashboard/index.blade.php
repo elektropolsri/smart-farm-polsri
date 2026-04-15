@@ -158,35 +158,43 @@
             </div>
         </div>
 
-        <div class="device-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4"
-            data-device-grid>
-            @forelse ($devices as $device)
-                <div class="device-card bg-white dark:bg-white/[0.03] rounded-lg border border-gray-200 dark:border-gray-800 p-4 shadow-sm hover:shadow-md"
-                    data-device-id="{{ $device->id }}" data-device-name="{{ strtolower($device->name) }}">
+        <div class="space-y-8" data-device-grid>
+            @forelse ($groupedDevices as $areaName => $devices)
+                <div>
+                    <h3 class="text-md font-semibold text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-700 pb-2 mb-4">
+                        {{ $areaName !== 'Tanpa Area' ? 'Area: ' : '' }}{{ $areaName }}
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                        @foreach ($devices as $device)
+                            <div class="device-card bg-white dark:bg-white/[0.03] rounded-lg border border-gray-200 dark:border-gray-800 p-4 shadow-sm hover:shadow-md"
+                                data-device-id="{{ $device->id }}" data-device-name="{{ strtolower($device->name) }}">
 
-                    <div class="flex items-center justify-between gap-2 mb-3">
-                        <div class="flex items-center gap-2">
-                            <span class="sensor-icon">{{ $device->type === 'level' ? '🌊' : '🌧️' }}</span>
-                            <h3 class="device-name font-medium text-gray-900 dark:text-white text-sm leading-tight break-words">
-                                {{ $device->name }}
-                            </h3>
-                        </div>
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium
-                            {{ $device->type === 'level' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' : 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300' }}">
-                            {{ ucfirst($device->type) }}
-                        </span>
-                    </div>
+                                <div class="flex items-center justify-between gap-2 mb-3">
+                                    <div class="flex items-center gap-2">
+                                        <span class="sensor-icon">{{ $device->type === 'level' ? '🌊' : '🌧️' }}</span>
+                                        <h3 class="device-name font-medium text-gray-900 dark:text-white text-sm leading-tight break-words">
+                                            {{ $device->name }}
+                                        </h3>
+                                    </div>
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium
+                                        {{ $device->type === 'level' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' : 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300' }}">
+                                        {{ ucfirst($device->type) }}
+                                    </span>
+                                </div>
 
-                    <div class="flex items-baseline justify-center gap-1 py-4">
-                        <span class="sensor-value text-gray-900 dark:text-white">—</span>
-                        <span class="sensor-unit text-gray-500 dark:text-gray-400">{{ $device->unit }}</span>
-                    </div>
+                                <div class="flex items-baseline justify-center gap-1 py-4">
+                                    <span class="sensor-value text-gray-900 dark:text-white">—</span>
+                                    <span class="sensor-unit text-gray-500 dark:text-gray-400">{{ $device->unit }}</span>
+                                </div>
 
-                    <div class="flex items-center justify-between pt-3 border-t border-gray-100 dark:border-gray-700">
-                        <div class="flex items-center gap-1.5">
-                            <span class="text-gray-400 text-xs">🕒</span>
-                            <span class="timestamp-value text-xs text-gray-500 dark:text-gray-400">Waiting for data...</span>
-                        </div>
+                                <div class="flex items-center justify-between pt-3 border-t border-gray-100 dark:border-gray-700">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-gray-400 text-xs">🕒</span>
+                                        <span class="timestamp-value text-xs text-gray-500 dark:text-gray-400">Waiting for data...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
                     </div>
                 </div>
             @empty

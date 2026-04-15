@@ -25,7 +25,7 @@ class UpdateDeviceRequest extends FormRequest
         $deviceId = $this->route('device');
 
         return [
-            'area_id'    => 'required|exists:areas,id',
+            'area_id'    => 'nullable|exists:areas,id',
             'name'       => 'required|string|max:255|unique:devices,name,' . $deviceId,
             'is_active'  => 'required|boolean',
             'mqtt_topic' => 'nullable|string|max:255',
@@ -35,28 +35,10 @@ class UpdateDeviceRequest extends FormRequest
         ];
     }
 
-    protected function prepareForValidation(): void
-    {
-        if ($this->filled('area_id')) {
-            return;
-        }
-
-        $deviceId = $this->route('device');
-        if (!$deviceId) {
-            return;
-        }
-
-        $currentAreaId = Device::query()->whereKey($deviceId)->value('area_id');
-        if ($currentAreaId) {
-            $this->merge(['area_id' => $currentAreaId]);
-        }
-    }
-
     public function messages(): array
     {
         return [
-            'area_id.required' => 'Konfigurasi default belum tersedia. Pastikan data dasar sudah dibuat.',
-            'area_id.exists' => 'Konfigurasi default tidak valid. Pastikan data dasar sudah benar.',
+            'area_id.exists' => 'Area yang dipilih tidak valid.',
         ];
     }
 }

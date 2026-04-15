@@ -25,7 +25,7 @@ class StoreDeviceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'area_id'    => 'required|exists:areas,id',
+            'area_id'    => 'nullable|exists:areas,id',
             'name'       => 'required|string|max:255|unique:devices,name',
             'is_active'  => 'required|boolean',
             'mqtt_topic' => 'nullable|string|max:255',
@@ -35,21 +35,10 @@ class StoreDeviceRequest extends FormRequest
         ];
     }
 
-    protected function prepareForValidation(): void
-    {
-        if (!$this->filled('area_id')) {
-            $defaultAreaId = Area::query()->orderBy('id')->value('id');
-            if ($defaultAreaId) {
-                $this->merge(['area_id' => $defaultAreaId]);
-            }
-        }
-    }
-
     public function messages(): array
     {
         return [
-            'area_id.required' => 'Konfigurasi default belum tersedia. Pastikan data dasar sudah dibuat.',
-            'area_id.exists' => 'Konfigurasi default tidak valid. Pastikan data dasar sudah benar.',
+            'area_id.exists' => 'Area yang dipilih tidak valid.',
         ];
     }
 

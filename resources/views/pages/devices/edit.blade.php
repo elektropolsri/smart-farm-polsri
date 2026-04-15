@@ -27,7 +27,10 @@
             <!-- Area -->
             <div>
                 <x-input-label for="area_id" :value="__('Area')" required class="text-xs" />
-                <select id="area_id" name="area_id" class="block mt-1 w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white shadow-sm focus:ring-blue-500 focus:border-blue-500 text-sm">
+                <select name="area_id" id="area_id"
+                    class="form-input w-full px-4 py-2.5 transition-all duration-200 text-sm text-gray-800 bg-transparent border border-gray-300 rounded-lg appearance-none dark:bg-dark-900 h-11 bg-none shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
+                    autofocus>
+                    <option value="">-- No Area (Optional) --</option>
                     @foreach ($areas as $area)
                         <option value="{{ $area->id }}" {{ old('area_id', $device->area_id) == $area->id ? 'selected' : '' }}>{{ $area->name }}</option>
                     @endforeach

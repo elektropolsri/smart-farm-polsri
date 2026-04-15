@@ -15,7 +15,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/logs', [DeviceReadingController::class, 'index'])->name('logs.index');
     Route::post('/logs/filter', [DeviceReadingController::class, 'filter'])->name('logs.filter');
     Route::get('/trending', [TrendingController::class, 'index'])->name('trending.index');
-    Route::resource('terminals', TerminalController::class)->only(['index', 'store', 'edit', 'update', 'destroy']);
     Route::resource('areas', AreaController::class)->only(['index', 'store', 'edit', 'update', 'destroy']);
     Route::resource('devices', DeviceController::class)->only(['index', 'store', 'edit', 'update', 'destroy']);
     Route::resource('users', UserController::class)->only(['index', 'store', 'edit', 'update',  'destroy']);
