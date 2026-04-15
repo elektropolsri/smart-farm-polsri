@@ -11,22 +11,16 @@ class Device extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'area_id',
+        'node_id',
         'name',
-        'is_active',
-        'mqtt_topic',
         'value_path',
         'type',
         'unit',
     ];
 
-    protected $casts = [
-        'is_active' => 'boolean',
-    ];
-
-    public function area(): BelongsTo
+    public function node(): BelongsTo
     {
-        return $this->belongsTo(Area::class);
+        return $this->belongsTo(Node::class);
     }
 
     public function deviceReadings()
