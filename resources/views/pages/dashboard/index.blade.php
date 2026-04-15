@@ -1,11 +1,11 @@
 <x-app-layout>
     @push('styles')
         <style>
-            .device-card {
+            .node-card {
                 transition: all 0.2s ease;
             }
 
-            .device-card:hover {
+            .node-card:hover {
                 transform: translateY(-2px);
             }
 
@@ -30,7 +30,7 @@
                 background-color: rgba(239, 68, 68, 0.1);
             }
 
-            .device-card.hidden {
+            .node-card.hidden {
                 display: none;
             }
 
@@ -51,14 +51,12 @@
             }
 
             @keyframes dataFlash {
-                0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4); }
-                50% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.1); }
-                100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+                0% { background-color: rgba(34, 197, 94, 0.15); }
+                100% { background-color: transparent; }
             }
 
-            .data-flash {
-                animation: dataFlash 0.6s ease-out;
-                border-color: #22c55e !important;
+            .sensor-row-flash {
+                animation: dataFlash 0.8s ease-out;
             }
 
             .status-pill {
@@ -103,19 +101,29 @@
                 background: currentColor;
             }
 
-            .sensor-icon {
-                font-size: 1.5rem;
-                line-height: 1;
+            .sensor-row {
+                transition: background-color 0.3s ease;
+                border-radius: 8px;
+                padding: 12px 16px;
+            }
+
+            .sensor-row:not(:last-child) {
+                border-bottom: 1px solid rgba(229, 231, 235, 0.5);
+            }
+
+            .dark .sensor-row:not(:last-child) {
+                border-bottom-color: rgba(55, 65, 81, 0.5);
             }
 
             .sensor-value {
-                font-size: 1.75rem;
+                font-size: 1.5rem;
                 font-weight: 700;
                 line-height: 1.2;
+                font-variant-numeric: tabular-nums;
             }
 
             .sensor-unit {
-                font-size: 0.875rem;
+                font-size: 0.75rem;
                 font-weight: 500;
                 opacity: 0.7;
             }
@@ -158,42 +166,46 @@
             </div>
         </div>
 
-        <div class="space-y-8" data-device-grid>
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5" data-device-grid>
             @forelse ($groupedDevices as $nodeName => $devices)
-                <div>
-                    @if ($nodeName !== 'Standalone Sensors')
-                        <h3 class="text-md font-semibold text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-700 pb-2 mb-4">
-                            Node: {{ $nodeName }}
-                        </h3>
-                    @endif
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                <div class="node-card bg-white dark:bg-white/[0.03] rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm hover:shadow-md overflow-hidden"
+                    data-node-name="{{ strtolower($nodeName) }}">
+
+                    {{-- Node Header --}}
+                    <div class="px-5 py-3 bg-gray-50 dark:bg-white/[0.02] border-b border-gray-200 dark:border-gray-800">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="text-base">🖥️</span>
+                                <h3 class="font-semibold text-sm text-gray-800 dark:text-white">{{ $nodeName }}</h3>
+                            </div>
+                            <span class="text-xs text-gray-400 dark:text-gray-500">{{ $devices->count() }} sensor{{ $devices->count() > 1 ? 's' : '' }}</span>
+                        </div>
+                    </div>
+
+                    {{-- Sensor Rows --}}
+                    <div class="divide-y divide-gray-100 dark:divide-gray-800">
                         @foreach ($devices as $device)
-                            <div class="device-card bg-white dark:bg-white/[0.03] rounded-lg border border-gray-200 dark:border-gray-800 p-4 shadow-sm hover:shadow-md"
+                            <div class="sensor-row flex items-center justify-between gap-3 px-5 py-3"
                                 data-device-id="{{ $device->id }}" data-device-name="{{ strtolower($device->name) }}">
 
-                                <div class="flex items-center justify-between gap-2 mb-3">
-                                    <div class="flex items-center gap-2">
-                                        <span class="sensor-icon">{{ $device->type === 'level' ? '🌊' : '🌧️' }}</span>
-                                        <h3 class="device-name font-medium text-gray-900 dark:text-white text-sm leading-tight break-words">
-                                            {{ $device->name }}
-                                        </h3>
+                                {{-- Left: Sensor info --}}
+                                <div class="flex items-center gap-3 min-w-0 flex-1">
+                                    <span class="text-lg flex-shrink-0">{{ $device->type === 'level' ? '🌊' : '🌧️' }}</span>
+                                    <div class="min-w-0">
+                                        <p class="device-name text-sm font-medium text-gray-900 dark:text-white truncate">{{ $device->name }}</p>
+                                        <p class="timestamp-value text-[11px] text-gray-400 dark:text-gray-500 mt-0.5" 
+                                           data-time="{{ $device->latestReading ? $device->latestReading->received_at : '' }}">
+                                            {{ $device->latestReading ? \Carbon\Carbon::parse($device->latestReading->received_at)->format('Y-m-d H:i:s') : 'Waiting...' }}
+                                        </p>
                                     </div>
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium
-                                        {{ $device->type === 'level' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' : 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300' }}">
-                                        {{ ucfirst($device->type) }}
+                                </div>
+
+                                {{-- Right: Value + Unit --}}
+                                <div class="flex items-baseline gap-1 flex-shrink-0">
+                                    <span class="sensor-value text-gray-900 dark:text-white">
+                                        {{ $device->latestReading ? number_format($device->latestReading->value, 2) : '—' }}
                                     </span>
-                                </div>
-
-                                <div class="flex items-baseline justify-center gap-1 py-4">
-                                    <span class="sensor-value text-gray-900 dark:text-white">—</span>
                                     <span class="sensor-unit text-gray-500 dark:text-gray-400">{{ $device->unit }}</span>
-                                </div>
-
-                                <div class="flex items-center justify-between pt-3 border-t border-gray-100 dark:border-gray-700">
-                                    <div class="flex items-center gap-1.5">
-                                        <span class="text-gray-400 text-xs">🕒</span>
-                                        <span class="timestamp-value text-xs text-gray-500 dark:text-gray-400">Waiting for data...</span>
-                                    </div>
                                 </div>
                             </div>
                         @endforeach
@@ -229,6 +241,18 @@
                 let socketConnected = false;
                 let lastGlobalUpdate = null;
 
+                // Sync initial DOM dates to find real lastGlobalUpdate from seeded state
+                const allTimestamps = document.querySelectorAll('.timestamp-value[data-time]');
+                allTimestamps.forEach(el => {
+                    const timeStr = el.getAttribute('data-time');
+                    if (timeStr) {
+                        const d = new Date(timeStr);
+                        if (!lastGlobalUpdate || d > lastGlobalUpdate) {
+                            lastGlobalUpdate = d;
+                        }
+                    }
+                });
+
                 // Search functionality
                 const searchInput = document.querySelector('[data-device-search]');
                 const clearButton = document.querySelector('[data-clear-search]');
@@ -237,18 +261,27 @@
 
                 function performSearch() {
                     const searchTerm = searchInput.value.toLowerCase().trim();
-                    const devices = deviceGrid.querySelectorAll('.device-card');
+                    const nodeCards = deviceGrid.querySelectorAll('.node-card');
                     let visibleCount = 0;
 
-                    devices.forEach(device => {
-                        const deviceName = device.getAttribute('data-device-name');
-                        const isMatch = deviceName.includes(searchTerm);
+                    nodeCards.forEach(nodeCard => {
+                        const nodeName = nodeCard.getAttribute('data-node-name') || '';
+                        const sensorRows = nodeCard.querySelectorAll('.sensor-row');
+                        let nodeHasMatch = nodeName.includes(searchTerm);
 
-                        if (isMatch) {
-                            device.classList.remove('hidden');
+                        // Also check sensor names within this node
+                        sensorRows.forEach(row => {
+                            const sensorName = row.getAttribute('data-device-name') || '';
+                            if (sensorName.includes(searchTerm)) {
+                                nodeHasMatch = true;
+                            }
+                        });
+
+                        if (nodeHasMatch || searchTerm === '') {
+                            nodeCard.classList.remove('hidden');
                             visibleCount++;
                         } else {
-                            device.classList.add('hidden');
+                            nodeCard.classList.add('hidden');
                         }
                     });
 
@@ -356,30 +389,29 @@
 
                 socket.on('sensor_data', function(data) {
                     // data = { deviceId, deviceName, value, unit, type, receivedAt }
-                    const card = document.querySelector(`[data-device-id="${data.deviceId}"]`);
+                    const row = document.querySelector(`.sensor-row[data-device-id="${data.deviceId}"]`);
 
-                    if (card) {
+                    if (row) {
                         const receivedAt = data.receivedAt ? new Date(data.receivedAt) : new Date();
                         lastGlobalUpdate = receivedAt;
 
                         // Update value
-                        const valueEl = card.querySelector('.sensor-value');
+                        const valueEl = row.querySelector('.sensor-value');
                         if (valueEl && data.value !== undefined) {
                             valueEl.textContent = parseFloat(data.value).toFixed(2);
                         }
 
                         // Update timestamp
-                        const tsEl = card.querySelector('.timestamp-value');
+                        const tsEl = row.querySelector('.timestamp-value');
                         if (tsEl) {
                             tsEl.textContent = formatLastUpdate(receivedAt);
                         }
 
-                        // Flash animation
-                        card.classList.remove('data-flash');
-                        // Force reflow to restart animation
-                        void card.offsetWidth;
-                        card.classList.add('data-flash');
-                        setTimeout(() => card.classList.remove('data-flash'), 600);
+                        // Flash animation on the sensor row
+                        row.classList.remove('sensor-row-flash');
+                        void row.offsetWidth;
+                        row.classList.add('sensor-row-flash');
+                        setTimeout(() => row.classList.remove('sensor-row-flash'), 800);
 
                         updateGlobalStatus();
                     }
