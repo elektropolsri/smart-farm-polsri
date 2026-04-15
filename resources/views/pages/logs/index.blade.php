@@ -269,14 +269,14 @@
                     </thead>
                     <tbody class="bg-white dark:bg-transparent">
                         @foreach ($logs as $index => $log)
-                            <tr class="hover:bg-gray-50 transition-colors" data-device="{{ $log->device->name }}">
+                            <tr class="hover:bg-gray-50 transition-colors" data-device="{{ $log->device->name ?? 'Deleted Device' }}">
                                 <td
                                     class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-center dark:text-white">
                                     {{ $index + 1 }}
                                 </td>
                                 <td
                                     class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">
-                                    {{ $log->device->name }}
+                                    {{ $log->device->name ?? 'Deleted Device' }}
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-center dark:text-white">
                                     <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium

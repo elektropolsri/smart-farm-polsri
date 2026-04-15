@@ -10,7 +10,9 @@ class TrendingController extends Controller
 {
     public function index(Request $request)
     {
-        $query = DeviceReading::with('device');
+        $query = DeviceReading::with(['device' => function ($q) {
+            $q->withTrashed();
+        }]);
 
         $hasDateFilter =
             $request->filled('start_date') ||
