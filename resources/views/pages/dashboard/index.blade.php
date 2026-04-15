@@ -161,9 +161,11 @@
         <div class="space-y-8" data-device-grid>
             @forelse ($groupedDevices as $areaName => $devices)
                 <div>
-                    <h3 class="text-md font-semibold text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-700 pb-2 mb-4">
-                        {{ $areaName !== 'Tanpa Area' ? 'Area: ' : '' }}{{ $areaName }}
-                    </h3>
+                    @if ($areaName !== 'Tanpa Area')
+                        <h3 class="text-md font-semibold text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-700 pb-2 mb-4">
+                            Area: {{ $areaName }}
+                        </h3>
+                    @endif
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                         @foreach ($devices as $device)
                             <div class="device-card bg-white dark:bg-white/[0.03] rounded-lg border border-gray-200 dark:border-gray-800 p-4 shadow-sm hover:shadow-md"
