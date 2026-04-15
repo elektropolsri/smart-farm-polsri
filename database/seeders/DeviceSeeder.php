@@ -64,7 +64,7 @@ class DeviceSeeder extends Seeder
             // Level 1 Sensors
             [
                 'node_id' => $nodeL1Id,
-                'name' => 'Level',
+                'name' => 'Level Rate 1',
                 'value_path' => 'val',
                 'type' => 'level',
                 'unit' => 'mm',
@@ -74,7 +74,7 @@ class DeviceSeeder extends Seeder
             // Level 2 Sensors
             [
                 'node_id' => $nodeL2Id,
-                'name' => 'Level',
+                'name' => 'Level Rate 2',
                 'value_path' => 'val',
                 'type' => 'level',
                 'unit' => 'mm',
