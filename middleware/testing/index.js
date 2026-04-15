@@ -8,7 +8,7 @@ const brokerUrl = "mqtt://public.grootech.id:1883";
 const scenarios = [
     {
         name: "Level Sensor A & B",
-        topic: "AP2/T1/Data",
+        topic: "AP2/T1/Data/Test",
         type: "json_nested",
         generate: () => {
             return JSON.stringify({
