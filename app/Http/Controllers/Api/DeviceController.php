@@ -17,30 +17,54 @@ class DeviceController extends Controller
      */
     public function latestReadings()
     {
-        $devices = Device::with(['latestReading'])
+        $devices = Device::with(['latestReading', 'node.area'])
             ->orderBy('name')
-            ->get()
-            ->map(function (Device $device) {
-                $reading = $device->latestReading;
+            ->get();
 
-                return [
-                    'id'         => $device->id,
-                    'name'       => $device->name,
-                    'is_active'  => $device->is_active,
-                    'area_id'    => $device->area_id,
-                    'type'       => $device->type,
-                    'unit'       => $device->unit,
-                    'latest_reading' => $reading ? [
-                        'value'       => $reading->value,
-                        'received_at' => $reading->received_at?->toIso8601String(),
-                    ] : null,
-                ];
-            });
+        // Group devices by node name, matching the web dashboard logic
+        $groupedDevices = $devices->groupBy(function ($device) {
+            return $device->node ? $device->node->name : 'Standalone Sensors';
+        });
+
+        // Ensure 'Standalone Sensors' is always at the bottom if it exists
+        $standalone = $groupedDevices->pull('Standalone Sensors');
+        if ($standalone) {
+            $groupedDevices->put('Standalone Sensors', $standalone);
+        }
+
+        // Transform the nested structure for mobile consumption
+        $formattedResponse = [];
+        
+        foreach ($groupedDevices as $nodeName => $nodeDevices) {
+            // Assume area from the first device of this node, if node exists
+            $areaName = $nodeDevices->first()->node && $nodeDevices->first()->node->area 
+                ? $nodeDevices->first()->node->area->name 
+                : 'Main Location';
+
+            $formattedResponse[] = [
+                'node_name' => $nodeName,
+                'area_name' => $nodeName === 'Standalone Sensors' ? null : $areaName,
+                'devices' => $nodeDevices->map(function ($device) {
+                    $reading = $device->latestReading;
+                    return [
+                        'id'         => $device->id,
+                        'name'       => $device->name,
+                        'is_active'  => $device->is_active,
+                        'type'       => $device->type,
+                        'unit'       => $device->unit,
+                        'latest_reading' => $reading ? [
+                            'value'       => $reading->value,
+                            'received_at' => $reading->received_at?->toIso8601String(),
+                        ] : null,
+                    ];
+                })->values()->all(),
+            ];
+        }
 
         return response()->json([
             'success' => true,
             'message' => 'Devices with latest readings fetched successfully.',
-            'data'    => $devices,
+            'data'    => $formattedResponse,
         ]);
     }
 }
