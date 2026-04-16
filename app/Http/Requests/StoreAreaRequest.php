@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Validation\Rule;
 
 class StoreAreaRequest extends FormRequest
 {
@@ -28,7 +29,7 @@ class StoreAreaRequest extends FormRequest
                 'required',
                 'string',
                 'max:255',
-                'unique:areas,name'
+                Rule::unique('areas', 'name')->whereNull('deleted_at')
             ],
         ];
     }

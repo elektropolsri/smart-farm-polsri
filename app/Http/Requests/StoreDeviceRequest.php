@@ -6,6 +6,7 @@ use App\Models\Area;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Validation\Rule;
 
 class StoreDeviceRequest extends FormRequest
 {
@@ -26,7 +27,12 @@ class StoreDeviceRequest extends FormRequest
     {
         return [
             'area_id'    => 'nullable|exists:areas,id',
-            'name'       => 'required|string|max:255|unique:devices,name',
+            'name'       => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('devices', 'name')->whereNull('deleted_at')
+            ],
             'is_active'  => 'required|boolean',
             'mqtt_topic' => 'nullable|string|max:255',
             'value_path' => 'nullable|string|max:255',
