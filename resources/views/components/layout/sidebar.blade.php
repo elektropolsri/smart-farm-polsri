@@ -85,6 +85,22 @@
                     </li>
                     <!-- Menu Item Trending -->
 
+                    <!-- Menu Item Area Management -->
+                    <li>
+                        <a href="{{ route('areas.index') }}"
+                            class="menu-item group {{ request()->routeIs('areas.*') ? 'menu-item-active' : 'menu-item-inactive' }}">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+                                <line x1="9" y1="3" x2="9" y2="21"></line>
+                                <line x1="15" y1="3" x2="15" y2="21"></line>
+                            </svg>
+                            <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">
+                                Areas
+                            </span>
+                        </a>
+                    </li>
+                    <!-- Menu Item Area Management -->
+
                     <!-- Menu Item Node Management -->
                     <li>
                         <a href="{{ route('nodes.index') }}"
