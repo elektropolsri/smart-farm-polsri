@@ -24,6 +24,18 @@ class Node extends Model
         'is_active' => 'boolean',
     ];
 
+    protected static function booted()
+    {
+        static::deleting(function ($node) {
+            // Jika node dihapus (soft delete), hapus juga semua device di dalamnya
+            if (! $node->isForceDeleting()) {
+                foreach ($node->devices as $device) {
+                    $device->delete();
+                }
+            }
+        });
+    }
+
     public function area(): BelongsTo
     {
         return $this->belongsTo(Area::class);
