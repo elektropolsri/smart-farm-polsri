@@ -15,7 +15,8 @@ let subscribedTopics = new Set();
 let lastDbLogMap = new Map(); // Track last DB log per sensor to throttle logging
 
 // Configuration Constants
-const DB_LOG_INTERVAL = (parseInt(process.env.DB_LOG_INTERVAL_SECONDS) || 120) * 1000; // Default 2 minutes
+const DB_LOG_INTERVAL =
+    (parseInt(process.env.DB_LOG_INTERVAL_SECONDS) || 120) * 1000; // Default 2 minutes
 const HEALTH_CHECK_INTERVAL = 30000;
 
 // ensuring that only authorized mqtt.js services can access specific API endpoints by including an API key with each request.
@@ -46,7 +47,10 @@ const config = {
 };
 
 const wsConfig = {
-    url: process.env.WEBSOCKET_SERVER_URL || "http://localhost:3000",
+    url:
+        process.env.WEBSOCKET_INTERNAL_URL ||
+        process.env.WEBSOCKET_SERVER_URL ||
+        "http://localhost:3000",
     options: {
         reconnection: true,
         reconnectionAttempts: 10,
@@ -116,7 +120,7 @@ async function loadSubscriptions() {
                 nodeName: node.name,
                 filterKey: node.filter_key,
                 filterValue: node.filter_value,
-                devices: node.devices.map(device => ({
+                devices: node.devices.map((device) => ({
                     id: device.id,
                     name: device.name,
                     value_path: device.value_path,
@@ -143,7 +147,10 @@ async function loadSubscriptions() {
             if (!subscribedTopics.has(topic) && mqttClient?.connected) {
                 mqttClient.subscribe(topic, { qos: 1 }, (err) => {
                     if (err) {
-                        console.error(`❌ Subscribe error for ${topic}:`, err.message);
+                        console.error(
+                            `❌ Subscribe error for ${topic}:`,
+                            err.message,
+                        );
                     } else {
                         console.log(`📨 Subscribed to: ${topic}`);
                     }
@@ -155,7 +162,7 @@ async function loadSubscriptions() {
         subscribedTopics = newTopics;
 
         console.log(
-            `✅ Loaded ${nodes.length} nodes with ${totalDevicesLoaded} sensors across ${topics.length} topics.`
+            `✅ Loaded ${nodes.length} nodes with ${totalDevicesLoaded} sensors across ${topics.length} topics.`,
         );
     } catch (error) {
         console.error("❌ Failed to load subscriptions:", error.message);
@@ -193,16 +200,21 @@ async function handleMQTTMessage(topic, message) {
             }
 
             // Extract the value at the filterKey path explicitly without Float parsing
-            const extractedFilterValue = node.filterKey.split(".").reduce((obj, key) => {
-                if (obj === null || obj === undefined) return undefined;
-                return obj[key];
-            }, payload);
-            
+            const extractedFilterValue = node.filterKey
+                .split(".")
+                .reduce((obj, key) => {
+                    if (obj === null || obj === undefined) return undefined;
+                    return obj[key];
+                }, payload);
+
             // Validate value using loose equal string casting
-            if (extractedFilterValue === undefined || extractedFilterValue === null) {
+            if (
+                extractedFilterValue === undefined ||
+                extractedFilterValue === null
+            ) {
                 continue; // Skip node since filter key is missing in payload
             }
-            
+
             if (String(extractedFilterValue) !== String(node.filterValue)) {
                 continue; // Skip node, filter didn't match
             }
@@ -239,10 +251,16 @@ async function handleMQTTMessage(topic, message) {
 
             // Forward to WebSocket
             if (socketClient?.connected) {
+                // Tampilkan log ke terminal agar transparan bahwa data ini berhasil diolah
+                console.log(
+                    `📡 [${node.nodeName}] ${device.name}: ${value} ${device.unit}`,
+                );
                 socketClient.emit("mqtt_data", enrichedPayload);
                 lastMessageTime = Date.now();
             } else {
-                console.warn(`⚠️ WebSocket disconnected, dropped message for sensor ${device.name}`);
+                console.warn(
+                    `⚠️ WebSocket disconnected, dropped message for sensor ${device.name}`,
+                );
             }
         }
     }
@@ -344,11 +362,11 @@ function startHealthCheck() {
         const topicCount = subscribedTopics.size;
         const deviceCount = Array.from(topicDeviceMap.values()).reduce(
             (sum, devices) => sum + devices.length,
-            0
+            0,
         );
 
         console.log(
-            `🏥 Status: MQTT ${mqttStatus} | WS ${wsStatus} | Topics: ${topicCount} | Devices: ${deviceCount} | Last: ${lastMsg}`
+            `🏥 Status: MQTT ${mqttStatus} | WS ${wsStatus} | Topics: ${topicCount} | Devices: ${deviceCount} | Last: ${lastMsg}`,
         );
     }, 30000);
 }
