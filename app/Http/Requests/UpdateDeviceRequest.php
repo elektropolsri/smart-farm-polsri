@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Device;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateDeviceRequest extends FormRequest
 {
@@ -26,7 +26,12 @@ class UpdateDeviceRequest extends FormRequest
 
         return [
             'area_id'    => 'nullable|exists:areas,id',
-            'name'       => 'required|string|max:255|unique:devices,name,' . $deviceId,
+            'name'       => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('devices', 'name')->ignore($deviceId)->whereNull('deleted_at')
+            ],
             'is_active'  => 'required|boolean',
             'mqtt_topic' => 'nullable|string|max:255',
             'value_path' => 'nullable|string|max:255',

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateAreaRequest extends FormRequest
 {
@@ -28,7 +29,7 @@ class UpdateAreaRequest extends FormRequest
                 'required',
                 'string',
                 'max:255',
-                'unique:areas,name,' . $areaId
+                Rule::unique('areas', 'name')->ignore($areaId)->whereNull('deleted_at')
             ],
         ];
     }
