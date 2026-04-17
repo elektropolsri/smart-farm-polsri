@@ -47,6 +47,16 @@ io.on("connection", (socket) => {
         socket.broadcast.emit("sensor_data", data);
     });
 
+    // Handle alarm data from mqtt_client bridge
+    socket.on("alarm_data", (data) => {
+        if (!data || typeof data !== "object" || !data.deviceId) return;
+
+        console.log(`🔔 Alarm broadcast: [${data.alarmLevel}] ${data.deviceName}: ${data.value} ${data.unit}`);
+
+        // Broadcast to ALL clients (including sender, so mqtt_client's own socket sees it too)
+        socket.broadcast.emit("alarm_triggered", data);
+    });
+
     // Handle reload_subscriptions signal from Laravel (via API call)
     socket.on("trigger_reload", () => {
         console.log("🔄 Broadcasting reload_subscriptions to all clients...");

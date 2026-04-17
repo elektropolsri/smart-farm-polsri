@@ -127,6 +127,138 @@
                 font-weight: 500;
                 opacity: 0.7;
             }
+
+            .alarm-toast-container {
+                position: fixed;
+                top: 16px;
+                right: 16px;
+                left: 16px;
+                margin-left: auto;
+                z-index: 99999;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+                width: auto;
+                max-width: 380px;
+                pointer-events: none;
+            }
+
+            .alarm-toast {
+                position: relative;
+                overflow: hidden;
+                display: flex;
+                align-items: flex-start;
+                gap: 14px;
+                padding: 16px 20px;
+                border-radius: 16px;
+                background: rgba(255, 255, 255, 0.85);
+                backdrop-filter: blur(12px);
+                border: 1px solid rgba(255, 255, 255, 0.4);
+                box-shadow: 0 10px 40px -10px rgba(0,0,0,0.15), 0 1px 3px rgba(0,0,0,0.05);
+                animation: toastSlideIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+                cursor: pointer;
+                transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+                pointer-events: auto;
+            }
+
+            .dark .alarm-toast {
+                background: rgba(31, 41, 55, 0.85);
+                border: 1px solid rgba(255, 255, 255, 0.08);
+                box-shadow: 0 10px 40px -10px rgba(0,0,0,0.5);
+            }
+
+            .alarm-toast:hover {
+                transform: translateY(-2px) scale(1.02);
+                box-shadow: 0 15px 45px -10px rgba(0,0,0,0.2);
+            }
+
+            .alarm-toast.dismissing {
+                opacity: 0;
+                transform: translateX(120%) scale(0.9);
+            }
+
+            .toast-color-bar {
+                position: absolute;
+                left: 0;
+                top: 0;
+                bottom: 0;
+                width: 6px;
+            }
+
+            .alarm-toast-icon {
+                font-size: 24px;
+                line-height: 1;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 44px;
+                height: 44px;
+                border-radius: 50%;
+                background: rgba(0,0,0,0.04);
+            }
+
+            .dark .alarm-toast-icon {
+                background: rgba(255,255,255,0.05);
+            }
+
+            .alarm-toast-body {
+                flex: 1;
+                min-width: 0;
+                padding-top: 2px;
+            }
+
+            .alarm-toast-title {
+                font-size: 14px;
+                font-weight: 800;
+                margin-bottom: 4px;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+            }
+
+            .alarm-toast-message {
+                font-size: 13px;
+                line-height: 1.5;
+            }
+
+            .alarm-toast-time {
+                font-size: 11px;
+                font-weight: 500;
+                margin-top: 6px;
+            }
+
+            .toast-progress-bar {
+                position: absolute;
+                bottom: 0;
+                left: 0;
+                height: 4px;
+                background: rgba(0,0,0,0.1);
+                width: 100%;
+                transform-origin: left;
+                animation: toastProgress 10s linear forwards;
+            }
+
+            .dark .toast-progress-bar {
+                background: rgba(255,255,255,0.15);
+            }
+
+            @keyframes toastProgress {
+                from { transform: scaleX(1); }
+                to { transform: scaleX(0); }
+            }
+
+            @keyframes toastSlideIn {
+                from { opacity: 0; transform: translateX(100%) scale(0.95); }
+                to { opacity: 1; transform: translateX(0) scale(1); }
+            }
+
+            /* Badge Animation */
+            @keyframes pulse-soft {
+                0%, 100% { opacity: 1; }
+                50% { opacity: 0.5; }
+            }
+            .animate-pulse-soft {
+                animation: pulse-soft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+            }
         </style>
     @endpush
 
@@ -191,9 +323,11 @@
                                 {{-- Left: Sensor info --}}
                                 <div class="flex items-center gap-3 min-w-0 flex-1">
                                     <span class="text-lg flex-shrink-0">{{ $device->type === 'level' ? '🌊' : '🌧️' }}</span>
-                                    <div class="min-w-0">
-                                        <p class="device-name text-sm font-medium text-gray-900 dark:text-white truncate">{{ $device->name }}</p>
-                                        <p class="timestamp-value text-[11px] text-gray-400 dark:text-gray-500 mt-0.5" 
+                                    <div class="min-w-0 flex flex-col justify-center flex-1 pr-2">
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <p class="device-name text-sm font-medium text-gray-900 dark:text-white truncate max-w-full">{{ $device->name }}</p>
+                                        </div>
+                                        <p class="timestamp-value text-[11px] text-gray-400 dark:text-gray-500 mt-0.5"
                                            data-time="{{ $device->latestReading ? $device->latestReading->received_at : '' }}">
                                             {{ $device->latestReading ? \Carbon\Carbon::parse($device->latestReading->received_at)->format('Y-m-d H:i:s') : 'Waiting...' }}
                                         </p>
@@ -388,7 +522,7 @@
                 });
 
                 socket.on('sensor_data', function(data) {
-                    // data = { deviceId, deviceName, value, unit, type, receivedAt }
+                    // data = { deviceId, deviceName, value, unit, type, receivedAt, alarmLevel, alarmColor, isFallback }
                     const row = document.querySelector(`.sensor-row[data-device-id="${data.deviceId}"]`);
 
                     if (row) {
@@ -413,9 +547,115 @@
                         row.classList.add('sensor-row-flash');
                         setTimeout(() => row.classList.remove('sensor-row-flash'), 800);
 
+                        // Real-time badge update (based on current value, not gated by cooldown)
+                        if (data.alarmLevel) {
+                            const isSafe = data.isFallback === true;
+                            const nameContainer = row.querySelector('.device-name').parentElement;
+                            let badge = nameContainer.querySelector('.alarm-badge');
+                            const color = data.alarmColor || '#ef4444';
+
+                            row.style.transition = 'background-color 0.4s ease';
+                            if (valueEl) valueEl.style.transition = 'color 0.3s ease';
+
+                            if (isSafe) {
+                                row.style.backgroundColor = '';
+                                if (valueEl) {
+                                    valueEl.style.fontWeight = '700';
+                                    valueEl.style.color = '';
+                                }
+                                if (badge) badge.style.display = 'none';
+                            } else {
+                                if (!badge) {
+                                    badge = document.createElement('span');
+                                    badge.className = 'alarm-badge text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide inline-flex w-max flex-shrink-0 items-center gap-1.5 shadow-sm transition-all duration-300';
+                                    badge.innerHTML = `
+                                        <span class="w-1.5 h-1.5 rounded-full bg-current animate-pulse-soft"></span>
+                                        <span class="alarm-badge-text"></span>
+                                    `;
+                                    row.querySelector('.device-name').after(badge);
+                                }
+
+                                badge.style.display = 'inline-flex';
+                                badge.querySelector('.alarm-badge-text').textContent = data.alarmLevel;
+                                badge.style.color = color;
+                                badge.style.backgroundColor = color + '25';
+                                badge.style.border = `1px solid ${color}40`;
+
+                                row.style.backgroundColor = color + '08';
+                                if (valueEl) {
+                                    valueEl.style.fontWeight = '700';
+                                    valueEl.style.color = color;
+                                }
+                            }
+                        }
+
                         updateGlobalStatus();
                     }
                 });
+
+                // alarm_triggered: only handles TOAST notifications (cooldown-gated)
+                // Badge/highlight is managed by sensor_data in real-time
+                socket.on('alarm_triggered', function(data) {
+                    const isSafe = data.isFallback === true;
+                    if (!isSafe) {
+                        showAlarmToast(data);
+                    }
+                });
+
+                function showAlarmToast(data) {
+                    let container = document.querySelector('.alarm-toast-container');
+                    if (!container) {
+                        container = document.createElement('div');
+                        container.className = 'alarm-toast-container';
+                        document.body.appendChild(container);
+                    }
+
+                    const isSafe = data.isFallback === true;
+                    const icon = isSafe ? '✅' : '⚠️';
+                    const color = data.color || (isSafe ? '#22c55e' : '#ef4444');
+
+                    const toast = document.createElement('div');
+                    toast.className = 'alarm-toast';
+
+                    toast.innerHTML = `
+                        <div class="toast-color-bar" style="background-color: ${color}"></div>
+                        <div class="toast-progress-bar">
+                            <div class="toast-progress" style="background-color: ${color}"></div>
+                        </div>
+                        <span class="alarm-toast-icon text-2xl">${icon}</span>
+                        <div class="alarm-toast-body">
+                            <div class="alarm-toast-title" style="color: ${color}">
+                                ${data.alarmLevel || 'Alarm Triggered'}
+                            </div>
+                            <div class="alarm-toast-message text-gray-700 dark:text-gray-300">
+                                ${data.message ? data.message : `Sensor <span class="font-semibold text-gray-900 dark:text-white">${data.deviceName}</span> crossed threshold:<br/>
+                                <span class="font-mono mt-1 inline-block bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded text-sm">${parseFloat(data.value).toFixed(2)} ${data.unit}</span>`}
+                            </div>
+                            <div class="alarm-toast-time text-gray-400 dark:text-gray-500 flex items-center gap-1">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                ${new Date().toLocaleTimeString()}
+                            </div>
+                        </div>
+                    `;
+
+                    toast.addEventListener('click', () => dismissToast(toast));
+                    container.prepend(toast);
+
+                    // Auto-dismiss after 10 seconds
+                    setTimeout(() => dismissToast(toast), 10000);
+
+                    // Keep max 5 toasts (remove oldest)
+                    const toasts = container.querySelectorAll('.alarm-toast');
+                    if (toasts.length > 5) {
+                        dismissToast(toasts[toasts.length - 1]);
+                    }
+                }
+
+                function dismissToast(toast) {
+                    if (!toast || toast.classList.contains('dismissing')) return;
+                    toast.classList.add('dismissing');
+                    setTimeout(() => toast.remove(), 300);
+                }
 
                 updateGlobalStatus();
                 setInterval(updateGlobalStatus, 30 * 1000);
