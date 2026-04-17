@@ -272,9 +272,7 @@
                     deleteModal: false,
                     ruleId: null,
                     thresholds: [
-                        { label: 'Normal', operator: '<', value: '', color: '#22c55e' },
-                        { label: 'High', operator: '>=', value: '', color: '#eab308' },
-                        { label: 'High-High', operator: '>=', value: '', color: '#ef4444' },
+                        { label: '', operator: '>=', value: '', color: '#eab308' },
                     ],
                     addThreshold() {
                         this.thresholds.push({ label: '', operator: '>=', value: '', color: '#ef4444' });

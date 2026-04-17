@@ -20,9 +20,9 @@ Returns all **active** alarm rules with device info.
     "device_id": 5,
     "name": "River Level Alert",
     "thresholds": [
-      { "label": "Normal",    "operator": "<",  "value": 100, "color": "#22c55e" },
-      { "label": "High",      "operator": ">=", "value": 100, "color": "#eab308" },
-      { "label": "High-High", "operator": ">=", "value": 150, "color": "#ef4444" }
+      { "label": "Safe (Internal)", "operator": "<",  "value": 100, "color": "#22c55e" },
+      { "label": "High",            "operator": ">=", "value": 100, "color": "#eab308" },
+      { "label": "High-High",       "operator": ">=", "value": 150, "color": "#ef4444" }
     ],
     "cooldown_seconds": 60,
     "message_template": "Warning! :device reached :value :unit, status: :level",
@@ -104,7 +104,10 @@ Fires only on alarm **state changes** (with smart cooldown).
 - `message` — Pre-rendered message (uses admin's custom template if set, otherwise default format)
 - `isFallback` — `true` when value is below ALL thresholds (safe state). Use this to determine if alarm is active instead of checking label names.
 - This event **only fires on state changes** — if sensor stays at the same level, it won't spam
-- **Smart Cooldown**: Escalations (more severe threshold) always fire immediately; de-escalations are suppressed during cooldown period
+- **Smart Cooldown**: 
+  - **Escalations** (sensor entering a higher threshold) → Always FIRE immediately.
+  - **Return to Safe** (sensor dropping below ALL thresholds) → Always FIRE immediately. ✅
+  - **De-escalations** (sensor dropping to a lower but still dangerous threshold) → HELP/SUPPRESSED during cooldown period to avoid jitter spam.
 
 ### Event: `sensor_data` (enriched with alarm info)
 
@@ -279,6 +282,6 @@ AlarmHistoryScreen
 4. **Two separate concerns**:
    - **Badge/UI coloring** → Use `sensor_data` event's `alarmLevel`/`alarmColor`/`isFallback` (real-time, every data point)
    - **Toast notifications** → Use `alarm_triggered` event (state-change only, cooldown-gated)
-5. **Smart Cooldown** — Escalations (sensor entering a higher threshold) always fire immediately. De-escalations (sensor dropping to lower threshold or safe) are suppressed during the cooldown period to prevent notification spam.
+5. **Smart Cooldown** — Escalations (entering a higher threshold) and **Returning to Safe state** (`isFallback: true`) always fire immediately. Only de-escalations within the danger zone (e.g. High-High to High) are suppressed during the cooldown period to prevent jitter spam.
 6. **Custom messages** — The `message` field in `alarm_triggered` may contain a custom admin-defined message. Use `data.message` for display when available.
 7. **Authentication** — All `/api/alarm-*` endpoints require Sanctum Bearer token (same as existing endpoints like `/api/devices/latest`).
