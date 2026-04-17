@@ -14,6 +14,11 @@ let topicDeviceMap = new Map();
 let subscribedTopics = new Set();
 let lastDbLogMap = new Map(); // Track last DB log per sensor to throttle logging
 
+// Alarm system caches
+let alarmRulesMap = new Map(); // deviceId -> { thresholds: [...] }
+let deviceAlarmState = new Map(); // deviceId -> lastAlarmLabel (for state-change detection)
+let deviceCooldowns = new Map(); // deviceId -> earliestNextAllowedTimeMs
+
 // Configuration Constants
 const DB_LOG_INTERVAL =
     (parseInt(process.env.DB_LOG_INTERVAL_SECONDS) || 120) * 1000; // Default 2 minutes
@@ -169,6 +174,169 @@ async function loadSubscriptions() {
     }
 }
 
+/**
+ * Fetch alarm rules from Laravel API and cache them.
+ */
+async function loadAlarmRules() {
+    try {
+        console.log("🔔 Fetching alarm rules from API...");
+        const { data } = await apiRequest.get("/alarm-rules-internal", {
+            timeout: 10000,
+        });
+
+        const newMap = new Map();
+        for (const rule of data) {
+            if (rule.device_id && rule.thresholds && rule.thresholds.length > 0) {
+                newMap.set(rule.device_id, {
+                    thresholds: rule.thresholds,
+                    deviceName: rule.device?.name || `Device #${rule.device_id}`,
+                    deviceUnit: rule.device?.unit || '',
+                    cooldown_seconds: rule.cooldown_seconds || 0,
+                    message_template: rule.message_template || null,
+                });
+            }
+        }
+
+        alarmRulesMap = newMap;
+        console.log(`✅ Loaded ${alarmRulesMap.size} alarm rules.`);
+    } catch (error) {
+        console.error("❌ Failed to load alarm rules:", error.message);
+    }
+}
+
+/**
+ * Evaluate alarm level for a device based on its dynamic thresholds.
+ * Thresholds are evaluated from highest value to lowest (most dangerous first).
+ * Returns the matching threshold object or null.
+ */
+function evaluateAlarm(deviceId, value) {
+    const rule = alarmRulesMap.get(deviceId);
+    if (!rule) return null;
+
+    // Sort thresholds by value descending to match highest level first
+    const sorted = [...rule.thresholds].sort((a, b) => parseFloat(b.value) - parseFloat(a.value));
+
+    for (const threshold of sorted) {
+        const thresholdValue = parseFloat(threshold.value);
+        let matched = false;
+
+        switch (threshold.operator) {
+            case '>=':
+                matched = value >= thresholdValue;
+                break;
+            case '>':
+                matched = value > thresholdValue;
+                break;
+            case '<=':
+                matched = value <= thresholdValue;
+                break;
+            case '<':
+                matched = value < thresholdValue;
+                break;
+            case '==':
+                matched = value === thresholdValue;
+                break;
+        }
+
+        if (matched) return threshold;
+    }
+
+    // If nothing matched any defined rules (e.g. value drops below all thresholds),
+    // it means it's in a safe state. We return a fallback entry.
+    // Note: This label is internal only — the UI uses `isFallback` flag, not the label name.
+    return {
+        label: 'Safe',
+        value: value,
+        operator: 'fallback',
+        color: '#22c55e'
+    };
+}
+
+/**
+ * Check alarm state change and emit/log if changed.
+ * Uses SMART COOLDOWN: escalations (higher threshold value) always fire immediately,
+ * de-escalations (lower threshold value or safe fallback) are suppressed during cooldown.
+ * Severity is based purely on the numeric threshold value, so label names are irrelevant.
+ */
+async function checkAlarm(deviceId, deviceName, value, unit) {
+    const result = evaluateAlarm(deviceId, value);
+    if (!result) return;
+
+    const previousLevel = deviceAlarmState.get(deviceId);
+    const currentLevel = result.label;
+
+    // Only fire on state change
+    if (currentLevel === previousLevel) return;
+
+    const rule = alarmRulesMap.get(deviceId);
+
+    // SMART COOLDOWN LOGIC (label-agnostic, purely numeric):
+    // Fallback (safe state) has thresholdValue = 0, defined thresholds use their actual value.
+    const currentThresholdValue = result.operator === 'fallback' ? 0 : parseFloat(result.value);
+    const prevState = deviceAlarmState.get(`${deviceId}_thresholdValue`) || 0;
+    const isEscalation = currentThresholdValue > prevState;
+
+    const isSafeState = result.operator === 'fallback';
+    const now = Date.now();
+    const cooldownUntil = deviceCooldowns.get(deviceId) || 0;
+
+    // ALARM TRIGGER CONDITIONS:
+    // 1. If it's an escalation (higher threshold) → FIRE (Bypass cooldown)
+    // 2. If it's returning to 'Safe' state → FIRE (Bypass cooldown)
+    // 3. If cooldown has expired → FIRE
+    // Otherwise → SUPPRESS (Still in danger zone but didn't get worse, or just jitter)
+    if (!isEscalation && !isSafeState && now < cooldownUntil) {
+        return;
+    }
+
+    // Apply / reset cooldown window
+    if (rule && rule.cooldown_seconds > 0) {
+        deviceCooldowns.set(deviceId, now + (rule.cooldown_seconds * 1000));
+    }
+
+    deviceAlarmState.set(deviceId, currentLevel);
+    deviceAlarmState.set(`${deviceId}_thresholdValue`, currentThresholdValue);
+
+    // Build dynamic message from user template or use default
+    let message = `${deviceName}: ${value} ${unit} → ${currentLevel}`;
+    if (rule && rule.message_template) {
+        message = rule.message_template
+            .replace(/:device/g, deviceName)
+            .replace(/:value/g, value)
+            .replace(/:unit/g, unit)
+            .replace(/:level/g, currentLevel);
+    }
+
+    console.log(`🔔 ALARM [${currentLevel}] ${message}`);
+
+    // Emit to WebSocket for real-time toast
+    if (socketClient?.connected) {
+        socketClient.emit("alarm_data", {
+            deviceId,
+            deviceName,
+            value,
+            unit,
+            alarmLevel: currentLevel,
+            color: result.color,
+            message,
+            isFallback: result.operator === 'fallback', // true = safe state (below all thresholds)
+            timestamp: new Date().toISOString(),
+        });
+    }
+
+    // Log to database via API
+    try {
+        await apiRequest.post("/alarm-logs", {
+            device_id: deviceId,
+            alarm_level: currentLevel,
+            value: value,
+            message: message,
+        });
+    } catch (error) {
+        console.error("❌ Failed to log alarm:", error.message);
+    }
+}
+
 async function handleMQTTMessage(topic, message) {
     if (isShuttingDown) return;
 
@@ -228,6 +396,9 @@ async function handleMQTTMessage(topic, message) {
                 continue;
             }
 
+            // Evaluate current alarm state for this value (for real-time badge display)
+            const alarmResult = evaluateAlarm(device.id, value);
+
             // Build enriched payload for WebSocket and API
             const enrichedPayload = {
                 nodeId: node.nodeId,
@@ -238,6 +409,10 @@ async function handleMQTTMessage(topic, message) {
                 unit: device.unit,
                 type: device.type,
                 receivedAt: timestamp,
+                // Real-time alarm info for badge (always present, not gated by cooldown)
+                alarmLevel: alarmResult ? alarmResult.label : null,
+                alarmColor: alarmResult ? alarmResult.color : null,
+                isFallback: alarmResult ? alarmResult.operator === 'fallback' : true,
             };
 
             // Send to API for logging (Throttled per 2 minutes)
@@ -262,6 +437,9 @@ async function handleMQTTMessage(topic, message) {
                     `⚠️ WebSocket disconnected, dropped message for sensor ${device.name}`,
                 );
             }
+
+            // Feature 2: Alarm Evaluation (state-change only)
+            checkAlarm(device.id, device.name, value, device.unit);
         }
     }
 }
@@ -344,10 +522,11 @@ function initWebSocket() {
         console.log(`🔄 WebSocket Reconnected after ${attemptNumber} attempts`);
     });
 
-    // Hot reload: When admin adds/edits/deletes a device, reload subscriptions
+    // Hot reload: When admin adds/edits/deletes a device, reload subscriptions + alarm rules
     socketClient.on("reload_subscriptions", async () => {
         console.log("🔄 Received reload_subscriptions signal, refreshing...");
         await loadSubscriptions();
+        await loadAlarmRules();
     });
 }
 
@@ -412,3 +591,6 @@ console.log("🚀 Starting Rainlytics MQTT-WebSocket Bridge (Dynamic Mode)...");
 initMQTT();
 initWebSocket();
 startHealthCheck();
+
+// Load alarm rules after a short delay to ensure connections are ready
+setTimeout(() => loadAlarmRules(), 3000);
