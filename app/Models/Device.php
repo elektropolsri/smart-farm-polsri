@@ -37,4 +37,14 @@ class Device extends Model
         return $this->hasOne(DeviceReading::class)
             ->latestOfMany('received_at');
     }
+
+    public function alarmRule()
+    {
+        return $this->hasOne(AlarmRule::class);
+    }
+
+    public function alarmLogs()
+    {
+        return $this->hasMany(AlarmLog::class);
+    }
 }

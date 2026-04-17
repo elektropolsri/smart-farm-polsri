@@ -127,6 +127,17 @@
                 font-weight: 500;
                 opacity: 0.7;
             }
+
+
+
+            /* Badge Animation */
+            @keyframes pulse-soft {
+                0%, 100% { opacity: 1; }
+                50% { opacity: 0.5; }
+            }
+            .animate-pulse-soft {
+                animation: pulse-soft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+            }
         </style>
     @endpush
 
@@ -191,9 +202,11 @@
                                 {{-- Left: Sensor info --}}
                                 <div class="flex items-center gap-3 min-w-0 flex-1">
                                     <span class="text-lg flex-shrink-0">{{ $device->type === 'level' ? '🌊' : '🌧️' }}</span>
-                                    <div class="min-w-0">
-                                        <p class="device-name text-sm font-medium text-gray-900 dark:text-white truncate">{{ $device->name }}</p>
-                                        <p class="timestamp-value text-[11px] text-gray-400 dark:text-gray-500 mt-0.5" 
+                                    <div class="min-w-0 flex flex-col justify-center flex-1 pr-2">
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <p class="device-name text-sm font-medium text-gray-900 dark:text-white truncate max-w-full">{{ $device->name }}</p>
+                                        </div>
+                                        <p class="timestamp-value text-[11px] text-gray-400 dark:text-gray-500 mt-0.5"
                                            data-time="{{ $device->latestReading ? $device->latestReading->received_at : '' }}">
                                             {{ $device->latestReading ? \Carbon\Carbon::parse($device->latestReading->received_at)->format('Y-m-d H:i:s') : 'Waiting...' }}
                                         </p>
@@ -234,7 +247,7 @@
     </div>
 
     @push('scripts')
-        <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+
         <script>
             document.addEventListener('DOMContentLoaded', function() {
                 const STALE_MS = 5 * 60 * 1000;
@@ -359,63 +372,91 @@
                     lastUpdateEl.textContent = formatLastUpdate(lastGlobalUpdate);
                 }
 
-                // Socket.IO connection
-                const socket = io("{{ env('WEBSOCKET_SERVER_URL') }}", {
-                    transports: ['websocket', 'polling'],
-                    reconnection: true,
-                    reconnectionAttempts: Infinity,
-                    reconnectionDelay: 1000,
-                    reconnectionDelayMax: 5000,
-                    timeout: 20000,
-                });
+                // Sensor data handling for real-time dashboard updates
+                const socket = window.socket;
 
-                socket.on('connect', () => {
-                    console.log('Socket.IO Connected successfully');
-                    socketConnected = true;
-                    updateGlobalStatus();
-                });
-
-                socket.on('disconnect', () => {
-                    console.log('Socket.IO Disconnected');
-                    socketConnected = false;
-                    updateGlobalStatus();
-                });
-
-                socket.on('connect_error', (error) => {
-                    console.error('Connection error:', error);
-                    socketConnected = false;
-                    updateGlobalStatus();
-                });
-
-                socket.on('sensor_data', function(data) {
-                    // data = { deviceId, deviceName, value, unit, type, receivedAt }
-                    const row = document.querySelector(`.sensor-row[data-device-id="${data.deviceId}"]`);
-
-                    if (row) {
-                        const receivedAt = data.receivedAt ? new Date(data.receivedAt) : new Date();
-                        lastGlobalUpdate = receivedAt;
-
-                        // Update value
-                        const valueEl = row.querySelector('.sensor-value');
-                        if (valueEl && data.value !== undefined) {
-                            valueEl.textContent = parseFloat(data.value).toFixed(2);
-                        }
-
-                        // Update timestamp
-                        const tsEl = row.querySelector('.timestamp-value');
-                        if (tsEl) {
-                            tsEl.textContent = formatLastUpdate(receivedAt);
-                        }
-
-                        // Flash animation on the sensor row
-                        row.classList.remove('sensor-row-flash');
-                        void row.offsetWidth;
-                        row.classList.add('sensor-row-flash');
-                        setTimeout(() => row.classList.remove('sensor-row-flash'), 800);
-
+                if (socket) {
+                    if (socket.connected) {
+                        socketConnected = true;
                         updateGlobalStatus();
                     }
-                });
+
+                    socket.on('connect', () => {
+                        console.log('Dashboard tapping into global socket');
+                        socketConnected = true;
+                        updateGlobalStatus();
+                    });
+
+                    socket.on('disconnect', () => {
+                        socketConnected = false;
+                        updateGlobalStatus();
+                    });
+
+                    socket.on('sensor_data', function(data) {
+                        const row = document.querySelector(`.sensor-row[data-device-id="${data.deviceId}"]`);
+                        if (row) {
+                            const receivedAt = data.receivedAt ? new Date(data.receivedAt) : new Date();
+                            lastGlobalUpdate = receivedAt;
+
+                            const valueEl = row.querySelector('.sensor-value');
+                            if (valueEl && data.value !== undefined) {
+                                valueEl.textContent = parseFloat(data.value).toFixed(2);
+                            }
+
+                            const tsEl = row.querySelector('.timestamp-value');
+                            if (tsEl) {
+                                tsEl.textContent = formatLastUpdate(receivedAt);
+                            }
+
+                            row.classList.remove('sensor-row-flash');
+                            void row.offsetWidth;
+                            row.classList.add('sensor-row-flash');
+                            setTimeout(() => row.classList.remove('sensor-row-flash'), 800);
+
+                            if (data.alarmLevel) {
+                                const isSafe = data.isFallback === true;
+                                const nameContainer = row.querySelector('.device-name').parentElement;
+                                let badge = nameContainer.querySelector('.alarm-badge');
+                                const color = data.alarmColor || '#ef4444';
+
+                                row.style.transition = 'background-color 0.4s ease';
+                                if (valueEl) valueEl.style.transition = 'color 0.3s ease';
+
+                                if (isSafe) {
+                                    row.style.backgroundColor = '';
+                                    if (valueEl) {
+                                        valueEl.style.fontWeight = '700';
+                                        valueEl.style.color = '';
+                                    }
+                                    if (badge) badge.style.display = 'none';
+                                } else {
+                                    if (!badge) {
+                                        badge = document.createElement('span');
+                                        badge.className = 'alarm-badge text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide inline-flex w-max flex-shrink-0 items-center gap-1.5 shadow-sm transition-all duration-300';
+                                        badge.innerHTML = `
+                                            <span class="w-1.5 h-1.5 rounded-full bg-current animate-pulse-soft"></span>
+                                            <span class="alarm-badge-text"></span>
+                                        `;
+                                        row.querySelector('.device-name').after(badge);
+                                    }
+
+                                    badge.style.display = 'inline-flex';
+                                    badge.querySelector('.alarm-badge-text').textContent = data.alarmLevel;
+                                    badge.style.color = color;
+                                    badge.style.backgroundColor = color + '25';
+                                    badge.style.border = `1px solid ${color}40`;
+
+                                    row.style.backgroundColor = color + '08';
+                                    if (valueEl) {
+                                        valueEl.style.fontWeight = '700';
+                                        valueEl.style.color = color;
+                                    }
+                                }
+                            }
+                            updateGlobalStatus();
+                        }
+                    });
+                }
 
                 updateGlobalStatus();
                 setInterval(updateGlobalStatus, 30 * 1000);

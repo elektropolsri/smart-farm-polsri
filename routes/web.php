@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AlarmRuleController;
 use App\Http\Controllers\AreaController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceController;
@@ -18,6 +19,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('areas', AreaController::class)->only(['index', 'store', 'edit', 'update', 'destroy']);
     Route::resource('nodes', \App\Http\Controllers\NodeController::class)->only(['index', 'store', 'edit', 'update', 'destroy']);
     Route::resource('devices', DeviceController::class)->only(['index', 'store', 'edit', 'update', 'destroy']);
+    Route::resource('alarm-rules', AlarmRuleController::class)->only(['index', 'store', 'edit', 'update', 'destroy']);
     Route::resource('users', UserController::class)->only(['index', 'store', 'edit', 'update',  'destroy']);
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
