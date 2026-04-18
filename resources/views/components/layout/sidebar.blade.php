@@ -1,16 +1,16 @@
-<aside :class="sidebarToggle ? 'translate-x-0 lg:w-[90px]' : '-translate-x-full'"
-    class="sidebar fixed left-0 top-0 z-9999 flex h-screen w-[250px] flex-col overflow-y-hidden border-r border-gray-200 bg-white px-5 duration-300 ease-linear dark:border-gray-800 dark:bg-black lg:static lg:translate-x-0">
+<aside :class="sidebarToggle ? 'translate-x-0 lg:w-[90px] hover:lg:w-[250px]' : '-translate-x-full'"
+    class="group/sidebar fixed left-0 top-0 z-9999 flex h-screen w-[250px] flex-col overflow-y-hidden border-r border-gray-200 bg-white px-5 duration-300 ease-linear dark:border-gray-800 dark:bg-black lg:static lg:translate-x-0">
     <!-- SIDEBAR HEADER -->
-    <div :class="sidebarToggle ? 'justify-center' : 'justify-between'"
-        class="sidebar-header flex items-center gap-2 pb-7 pt-8">
+    <div :class="sidebarToggle ? 'justify-center group-hover/sidebar:lg:justify-between' : 'justify-between'"
+        class="flex items-center gap-2 pb-7 pt-8 transition-all duration-300">
         <a href="{{ route('dashboard.index') }}">
-            <span class="logo" :class="sidebarToggle ? 'hidden' : ''">
+            <span class="logo" :class="sidebarToggle ? 'hidden group-hover/sidebar:lg:block' : ''">
                 <img class="dark:hidden w-40" src={{ asset('assets/images/logo-grootech-long.png') }} alt="Logo" />
                 <img class="hidden dark:block w-40" src={{ asset('assets/images/logo-grootech-long.png') }}
                     alt="Logo" />
             </span>
 
-            <img class="logo-icon w-10" :class="sidebarToggle ? 'lg:block' : 'hidden'"
+            <img class="logo-icon w-10" :class="sidebarToggle ? 'lg:block group-hover/sidebar:lg:hidden' : 'hidden'"
                 src={{ asset('assets/images/logo-grootech.png') }} alt="Logo" />
         </a>
     </div>
@@ -28,12 +28,12 @@
             <!-- Menu Group -->
             <div>
                 <h3 class="mb-4 text-xs uppercase leading-[20px] text-gray-400">
-                    <span class="menu-group-title" :class="sidebarToggle ? 'lg:hidden' : ''">
+                    <span class="menu-group-title" :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : ''">
                         MENU
                     </span>
 
-                    <svg :class="sidebarToggle ? 'lg:block hidden' : 'hidden'"
-                        class="menu-group-icon mx-auto fill-current" width="24" height="24" viewBox="0 0 24 24"
+                    <svg :class="sidebarToggle ? 'lg:block group-hover/sidebar:lg:hidden hidden' : 'hidden'"
+                        class="mx-auto fill-current" width="24" height="24" viewBox="0 0 24 24"
                         fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path fill-rule="evenodd" clip-rule="evenodd"
                             d="M5.99915 10.2451C6.96564 10.2451 7.74915 11.0286 7.74915 11.9951V12.0051C7.74915 12.9716 6.96564 13.7551 5.99915 13.7551C5.03265 13.7551 4.24915 12.9716 4.24915 12.0051V11.9951C4.24915 11.0286 5.03265 10.2451 5.99915 10.2451ZM17.9991 10.2451C18.9656 10.2451 19.7491 11.0286 19.7491 11.9951V12.0051C19.7491 12.9716 18.9656 13.7551 17.9991 13.7551C17.0326 13.7551 16.2491 12.9716 16.2491 12.0051V11.9951C16.2491 11.0286 17.0326 10.2451 17.9991 10.2451ZM13.7491 11.9951C13.7491 11.0286 12.9656 10.2451 11.9991 10.2451C11.0326 10.2451 10.2491 11.0286 10.2491 11.9951V12.0051C10.2491 12.9716 11.0326 13.7551 11.9991 13.7551C12.9656 13.7551 13.7491 12.9716 13.7491 12.0051V11.9951Z"
@@ -51,7 +51,7 @@
                                 <path
                                     d="M64 320C64 178.6 178.6 64 320 64C461.4 64 576 178.6 576 320C576 461.4 461.4 576 320 576C178.6 576 64 461.4 64 320zM384 416C384 389.1 367.5 366.1 344 356.7L344 184C344 170.7 333.3 160 320 160C306.7 160 296 170.7 296 184L296 356.7C272.5 366.2 256 389.2 256 416C256 451.3 284.7 480 320 480C355.3 480 384 451.3 384 416zM208 240C225.7 240 240 225.7 240 208C240 190.3 225.7 176 208 176C190.3 176 176 190.3 176 208C176 225.7 190.3 240 208 240zM192 320C192 302.3 177.7 288 160 288C142.3 288 128 302.3 128 320C128 337.7 142.3 352 160 352C177.7 352 192 337.7 192 320zM480 352C497.7 352 512 337.7 512 320C512 302.3 497.7 288 480 288C462.3 288 448 302.3 448 320C448 337.7 462.3 352 480 352zM464 208C464 190.3 449.7 176 432 176C414.3 176 400 190.3 400 208C400 225.7 414.3 240 432 240C449.7 240 464 225.7 464 208z" />
                             </svg>
-                            <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">
+                            <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
                                 Dashboard
                             </span>
                         </a>
@@ -64,19 +64,19 @@
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
                                 <path d="M11 7h2v10h-2zm4-3h2v14h-2zm-8 6h2v8H7z"/>
                             </svg>
-                            <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">
+                            <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
                                 Monitoring
                             </span>
                             <svg :class="open ? 'rotate-180' : ''"
-                                class="sidebar-dropdown-arrow ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
-                                :class="sidebarToggle ? 'lg:hidden' : ''"
+                                class="ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
+                                :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'"
                                 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                 <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
                             </svg>
                         </a>
                         <ul x-show="open" x-collapse
-                            class="sidebar-submenu mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-4 dark:border-gray-700"
-                            :class="sidebarToggle ? 'lg:hidden' : ''">
+                            class="mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-4 dark:border-gray-700"
+                            :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'">
                             <li>
                                 <a href="{{ route('trending.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
@@ -107,19 +107,19 @@
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
                                 <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71L12 2z"/>
                             </svg>
-                            <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">
+                            <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
                                 Devices & Infra
                             </span>
                             <svg :class="open ? 'rotate-180' : ''"
-                                class="sidebar-dropdown-arrow ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
-                                :class="sidebarToggle ? 'lg:hidden' : ''"
+                                class="ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
+                                :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'"
                                 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                 <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
                             </svg>
                         </a>
                         <ul x-show="open" x-collapse
-                            class="sidebar-submenu mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-4 dark:border-gray-700"
-                            :class="sidebarToggle ? 'lg:hidden' : ''">
+                            class="mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-4 dark:border-gray-700"
+                            :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'">
                             <li>
                                 <a href="{{ route('areas.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
@@ -160,19 +160,19 @@
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
                                 <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>
                             </svg>
-                            <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">
+                            <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
                                 Alarm System
                             </span>
                             <svg :class="open ? 'rotate-180' : ''"
-                                class="sidebar-dropdown-arrow ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
-                                :class="sidebarToggle ? 'lg:hidden' : ''"
+                                class="ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
+                                :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'"
                                 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                 <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
                             </svg>
                         </a>
                         <ul x-show="open" x-collapse
-                            class="sidebar-submenu mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-4 dark:border-gray-700"
-                            :class="sidebarToggle ? 'lg:hidden' : ''">
+                            class="mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-4 dark:border-gray-700"
+                            :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'">
                             <li>
                                 <a href="{{ route('alarm-rules.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
@@ -203,19 +203,19 @@
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
                                 <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
                             </svg>
-                            <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">
+                            <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
                                 Administration
                             </span>
                             <svg :class="open ? 'rotate-180' : ''"
-                                class="sidebar-dropdown-arrow ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
-                                :class="sidebarToggle ? 'lg:hidden' : ''"
+                                class="ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
+                                :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'"
                                 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                 <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
                             </svg>
                         </a>
                         <ul x-show="open" x-collapse
-                            class="sidebar-submenu mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-4 dark:border-gray-700"
-                            :class="sidebarToggle ? 'lg:hidden' : ''">
+                            class="mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-4 dark:border-gray-700"
+                            :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'">
                             <li>
                                 <a href="{{ route('users.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150

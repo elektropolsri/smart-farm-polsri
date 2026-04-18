@@ -1,202 +1,86 @@
 <x-app-layout>
     @push('styles')
         <style>
-            .node-card {
-                transition: all 0.2s ease;
-            }
-
-            .node-card:hover {
-                transform: translateY(-2px);
-            }
-
-            .search-container {
-                position: relative;
-            }
-
-            .search-input {
-                transition: all 0.2s ease;
-            }
-
-            .search-input:focus {
-                transform: translateY(-1px);
-                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            }
-
-            .search-clear-btn {
-                transition: all 0.2s ease;
-            }
-
-            .search-clear-btn:hover {
-                background-color: rgba(239, 68, 68, 0.1);
-            }
-
-            .node-card.hidden {
-                display: none;
-            }
-
-            .no-results {
-                animation: fadeIn 0.3s ease;
-            }
-
-            @keyframes fadeIn {
-                from {
-                    opacity: 0;
-                    transform: translateY(10px);
-                }
-
-                to {
-                    opacity: 1;
-                    transform: translateY(0);
-                }
-            }
-
+            /* Animations only — everything else is Tailwind */
             @keyframes dataFlash {
-                0% { background-color: rgba(34, 197, 94, 0.15); }
+                0% { background-color: rgba(34, 197, 94, 0.12); }
                 100% { background-color: transparent; }
             }
+            .sensor-row-flash { animation: dataFlash 0.8s ease-out; }
 
-            .sensor-row-flash {
-                animation: dataFlash 0.8s ease-out;
-            }
-
-            .status-pill {
-                display: inline-flex;
-                align-items: center;
-                gap: 6px;
-                padding: 4px 10px;
-                border-radius: 9999px;
-                font-size: 12px;
-                font-weight: 600;
-                border: 1px solid transparent;
-            }
-
-            .status-live {
-                color: #166534;
-                background: #dcfce7;
-                border-color: #86efac;
-            }
-
-            .status-stale {
-                color: #991b1b;
-                background: #fee2e2;
-                border-color: #fecaca;
-            }
-
-            .status-disconnected {
-                color: #374151;
-                background: #e5e7eb;
-                border-color: #d1d5db;
-            }
-
-            .status-waiting {
-                color: #1f2937;
-                background: #f3f4f6;
-                border-color: #e5e7eb;
-            }
-
-            .status-dot {
-                width: 8px;
-                height: 8px;
-                border-radius: 9999px;
-                background: currentColor;
-            }
-
-            .sensor-row {
-                transition: background-color 0.3s ease;
-                border-radius: 8px;
-                padding: 12px 16px;
-            }
-
-            .sensor-row:not(:last-child) {
-                border-bottom: 1px solid rgba(229, 231, 235, 0.5);
-            }
-
-            .dark .sensor-row:not(:last-child) {
-                border-bottom-color: rgba(55, 65, 81, 0.5);
-            }
-
-            .sensor-value {
-                font-size: 1.5rem;
-                font-weight: 700;
-                line-height: 1.2;
-                font-variant-numeric: tabular-nums;
-            }
-
-            .sensor-unit {
-                font-size: 0.75rem;
-                font-weight: 500;
-                opacity: 0.7;
-            }
-
-
-
-            /* Badge Animation */
             @keyframes pulse-soft {
                 0%, 100% { opacity: 1; }
                 50% { opacity: 0.5; }
             }
-            .animate-pulse-soft {
-                animation: pulse-soft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-            }
+            .animate-pulse-soft { animation: pulse-soft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
         </style>
     @endpush
 
-    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h2 class="text-xl font-semibold text-gray-800 dark:text-white/90">Dashboard</h2>
+    {{-- ═══ Page Header ═══ --}}
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h2 class="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Dashboard</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Real-time sensor monitoring overview</p>
+        </div>
         <div class="flex items-center gap-3">
-            <span id="realtimeStatus" class="status-pill status-waiting">
-                <span class="status-dot"></span>
+            {{-- Status Pill --}}
+            <span id="realtimeStatus" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border transition-all
+                bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">
+                <span class="w-2 h-2 rounded-full bg-current status-dot"></span>
                 <span class="status-text">Waiting</span>
             </span>
-            <span class="text-xs text-gray-500 dark:text-gray-400">
-                Last update: <span id="lastUpdate">—</span>
+            <span class="text-[11px] text-slate-400 dark:text-slate-500 font-mono">
+                Last: <span id="lastUpdate">—</span>
             </span>
         </div>
     </div>
 
-    <div class="mt-5">
-        <div class="search-container flex justify-start md:justify-end mb-4">
-            <div class="relative w-full md:w-auto">
-                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+    {{-- ═══ Content Area ═══ --}}
+    <div class="mt-6">
+        {{-- Search Bar --}}
+        <div class="flex justify-start md:justify-end mb-5">
+            <div class="relative w-full sm:w-72">
+                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
                 </div>
                 <input type="text"
-                    class="search-input block w-full sm:w-64 pl-10 pr-10 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
+                    class="block w-full pl-11 pr-10 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition-all shadow-sm"
                     placeholder="Search devices..." data-device-search>
                 <button type="button"
-                    class="search-clear-btn absolute inset-y-0 right-0 pr-3 flex items-center opacity-0 pointer-events-none text-gray-400 hover:text-red-500 transition-all duration-200"
+                    class="absolute inset-y-0 right-0 pr-3 flex items-center opacity-0 pointer-events-none text-slate-400 hover:text-red-500 transition-all duration-200"
                     data-clear-search>
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M6 18L18 6M6 6l12 12" />
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
             </div>
         </div>
 
+        {{-- Device Grid --}}
         <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5" data-device-grid>
             @forelse ($groupedDevices as $nodeName => $devices)
-                <div class="node-card bg-white dark:bg-white/[0.03] rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm hover:shadow-md overflow-hidden"
+                <div class="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden"
                     data-node-name="{{ strtolower($nodeName) }}">
 
                     {{-- Node Header --}}
-                    <div class="px-5 py-3 bg-gray-50 dark:bg-white/[0.02] border-b border-gray-200 dark:border-gray-800">
+                    <div class="px-5 py-3.5 bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800">
                         <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <span class="text-base">🖥️</span>
-                                <h3 class="font-semibold text-sm text-gray-800 dark:text-white">{{ $nodeName }}</h3>
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-500/10 flex items-center justify-center">
+                                    <span class="text-sm">🖥️</span>
+                                </div>
+                                <h3 class="font-bold text-sm text-slate-900 dark:text-white">{{ $nodeName }}</h3>
                             </div>
-                            <span class="text-xs text-gray-400 dark:text-gray-500">{{ $devices->count() }} sensor{{ $devices->count() > 1 ? 's' : '' }}</span>
+                            <span class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">{{ $devices->count() }} sensor{{ $devices->count() > 1 ? 's' : '' }}</span>
                         </div>
                     </div>
 
                     {{-- Sensor Rows --}}
-                    <div class="divide-y divide-gray-100 dark:divide-gray-800">
+                    <div class="divide-y divide-slate-100 dark:divide-slate-800/60">
                         @foreach ($devices as $device)
-                            <div class="sensor-row flex items-center justify-between gap-3 px-5 py-3"
+                            <div class="sensor-row flex items-center justify-between gap-3 px-5 py-3.5 transition-colors duration-300"
                                 data-device-id="{{ $device->id }}" data-device-name="{{ strtolower($device->name) }}">
 
                                 {{-- Left: Sensor info --}}
@@ -204,9 +88,9 @@
                                     <span class="text-lg flex-shrink-0">{{ $device->type === 'level' ? '🌊' : '🌧️' }}</span>
                                     <div class="min-w-0 flex flex-col justify-center flex-1 pr-2">
                                         <div class="flex flex-wrap items-center gap-1.5">
-                                            <p class="device-name text-sm font-medium text-gray-900 dark:text-white truncate max-w-full">{{ $device->name }}</p>
+                                            <p class="device-name text-sm font-semibold text-slate-900 dark:text-white truncate max-w-full">{{ $device->name }}</p>
                                         </div>
-                                        <p class="timestamp-value text-[11px] text-gray-400 dark:text-gray-500 mt-0.5"
+                                        <p class="timestamp-value text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 font-mono"
                                            data-time="{{ $device->latestReading ? $device->latestReading->received_at : '' }}">
                                             {{ $device->latestReading ? \Carbon\Carbon::parse($device->latestReading->received_at)->format('Y-m-d H:i:s') : 'Waiting...' }}
                                         </p>
@@ -215,44 +99,55 @@
 
                                 {{-- Right: Value + Unit --}}
                                 <div class="flex items-baseline gap-1 flex-shrink-0">
-                                    <span class="sensor-value text-gray-900 dark:text-white">
+                                    <span class="sensor-value text-2xl font-black text-slate-900 dark:text-white tabular-nums">
                                         {{ $device->latestReading ? number_format($device->latestReading->value, 2) : '—' }}
                                     </span>
-                                    <span class="sensor-unit text-gray-500 dark:text-gray-400">{{ $device->unit }}</span>
+                                    <span class="text-xs font-medium text-slate-400 dark:text-slate-500">{{ $device->unit }}</span>
                                 </div>
                             </div>
                         @endforeach
                     </div>
                 </div>
             @empty
-                <div class="col-span-full text-center py-12">
-                    <p class="text-gray-500 dark:text-gray-400 text-lg">No active devices found.</p>
-                    <p class="text-gray-400 dark:text-gray-500 text-sm mt-1">Add devices in the
-                        <a href="{{ route('devices.index') }}" class="text-blue-500 hover:underline">Device Management</a> page.
+                <div class="col-span-full text-center py-16">
+                    <div class="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-8 h-8 text-slate-300 dark:text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                        </svg>
+                    </div>
+                    <p class="text-slate-500 dark:text-slate-400 text-lg font-bold">No active devices found</p>
+                    <p class="text-slate-400 dark:text-slate-500 text-sm mt-1">Add devices in the
+                        <a href="{{ route('devices.index') }}" class="text-brand-500 hover:underline font-semibold">Sensor Inventory</a> page.
                     </p>
                 </div>
             @endforelse
         </div>
 
-        <div class="no-results hidden mt-4 text-center py-8" data-no-results>
-            <div class="text-gray-400 dark:text-gray-500">
-                <svg class="mx-auto h-12 w-12 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
-                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-                <h3 class="text-sm font-medium text-gray-900 dark:text-gray-300">No devices found</h3>
-                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Try searching with different keywords</p>
-            </div>
+        {{-- No Search Results --}}
+        <div class="hidden mt-6 text-center py-12 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700" data-no-results>
+            <svg class="mx-auto w-12 h-12 text-slate-300 dark:text-slate-600 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <h3 class="text-sm font-bold text-slate-700 dark:text-slate-300">No devices found</h3>
+            <p class="mt-1 text-sm text-slate-400 dark:text-slate-500">Try searching with different keywords</p>
         </div>
     </div>
 
     @push('scripts')
-
         <script>
             document.addEventListener('DOMContentLoaded', function() {
                 const STALE_MS = 5 * 60 * 1000;
                 let socketConnected = false;
                 let lastGlobalUpdate = null;
+
+                // Status pill CSS classes map
+                const STATUS_CLASSES = {
+                    live:         'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-800',
+                    stale:        'bg-red-50 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-800',
+                    disconnected: 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700',
+                    waiting:      'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
+                };
+                const ALL_STATUS_CLASSES = Object.values(STATUS_CLASSES).join(' ').split(' ');
 
                 // Sync initial DOM dates to find real lastGlobalUpdate from seeded state
                 const allTimestamps = document.querySelectorAll('.timestamp-value[data-time]');
@@ -274,7 +169,7 @@
 
                 function performSearch() {
                     const searchTerm = searchInput.value.toLowerCase().trim();
-                    const nodeCards = deviceGrid.querySelectorAll('.node-card');
+                    const nodeCards = deviceGrid.querySelectorAll('[data-node-name]');
                     let visibleCount = 0;
 
                     nodeCards.forEach(nodeCard => {
@@ -282,7 +177,6 @@
                         const sensorRows = nodeCard.querySelectorAll('.sensor-row');
                         let nodeHasMatch = nodeName.includes(searchTerm);
 
-                        // Also check sensor names within this node
                         sensorRows.forEach(row => {
                             const sensorName = row.getAttribute('data-device-name') || '';
                             if (sensorName.includes(searchTerm)) {
@@ -328,9 +222,9 @@
                     }
                 });
 
-                function setStatusPill(el, status, text) {
-                    el.classList.remove('status-live', 'status-stale', 'status-disconnected', 'status-waiting');
-                    el.classList.add(status);
+                function setStatusPill(el, statusKey, text) {
+                    ALL_STATUS_CLASSES.forEach(cls => { if (cls) el.classList.remove(cls); });
+                    STATUS_CLASSES[statusKey].split(' ').forEach(cls => el.classList.add(cls));
                     const label = el.querySelector('.status-text');
                     if (label) label.textContent = text;
                 }
@@ -353,20 +247,20 @@
                     if (!statusEl || !lastUpdateEl) return;
 
                     if (!socketConnected) {
-                        setStatusPill(statusEl, 'status-disconnected', 'Disconnected');
+                        setStatusPill(statusEl, 'disconnected', 'Disconnected');
                         return;
                     }
 
                     if (!lastGlobalUpdate) {
-                        setStatusPill(statusEl, 'status-waiting', 'No data');
+                        setStatusPill(statusEl, 'waiting', 'No data');
                         return;
                     }
 
                     const diff = Date.now() - lastGlobalUpdate.getTime();
                     if (diff > STALE_MS) {
-                        setStatusPill(statusEl, 'status-stale', 'Stale');
+                        setStatusPill(statusEl, 'stale', 'Stale');
                     } else {
-                        setStatusPill(statusEl, 'status-live', 'Live');
+                        setStatusPill(statusEl, 'live', 'Live');
                     }
 
                     lastUpdateEl.textContent = formatLastUpdate(lastGlobalUpdate);
