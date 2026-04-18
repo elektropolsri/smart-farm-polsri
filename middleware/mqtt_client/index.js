@@ -326,7 +326,7 @@ async function checkAlarm(deviceId, deviceName, value, unit) {
             alarmLevel: currentLevel,
             color: result.color,
             message,
-            isFallback: false,
+            isFallback: result.operator === 'fallback', // true = safe state (below all thresholds)
             timestamp: new Date().toISOString(),
         });
     }

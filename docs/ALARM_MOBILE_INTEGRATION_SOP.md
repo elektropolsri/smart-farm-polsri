@@ -85,7 +85,6 @@ Returns alarm history (most recent first). Supports optional query params.
 | `created_at` | timestamp | When the alarm event was logged |
 
 > **Web Parity**: The web dashboard has a dedicated **Alarm Logs** page (`/alarm-logs`) that displays the same data with filtering by device and date range. The mobile app should provide a similar screen.
-
 ---
 
 ## 2. Socket.IO Realtime Event
