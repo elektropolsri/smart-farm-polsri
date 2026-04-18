@@ -297,6 +297,13 @@ async function checkAlarm(deviceId, deviceName, value, unit) {
     deviceAlarmState.set(deviceId, currentLevel);
     deviceAlarmState.set(`${deviceId}_thresholdValue`, currentThresholdValue);
 
+    // Safe state: update internal state (above) but do NOT log or emit
+    // Only actual threshold violations should be recorded and notified
+    if (isSafeState) {
+        console.log(`✅ SAFE [${deviceName}] value=${value} ${unit} — returned below all thresholds`);
+        return;
+    }
+
     // Build dynamic message from user template or use default
     let message = `${deviceName}: ${value} ${unit} → ${currentLevel}`;
     if (rule && rule.message_template) {
@@ -319,7 +326,7 @@ async function checkAlarm(deviceId, deviceName, value, unit) {
             alarmLevel: currentLevel,
             color: result.color,
             message,
-            isFallback: result.operator === 'fallback', // true = safe state (below all thresholds)
+            isFallback: false,
             timestamp: new Date().toISOString(),
         });
     }

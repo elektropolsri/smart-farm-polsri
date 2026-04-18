@@ -73,6 +73,19 @@ Returns alarm history (most recent first). Supports optional query params.
 ]
 ```
 
+**Database Schema (`alarm_logs` table):**
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | bigint | Primary key |
+| `device_id` | bigint (FK) | References `devices.id` |
+| `alarm_level` | string | Label of the triggered alarm level (e.g. "High", "Bahaya") |
+| `value` | decimal(10,2) | Sensor value when alarm was triggered |
+| `message` | text (nullable) | Auto-generated descriptive message |
+| `acknowledged_at` | timestamp (nullable) | When admin acknowledged the alarm (future use) |
+| `created_at` | timestamp | When the alarm event was logged |
+
+> **Web Parity**: The web dashboard has a dedicated **Alarm Logs** page (`/alarm-logs`) that displays the same data with filtering by device and date range. The mobile app should provide a similar screen.
+
 ---
 
 ## 2. Socket.IO Realtime Event

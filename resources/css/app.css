@@ -386,6 +386,15 @@ table.dataTable thead th, table.dataTable thead td, table.dataTable tfoot th, ta
   display: flex;
 }
 
+/* Dropdown arrow and submenu visibility on sidebar hover (collapsed → expanded) */
+.sidebar:hover .sidebar-dropdown-arrow {
+  display: block;
+}
+
+.sidebar:hover .sidebar-submenu {
+  display: block;
+}
+
 .tableCheckbox:checked ~ span span {
   @apply opacity-100;
 }
