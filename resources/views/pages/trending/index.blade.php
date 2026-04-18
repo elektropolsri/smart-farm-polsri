@@ -1,199 +1,80 @@
 <x-app-layout>
     @push('styles')
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-        <style>
-            .filter-container {
-                background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-                border-radius: 12px;
-                padding: 20px;
-                margin-bottom: 20px;
-                border: 1px solid #e2e8f0;
-                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-            }
-
-            .dark .filter-container {
-                background: linear-gradient(135deg, rgba(255, 255, 255, 0.02) 0%, rgba(255, 255, 255, 0.05) 100%);
-                border-color: #374151;
-                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-            }
-
-            .filter-grid {
-                display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-                gap: 16px;
-                align-items: end;
-            }
-
-            .filter-group label {
-                display: flex;
-                align-items: center;
-                font-size: 0.875rem;
-                font-weight: 500;
-                color: #374151;
-                margin-bottom: 6px;
-            }
-
-            .dark .filter-group label {
-                color: #d1d5db;
-            }
-
-            .filter-group select,
-            .filter-group input {
-                width: 100%;
-                padding: 10px 12px;
-                border: 1px solid #d1d5db;
-                border-radius: 8px;
-                font-size: 0.875rem;
-                background: white;
-                transition: all 0.2s ease;
-            }
-
-            .dark .filter-group select,
-            .dark .filter-group input {
-                background: rgba(255, 255, 255, 0.05);
-                border-color: #4b5563;
-                color: #f3f4f6;
-            }
-
-            .filter-group select:focus,
-            .filter-group input:focus {
-                outline: none;
-                border-color: #3b82f6;
-                box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-                transform: translateY(-1px);
-            }
-
-            .filter-actions button {
-                padding: 10px 16px;
-                border-radius: 8px;
-                font-size: 0.875rem;
-                font-weight: 500;
-                transition: all 0.2s ease;
-                cursor: pointer;
-                display: inline-flex;
-                align-items: center;
-                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-            }
-
-            .filter-actions button:hover {
-                transform: translateY(-2px);
-                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-            }
-
-            .btn-apply {
-                background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-                color: white;
-                border: none;
-            }
-
-            .btn-apply:hover {
-                background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-            }
-
-            #filterStatus {
-                padding: 8px 12px;
-                background: rgba(59, 130, 246, 0.1);
-                border: 1px solid rgba(59, 130, 246, 0.2);
-                border-radius: 6px;
-                font-size: 0.8rem;
-                color: #1e40af;
-                animation: slideIn 0.3s ease-out;
-            }
-
-            .dark #filterStatus {
-                background: rgba(59, 130, 246, 0.2);
-                border-color: rgba(59, 130, 246, 0.3);
-                color: #93c5fd;
-            }
-
-            @keyframes slideIn {
-                from {
-                    opacity: 0;
-                    transform: translateY(-10px);
-                }
-
-                to {
-                    opacity: 1;
-                    transform: translateY(0);
-                }
-            }
-        </style>
     @endpush
 
-    <div x-data="{ pageName: `Trending` }">
+    <div x-data="{ pageName: `Trending Analytics` }">
         <x-breadcrumb />
     </div>
 
-    <div class="filter-container">
-        <div class="flex items-center justify-between mb-4">
-            <h4 class="text-lg font-medium text-gray-900 dark:text-white">Filter Data</h4>
-            <div class="text-sm text-gray-500 dark:text-gray-400">
-                <span>Total: {{ $totalRecords }} records</span>
+    <!-- Filter Section (Premium Tailwind) -->
+    <div class="bg-slate-50 dark:bg-slate-900/40 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+                <h4 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 text-brand-500" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M3 3a1 1 0 011-1h12a1 1 0 011 1v3a1 1 0 01-.293.707L12 11.414V15a1 1 0 01-.293.707l-2 2A1 1 0 018 17v-5.586L3.293 6.707A1 1 0 013 6V3z" clip-rule="evenodd" />
+                    </svg>
+                    Analytical Filters
+                </h4>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Select device and date range to visualize trends</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="px-3 py-1 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold">
+                    Total: {{ $totalRecords }} records
+                </span>
                 @if ($showingToday ?? false)
-                    <span
-                        class="ml-2 px-2 py-1 bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 rounded-full text-xs">
-                        📅 Today's Data Only
+                    <span class="px-3 py-1 bg-brand-100 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300 rounded-lg text-xs font-bold">
+                        📅 Today Only
                     </span>
                 @endif
             </div>
         </div>
 
-        <form id="filterForm" method="GET" action="{{ route('trending.index') }}">
-            <div class="filter-grid">
-                <div class="filter-group">
-                    <label for="deviceFilter">Device</label>
-                    <select id="deviceFilter" name="device_id" class="form-select">
-                        @foreach($devices as $device)
-                            <option value="{{ $device->id }}" {{ $selectedDevice == $device->id ? 'selected' : '' }}>
-                                {{ $device->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
+        <form id="filterForm" method="GET" action="{{ route('trending.index') }}" class="grid grid-cols-1 md:grid-cols-4 gap-5 items-end">
+            <div class="space-y-2">
+                <label for="deviceFilter" class="block text-sm font-semibold text-slate-700 dark:text-slate-300">Target Device</label>
+                <select id="deviceFilter" name="device_id" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all outline-none dark:text-white">
+                    @foreach($devices as $device)
+                        <option value="{{ $device->id }}" {{ $selectedDevice == $device->id ? 'selected' : '' }}>
+                            {{ $device->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
 
-                <div class="filter-group">
-                    <label for="startDate">Start Date</label>
-                    <input type="date" id="startDate" name="start_date" class="datepicker" value="{{ $startDate }}"
-                        placeholder="Select start date">
-                </div>
+            <div class="space-y-2">
+                <label for="startDate" class="block text-sm font-semibold text-slate-700 dark:text-slate-300">Start Date</label>
+                <input type="date" id="startDate" name="start_date" class="datepicker w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all outline-none dark:text-white"
+                    value="{{ $startDate }}" placeholder="Select start date">
+            </div>
 
-                <div class="filter-group">
-                    <label for="endDate">End Date</label>
-                    <input type="date" id="endDate" name="end_date" class="datepicker" value="{{ $endDate }}"
-                        placeholder="Select end date">
-                </div>
+            <div class="space-y-2">
+                <label for="endDate" class="block text-sm font-semibold text-slate-700 dark:text-slate-300">End Date</label>
+                <input type="date" id="endDate" name="end_date" class="datepicker w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all outline-none dark:text-white"
+                    value="{{ $endDate }}" placeholder="Select end date">
+            </div>
 
-                <div class="filter-group filter-actions">
-                    <div class="flex gap-2">
-                        <button type="submit" class="btn-apply" title="Apply filters">
-                            Apply Filter
-                        </button>
-                        <a href="{{ route('trending.index') }}"
-                            class="btn bg-green-500 hover:bg-green-600 text-white px-3 py-2 rounded text-sm inline-flex items-center"
-                            title="Show today's data">
-                            Today's Data
-                        </a>
-                    </div>
-                </div>
+            <div class="flex gap-2">
+                <button type="submit" class="flex-1 bg-brand-500 hover:bg-brand-600 text-white font-bold py-2.5 px-4 rounded-xl shadow-lg shadow-brand-500/20 transition-all hover:-translate-y-0.5 active:translate-y-0 text-sm">
+                    Generate Chart
+                </button>
+                <a href="{{ route('trending.index') }}" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2.5 px-4 rounded-xl shadow-lg shadow-emerald-500/20 transition-all hover:-translate-y-0.5 active:translate-y-0 text-sm flex items-center justify-center" title="Reset to today">
+                    Today
+                </a>
             </div>
         </form>
 
-        <div id="filterStatus" class="mt-3 text-sm text-blue-600 dark:text-blue-400" style="display: none;"></div>
+        <div id="filterStatus" class="mt-4 px-4 py-2 bg-brand-50 dark:bg-brand-500/10 border border-brand-200 dark:border-brand-500/20 rounded-lg text-sm text-brand-700 dark:text-brand-400 hidden"></div>
     </div>
 
-    <div
-        class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] overflow-hidden shadow-md">
-        <div class="px-6 py-4 mb-2">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h3 class="text-lg font-medium text-gray-900 dark:text-white">Trending — Sensor Values</h3>
-                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                        Trend per device untuk nilai pembacaan sensor
-                    </p>
-                </div>
-            </div>
+    <!-- Chart Section -->
+    <div class="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-xl overflow-hidden">
+        <div class="px-6 py-6 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20">
+            <h3 class="text-xl font-bold text-slate-900 dark:text-white">Sensor Value Trends</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Real-time data visualization for the selected period</p>
         </div>
-        <div class="px-6 pb-6">
+        <div class="p-6">
             <div id="trendingChart" class="w-full"></div>
         </div>
     </div>
@@ -208,38 +89,27 @@
                 chart: {
                     type: 'line',
                     height: 420,
-                    toolbar: {
-                        show: true
-                    },
-                    zoom: {
-                        enabled: true
-                    }
+                    fontFamily: 'Outfit, sans-serif',
+                    foreColor: '#64748b',
+                    toolbar: { show: true },
+                    zoom: { enabled: true }
                 },
                 series,
-                stroke: {
-                    curve: 'smooth',
-                    width: 2
-                },
-                markers: {
-                    size: 0
-                },
+                stroke: { curve: 'smooth', width: 3 },
+                markers: { size: 0 },
                 xaxis: {
                     type: 'datetime',
-                    labels: {
-                        datetimeUTC: false
-                    }
+                    labels: { datetimeUTC: false, style: { colors: '#64748b' } }
                 },
                 yaxis: {
-                    labels: {
-                        formatter: function(value) {
-                            return value.toFixed(2);
-                        }
+                    labels: { 
+                        formatter: val => val.toFixed(2),
+                        style: { colors: '#64748b' }
                     }
                 },
                 tooltip: {
-                    x: {
-                        format: 'dd/MM/yyyy HH:mm:ss'
-                    },
+                    theme: 'dark',
+                    x: { format: 'dd/MM/yyyy HH:mm:ss' },
                     y: {
                         formatter: function(value, { seriesIndex, w }) {
                             const unit = w.config.series[seriesIndex].unit || '';
@@ -247,11 +117,15 @@
                         }
                     }
                 },
-                legend: {
-                    position: 'top'
-                },
-                colors: ['#2563eb', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316']
+                grid: { borderColor: '#f1f5f9' },
+                legend: { position: 'top', fontSize: '14px', fontWeight: 600 },
+                colors: ['#465fff', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316']
             };
+
+            // Fix grid color for dark mode
+            if (document.documentElement.classList.contains('dark')) {
+                chartOptions.grid.borderColor = '#1e293b';
+            }
 
             const chartEl = document.querySelector('#trendingChart');
             if (chartEl) {
@@ -259,33 +133,7 @@
                 chart.render();
             }
 
-            function updateFilterStatus() {
-                const activeFilters = [];
-                const deviceElement = document.querySelector('#deviceFilter');
-                if (deviceElement && deviceElement.options[deviceElement.selectedIndex]) {
-                    activeFilters.push('Device: ' + deviceElement.options[deviceElement.selectedIndex].text);
-                }
-                const startDate = document.querySelector('#startDate').value;
-                const endDate = document.querySelector('#endDate').value;
-
-                if (startDate) activeFilters.push('From: ' + startDate);
-                if (endDate) activeFilters.push('To: ' + endDate);
-
-                const statusElement = document.getElementById('filterStatus');
-                if (activeFilters.length > 0) {
-                    statusElement.innerHTML = 'Active filters: ' + activeFilters.join(', ');
-                    statusElement.style.display = 'block';
-                } else {
-                    statusElement.style.display = 'none';
-                }
-            }
-
-            updateFilterStatus();
-
-            flatpickr(".datepicker", {
-                dateFormat: "Y-m-d",
-                allowInput: true
-            });
+            flatpickr(".datepicker", { dateFormat: "Y-m-d", allowInput: true });
         </script>
     @endpush
 </x-app-layout>

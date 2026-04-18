@@ -4,7 +4,6 @@
         <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.dataTables.min.css">
     @endpush
 
-
     <div x-data="{ pageName: `Area Management` }">
         <x-breadcrumb />
     </div>
@@ -15,168 +14,130 @@
 
     @error('error')
         <x-error-alert message="{{ $message }}" />
-    @enderror
+    @endsession
 
-    <div x-data="{ createModal: {{ session('show_create_modal') ? 'true' : 'false' }}, deleteModal: false, areaId: null }"
-        class ="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800
-        dark:bg-white/[0.03] overflow-hidden shadow-md">
-        <div class="px-6 py-4 mb-5">
-            <div class="flex items-center justify-between">
-                <h3 class="text-lg font-medium text-gray-900 dark:text-white">Area List</h3>
-                <div class="flex items-center gap-2">
-                    <button onclick="refreshTable()"
-                        class="inline-flex items-center px-3 py-2 border border-transparent shadow-sm text-sm leading-4 font-medium rounded-md text-white bg-yellow-500 hover:bg-yellow-600 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500">
-                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                        </svg>
-                        Refresh
-                    </button>
-                    <button @click="createModal = true"
-                        class="inline-flex items-center px-3 py-2 border border-transparent rounded-lg shadow-sm leading-4 text-sm font-medium text-white bg-brand-500 hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-                        <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd"
-                                d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
-                                clip-rule="evenodd" />
-                        </svg>
-                        Create Area
-                    </button>
+    <div x-data="{ createModal: {{ session('show_create_modal') ? 'true' : 'false' }}, deleteModal: false, areaId: null }">
+        
+        <!-- Table Section (Premium Tailwind) -->
+        <div class="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-xl overflow-hidden">
+            <div class="px-6 py-6 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-900 dark:text-white">Region & Areas</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Manage geographical boundaries for your sensors</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="refreshTable()" class="inline-flex items-center px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-sm">
+                            <svg class="w-4 h-4 mr-2 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                            Refresh
+                        </button>
+                        <button @click="createModal = true" class="inline-flex items-center px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-brand-500/20 transition-all hover:-translate-y-0.5 active:translate-y-0">
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                            </svg>
+                            Add Area
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-6">
+                <div class="overflow-x-auto">
+                    <table id="areasTable" class="w-full border-separate border-spacing-y-2">
+                        <thead>
+                            <tr class="text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider font-bold">
+                                <th class="px-4 py-3 text-center w-12">#</th>
+                                <th class="px-4 py-3 text-left">Area Name</th>
+                                <th class="px-4 py-3 text-center w-32">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="space-y-4">
+                            @foreach ($areas as $index => $area)
+                                <tr class="group bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all border border-slate-200 dark:border-slate-700">
+                                    <td class="px-4 py-4 text-sm text-slate-500 dark:text-slate-400 text-center rounded-l-xl border-y border-l border-slate-100 dark:border-slate-800">
+                                        {{ $index + 1 }}
+                                    </td>
+                                    <td class="px-4 py-4 border-y border-slate-100 dark:border-slate-800 font-bold text-slate-900 dark:text-white">
+                                        {{ $area->name }}
+                                    </td>
+                                    <td class="px-4 py-4 text-center rounded-r-xl border-y border-r border-slate-100 dark:border-slate-800">
+                                        <div class="flex items-center justify-center space-x-3">
+                                            <a href="{{ route('areas.edit', $area->id) }}" class="p-2 text-slate-400 hover:text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/10 rounded-lg transition-all" title="Edit Area">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                                </svg>
+                                            </a>
+                                            <button @click="deleteModal = true; areaId = {{ $area->id }}" class="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-all" title="Delete Area">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
 
-        <div class="overflow-x-auto px-6 py-4">
-            <table id="areasTable" class="min-w-full border dark:border-gray-600 rounded">
-                <thead class="bg-gray-200 dark:bg-gray-800">
-                    <tr>
-                        <th scope="col"
-                            class="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider w-12">
-                            No</th>
-                        <th scope="col"
-                            class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                            Area Name</th>
-                        <th scope="col"
-                            class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider w-32">
-                            Action</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white dark:bg-transparent">
-                    @foreach ($areas as $index => $area)
-                        <tr class="hover:bg-gray-50 transition-colors">
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-center dark:text-white">
-                                {{ $index + 1 }}
-                            </td>
-                            <td
-                                class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 text-center dark:text-white">
-                                {{ $area->name }}
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                <div class="flex items-center space-x-2">
-                                    <a href="{{ route('areas.edit', $area->id) }}"
-                                        class="text-yellow-600 hover:text-yellow-900" title="Edit">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                        </svg>
-                                    </a>
-                                    <button @click="deleteModal = true; areaId = {{ $area->id }}"
-                                        class="text-red-600 hover:text-red-900" title="Delete">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                        </svg>
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Modal -->
-        <div x-show="createModal" x-transition:enter="transition ease-out duration-300"
-            x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
-            x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100"
-            x-transition:leave-end="opacity-0"
-            class="absolute inset-0 z-50 flex items-center justify-center bg-black/60 modal-backdrop">
-
-            <div @click.outside="createModal = false" x-transition:enter="transition ease-out duration-300"
-                x-transition:enter-start="opacity-0 scale-95 translate-y-4"
-                x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-                x-transition:leave="transition ease-in duration-200"
-                x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-                x-transition:leave-end="opacity-0 scale-95 translate-y-4"
-                class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl w-full max-w-md mx-4 shadow-2xl modal-content max-h-[80vh] overflow-auto scroll-thin">
-
-                <form method="POST" action={{ route('areas.store') }} class="p-6 space-y-4">
-                    @csrf
-                    <h2 class="text-md font-semibold text-gray-800 dark:text-white">Create New Area</h2>
-
-                    @error('error')
-                        <x-error-alert message="{{ $message }}" />
-                    @enderror
-
-                    <div>
-                        <x-input-label for="name" :value="__('Area Name')" required class="text-xs" />
-                        <x-text-input id="name" class="block mt-1 w-full" type="text" name="name"
-                            :value="old('name')" required autofocus autocomplete="name"
-                            placeholder="Enter the area name" />
-                        <x-input-error :messages="$errors->get('name')" class="mt-2" />
-                    </div>
-
-                    <div class="flex justify-end space-x-3 pt-4">
-                        <button type="button" @click="createModal = false"
-                            class="px-4 py-2 text-xs font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-500 transition-all duration-200">
-                            Cancel
-                        </button>
-                        <button type="submit"
-                            class="px-4 py-2 text-xs font-medium text-white bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl hover:from-blue-600 hover:to-purple-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transform hover:scale-105 transition-all duration-200 shadow-lg">
-                            Create Area
+        <!-- Create Modal (Premium) -->
+        <template x-if="createModal">
+            <div class="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+                <div @click="createModal = false" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"></div>
+                
+                <div class="relative w-full max-w-md transform overflow-hidden rounded-2xl bg-white dark:bg-slate-900 p-8 shadow-2xl transition-all" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-xl font-bold text-slate-900 dark:text-white">New Area Registration</h2>
+                        <button @click="createModal = false" class="text-slate-400 hover:text-slate-500 dark:hover:text-slate-300">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                         </button>
                     </div>
-                </form>
+
+                    <form method="POST" action="{{ route('areas.store') }}" class="space-y-5">
+                        @csrf
+                        <div>
+                            <label for="name" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Area Name <span class="text-red-500">*</span></label>
+                            <input id="name" type="text" name="name" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all outline-none dark:text-white" placeholder="e.g. South Jakarta Monitoring Area">
+                            <x-input-error :messages="$errors->get('name')" class="mt-2" />
+                        </div>
+
+                        <div class="flex gap-3 pt-4">
+                            <button type="button" @click="createModal = false" class="flex-1 px-4 py-3 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-sm font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">Cancel</button>
+                            <button type="submit" class="flex-1 px-4 py-3 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-brand-500/20 transition-all">Register Area</button>
+                        </div>
+                    </form>
+                </div>
             </div>
-        </div>
+        </template>
 
-        <div x-show="deleteModal" x-transition:enter="transition ease-out duration-300"
-            x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
-            x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100"
-            x-transition:leave-end="opacity-0"
-            class="absolute inset-0 z-50 flex items-center justify-center bg-black/60 modal-backdrop">
+        <!-- Delete Modal (Premium) -->
+        <template x-if="deleteModal">
+            <div class="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+                <div @click="deleteModal = false" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"></div>
+                
+                <div class="relative w-full max-w-sm transform overflow-hidden rounded-2xl bg-white dark:bg-slate-900 p-8 shadow-2xl transition-all">
+                    <div class="w-16 h-16 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mx-auto mb-6 text-red-600 dark:text-red-400">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    </div>
+                    
+                    <h2 class="text-xl font-bold text-slate-900 dark:text-white text-center mb-2">Delete Area?</h2>
+                    <p class="text-slate-500 dark:text-slate-400 text-center text-sm mb-8">This action cannot be undone. All nodes associated with this area might be affected.</p>
 
-            <div @click.outside="deleteModal = false" x-transition:enter="transition ease-out duration-300"
-                x-transition:enter-start="opacity-0 scale-95 translate-y-4"
-                x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-                x-transition:leave="transition ease-in duration-200"
-                x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-                x-transition:leave-end="opacity-0 scale-95 translate-y-4"
-                class="bg-white rounded-2xl  w-full max-w-md mx-4 shadow-2xl modal-content">
-
-                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 w-full max-w-md">
-                    <h2 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Confirm Deletion</h2>
-                    <p class="text-gray-600 dark:text-gray-300">Are you sure you want to delete this area?</p>
-
-                    <div class="mt-6 flex justify-end gap-2">
-                        <button @click="deleteModal = false"
-                            class="px-4 py-2 text-gray-700 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
-                            Cancel
-                        </button>
-                        <form method="POST" :action="`/areas/${areaId}`">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit"
-                                class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
-                                Delete
-                            </button>
+                    <div class="flex gap-3">
+                        <button type="button" @click="deleteModal = false" class="flex-1 px-4 py-3 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-sm font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">Keep it</button>
+                        <form method="POST" :action="`/areas/${areaId}`" class="flex-1">
+                            @csrf @method('DELETE')
+                            <button type="submit" class="w-full px-4 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-bold shadow-lg shadow-red-500/20 transition-all">Delete</button>
                         </form>
                     </div>
                 </div>
             </div>
-        </div>
-
+        </template>
     </div>
-
 
     @push('scripts')
         <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
@@ -184,79 +145,37 @@
         <script src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
         <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.html5.min.js"></script>
         <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.print.min.js"></script>
-
         <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
 
         <script>
             $(document).ready(function() {
-                var table = $('#areasTable').DataTable({
+                $('#areasTable').DataTable({
                     processing: true,
                     pageLength: 10,
-                    lengthMenu: [
-                        [10, 25, 50, 100, -1],
-                        [10, 25, 50, 100, "All"]
-                    ],
-                    columnDefs: [{
-                            targets: [0],
-                            orderable: false,
-                            searchable: false,
-                            className: 'text-center'
-                        },
-                        {
-                            targets: [2],
-                            orderable: false,
-                            searchable: false,
-                            className: 'text-center'
-                        }
-                    ],
-                    dom: '<"flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4"<"flex sm:flex-row sm:items-center gap-3"lB><""f>>rtip',
+                    lengthMenu: [[10, 25, 50, -1], [10, 25, 50, "All"]],
+                    dom: '<"flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6"<"flex items-center gap-4"lB><"relative"f>>rtip',
                     buttons: [{
                         extend: 'collection',
-                        text: 'Export',
-                        className: '',
-                        autoClose: true,
-                        buttons: [{
-                                extend: 'copy',
-                                text: '📋 Copy to clipboard',
-                                exportOptions: {
-                                    columns: [0, 1]
-                                }
-                            },
-                            {
-                                extend: 'excel',
-                                text: '📄 Export as Excel',
-                                exportOptions: {
-                                    columns: [0, 1]
-                                }
-                            },
-                            {
-                                extend: 'pdf',
-                                text: '🧾 Export as PDF',
-                                orientation: 'landscape',
-                                pageSize: 'A4',
-                                exportOptions: {
-                                    columns: [0, 1]
-                                }
-                            },
-                            {
-                                extend: 'print',
-                                text: '🖨️ Print',
-                                exportOptions: {
-                                    columns: [0, 1]
-                                }
-                            }
+                        text: '<span class="flex items-center gap-2">📥 Export</span>',
+                        className: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-4 py-2 rounded-xl text-sm font-bold border border-slate-200 dark:border-slate-700 hover:bg-slate-200 transition-all',
+                        buttons: [
+                            { extend: 'copy', text: '📋 Copy', exportOptions: { columns: [0, 1] } },
+                            { extend: 'excel', text: '📊 Excel', exportOptions: { columns: [0, 1] } },
+                            { extend: 'pdf', text: '📄 PDF', exportOptions: { columns: [0, 1] } }
                         ]
                     }],
-                    search: {
-                        caseInsensitive: true
+                    language: {
+                        search: "",
+                        searchPlaceholder: "Search areas...",
+                        lengthMenu: "Show _MENU_"
+                    },
+                    initComplete: function() {
+                        $('.dataTables_filter input').addClass('w-64 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500 transition-all dark:text-white');
                     }
                 });
-
-                window.refreshTable = function() {
-                    location.reload();
-                }
+                window.refreshTable = function() { location.reload(); }
             });
         </script>
     @endpush
