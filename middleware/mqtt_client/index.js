@@ -297,13 +297,6 @@ async function checkAlarm(deviceId, deviceName, value, unit) {
     deviceAlarmState.set(deviceId, currentLevel);
     deviceAlarmState.set(`${deviceId}_thresholdValue`, currentThresholdValue);
 
-    // Safe state: update internal state (above) but do NOT log or emit
-    // Only actual threshold violations should be recorded and notified
-    if (isSafeState) {
-        console.log(`✅ SAFE [${deviceName}] value=${value} ${unit} — returned below all thresholds`);
-        return;
-    }
-
     // Build dynamic message from user template or use default
     let message = `${deviceName}: ${value} ${unit} → ${currentLevel}`;
     if (rule && rule.message_template) {
@@ -314,9 +307,14 @@ async function checkAlarm(deviceId, deviceName, value, unit) {
             .replace(/:level/g, currentLevel);
     }
 
-    console.log(`🔔 ALARM [${currentLevel}] ${message}`);
+    if (isSafeState) {
+        console.log(`✅ SAFE [${deviceName}] value=${value} ${unit} — returned below all thresholds`);
+    } else {
+        console.log(`🔔 ALARM [${currentLevel}] ${message}`);
+    }
 
     // Emit to WebSocket for real-time toast
+    // SOP Requires: 'Return to Safe' MUST be fired immediately so mobile app can clear/update UI.
     if (socketClient?.connected) {
         socketClient.emit("alarm_data", {
             deviceId,
@@ -326,12 +324,18 @@ async function checkAlarm(deviceId, deviceName, value, unit) {
             alarmLevel: currentLevel,
             color: result.color,
             message,
-            isFallback: result.operator === 'fallback', // true = safe state (below all thresholds)
+            isFallback: isSafeState,
             timestamp: new Date().toISOString(),
         });
     }
 
-    // Log to database via API
+    // Safe state: DO NOT log to database (prevent DB spam)
+    // Only actual threshold violations should be recorded.
+    if (isSafeState) {
+        return;
+    }
+
+    // Log to database via API (this triggers the Laravel Observer -> FCM Push)
     try {
         await apiRequest.post("/alarm-logs", {
             device_id: deviceId,

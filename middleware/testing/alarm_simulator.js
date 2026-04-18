@@ -22,26 +22,36 @@ const sensors = [
         topic: "Test/T3/rain/level/1",
 
         // Simulasi berjalan dari nilai 50 -> 200 -> 50 dst.
-        currentValue: 50,
+        currentValue: 70,
         direction: 1, // 1 untuk naik, -1 untuk turun
-        step: 30, // Besar kenaikan nilai setiap publish
-        maxValue: 180,
-        minValue: 50,
+        step: 5, // Kenaikan kecil agar perubahan lebih smooth
+        maxValue: 160,
+        minValue: 70,
 
         generate: function () {
-            // Update value sesuai arah pergerakan
-            this.currentValue += this.step * this.direction;
+            // Tambahkan efek riak air / noise (fluktuasi random -2 sampai +2)
+            const noise = (Math.random() * 4) - 2;
+            
+            // Probabilitas 30% air sedang diam/stagnan, 70% air bergerak naik/turun
+            if (Math.random() > 0.3) {
+                this.currentValue += (this.step * this.direction) + noise;
+            } else {
+                this.currentValue += noise;
+            }
 
-            // Jika mentok di max, ubah arah jadi turun
+            // Jika mentok di max, ubah arah jadi turun (banjir surut)
             if (this.currentValue >= this.maxValue) {
                 this.currentValue = this.maxValue;
                 this.direction = -1;
             }
-            // Jika mentok di min, ubah arah jadi naik
+            // Jika mentok di min, ubah arah jadi naik (hujan mulai deras)
             else if (this.currentValue <= this.minValue) {
                 this.currentValue = this.minValue;
                 this.direction = 1;
             }
+
+            // Pembulatan 2 angka di belakang koma biar rapi
+            this.currentValue = parseFloat(this.currentValue.toFixed(2));
 
             return JSON.stringify({
                 name: this.name,
@@ -53,10 +63,9 @@ const sensors = [
 ];
 
 client.on("connect", () => {
-    console.log("🚨 ALARM SIMULATOR RUNNING 🚨");
+    console.log("🌊 ALARM SIMULATOR RUNNING (REALISTIC MODE) 🌊");
     console.log(`Connected to: ${brokerUrl}`);
-    console.log("Nilai akan bergerak naik dan turun secara otomatis.");
-    console.log("Perhatikan terminal mqtt_client dan Web Dashboard Anda.");
+    console.log("Nilai air akan naik perlahan dengan sedikit fluktuasi (noise).");
     console.log("---------------------------------------------------------");
 
     setInterval(() => {
@@ -64,10 +73,10 @@ client.on("connect", () => {
             const payload = sensor.generate();
             client.publish(sensor.topic, payload);
             console.log(
-                `📡 Publikasi [${sensor.name}] ${sensor.topic} -> Nilai Saat Ini: ${sensor.currentValue}`,
+                `📡 Publikasi [${sensor.name}] ${sensor.topic} -> Nilai: ${sensor.currentValue}`,
             );
         });
-    }, 4000); // Publish setiap 4 detik agar transisi alarm bisa dicerna dengan santai
+    }, 5000); // Publish setiap 5 detik agar pergerakan santai
 });
 
 client.on("error", (error) => {
