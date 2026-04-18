@@ -5,6 +5,8 @@ namespace App\Providers;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Schema;
+use App\Models\AlarmLog;
+use App\Observers\AlarmLogObserver;
 
 
 class AppServiceProvider extends ServiceProvider
@@ -22,6 +24,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Register model observers
+        AlarmLog::observe(AlarmLogObserver::class);
+
         $proxy_url    = getenv('PROXY_URL');
         $proxy_schema = getenv('PROXY_SCHEMA');
 
