@@ -114,7 +114,7 @@ Fires only on alarm **state changes** (with smart cooldown).
 - `alarmLevel` — The label string from the matched threshold (fully custom, user-defined)
 - `color` — Hex color code for UI rendering (set by admin in web dashboard)
 - `message` — Pre-rendered message (uses admin's custom template if set, otherwise default format)
-- `isFallback` — `true` when value is below ALL thresholds (safe state). Use this to determine if alarm is active instead of checking label names.
+- `isFallback` — `true` when value is below ALL thresholds (safe state). **CRITICAL**: Mobile app should ignore/not show toasts if this is `true` to match web dashboard behavior.
 - This event **only fires on state changes** — if sensor stays at the same level, it won't spam
 - **Smart Cooldown**: 
   - **Escalations** (sensor entering a higher threshold) → Always FIRE immediately.
@@ -219,7 +219,11 @@ Listen for `alarm_triggered` events and show an in-app notification/toast:
 ```tsx
 // In the main socket connection setup (likely useSocket hook or context)
 socket.on('alarm_triggered', (data) => {
-  // Only show toast for active alarms (not fallback/safe state)
+  /**
+   * IMPORTANT: 'isFallback: true' means the device is back to a SAFE state.
+   * To follow 'Rules-Only' notification logic, we ONLY show toasts for
+   * actual violations (isFallback: false).
+   */
   if (!data.isFallback) {
     Toast.show({
       type: 'error',
