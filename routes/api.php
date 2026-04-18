@@ -61,7 +61,42 @@ Route::middleware('auth:sanctum')->group(function () {
             $query->where('device_id', $request->device_id);
         }
         
-        $logs = $query->limit($request->input('limit', 50))->get();
+        if ($request->filled('start_date')) {
+            $query->whereDate('created_at', '>=', $request->start_date);
+        }
+
+        if ($request->filled('end_date')) {
+            $query->whereDate('created_at', '<=', $request->end_date);
+        }
+        
+        $logs = $query->limit($request->input('limit', 100))->get();
+
+        // Resolve alarm colors from alarm_rules thresholds
+        $deviceIds = $logs->pluck('device_id')->unique();
+        $rules = \App\Models\AlarmRule::whereIn('device_id', $deviceIds)
+            ->where('is_enabled', true)
+            ->get()
+            ->keyBy('device_id');
+
+        $logs->transform(function ($log) use ($rules) {
+            $rule = $rules->get($log->device_id);
+            $color = null;
+            if ($rule && is_array($rule->thresholds)) {
+                foreach ($rule->thresholds as $threshold) {
+                    if (strtolower($threshold['label'] ?? '') === strtolower($log->alarm_level)) {
+                        $color = $threshold['color'] ?? null;
+                        break;
+                    }
+                }
+            }
+            // Fallback: safe state
+            if (!$color && strtolower($log->alarm_level) === 'safe') {
+                $color = '#22c55e';
+            }
+            $log->alarm_color = $color;
+            return $log;
+        });
+
         return response()->json(['success' => true, 'data' => $logs]);
     });
 });
