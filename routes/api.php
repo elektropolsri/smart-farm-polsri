@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\LogController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\TrendingController as ApiTrendingController;
 use App\Http\Controllers\Api\DeviceController as ApiDeviceController;
+use App\Http\Controllers\Api\FcmTokenController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\DeviceReadingController;
 use Illuminate\Http\Request;
@@ -39,20 +40,29 @@ Route::middleware('auth:sanctum')->group(function () {
     // Trending Sub-system
     Route::get('/trending', [ApiTrendingController::class, 'index']);
 
+    // FCM Token Sub-system (Push Notifications)
+    Route::post('/fcm-token', [FcmTokenController::class, 'store']);
+    Route::delete('/fcm-token', [FcmTokenController::class, 'destroy']);
+
     // Alarm Sub-system (Mobile)
     Route::get('/alarm-rules', function () {
-        return \App\Models\AlarmRule::with(['device' => function ($q) {
+        $rules = \App\Models\AlarmRule::with(['device' => function ($q) {
             $q->withTrashed()->select('id', 'name', 'unit', 'type');
         }])->where('is_enabled', true)->get();
+        return response()->json(['success' => true, 'data' => $rules]);
     });
+    
     Route::get('/alarm-logs', function (\Illuminate\Http\Request $request) {
         $query = \App\Models\AlarmLog::with(['device' => function ($q) {
             $q->withTrashed()->select('id', 'name', 'unit');
         }])->orderBy('created_at', 'desc');
+        
         if ($request->filled('device_id')) {
             $query->where('device_id', $request->device_id);
         }
-        return $query->limit($request->input('limit', 50))->get();
+        
+        $logs = $query->limit($request->input('limit', 50))->get();
+        return response()->json(['success' => true, 'data' => $logs]);
     });
 });
 
