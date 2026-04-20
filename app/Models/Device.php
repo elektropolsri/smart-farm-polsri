@@ -4,8 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Device extends Model
@@ -18,19 +16,6 @@ class Device extends Model
         'value_path',
         'type',
         'unit',
-        'cctv_enabled',
-        'cctv_source_type',
-        'cctv_capture_url',
-        'cctv_auth_type',
-        'cctv_username',
-        'cctv_password_or_token',
-        'cctv_timeout_seconds',
-        'cctv_notes',
-    ];
-
-    protected $casts = [
-        'cctv_enabled' => 'boolean',
-        'cctv_timeout_seconds' => 'integer',
     ];
 
     public function node(): BelongsTo
@@ -53,24 +38,6 @@ class Device extends Model
             ->latestOfMany('received_at');
     }
 
-    public function latestCapture(): HasOne
-    {
-        return $this->hasOne(DeviceCapture::class)
-            ->latestOfMany('captured_at');
-    }
-
-    public function latestSuccessfulCapture(): HasOne
-    {
-        return $this->hasOne(DeviceCapture::class)
-            ->where('status', 'success')
-            ->latestOfMany('captured_at');
-    }
-
-    public function captures(): HasMany
-    {
-        return $this->hasMany(DeviceCapture::class);
-    }
-
     public function alarmRule()
     {
         return $this->hasOne(AlarmRule::class);
@@ -79,10 +46,5 @@ class Device extends Model
     public function alarmLogs()
     {
         return $this->hasMany(AlarmLog::class);
-    }
-
-    public function hasCctvConfig(): bool
-    {
-        return $this->cctv_enabled && filled($this->cctv_capture_url) && filled($this->cctv_source_type);
     }
 }

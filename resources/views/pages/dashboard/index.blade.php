@@ -66,7 +66,7 @@
                     </svg>
                 </div>
                 <input type="text"
-                    class="block w-full pl-11 pr-10 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition-all shadow-sm"
+                    class="block w-full pl-11 pr-10 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500 transition-all shadow-sm"
                     placeholder="Search devices..." data-device-search>
                 <button type="button"
                     class="absolute inset-y-0 right-0 pr-3 flex items-center opacity-0 pointer-events-none text-slate-400 hover:text-red-500 transition-all duration-200"
@@ -93,7 +93,7 @@
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-2.5">
                                     <div
-                                        class="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-500/10 flex items-center justify-center">
+                                        class="w-8 h-8 rounded-lg bg-primary-50 dark:bg-primary-500/10 flex items-center justify-center">
                                         <span class="text-sm">🖥️</span>
                                     </div>
                                     <h3 class="font-bold text-sm text-slate-900 dark:text-white">{{ $card['name'] }}
@@ -109,7 +109,7 @@
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-2.5">
                                     <div
-                                        class="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-500/10 flex items-center justify-center">
+                                        class="w-8 h-8 rounded-lg bg-primary-50 dark:bg-primary-500/10 flex items-center justify-center">
                                         <span class="text-sm">🖥️</span>
                                     </div>
                                     <div>
@@ -175,7 +175,7 @@
                     <p class="text-slate-500 dark:text-slate-400 text-lg font-bold">No active devices found</p>
                     <p class="text-slate-400 dark:text-slate-500 text-sm mt-1">Add devices in the
                         <a href="{{ route('devices.index') }}"
-                            class="text-brand-500 hover:underline font-semibold">Sensor Inventory</a> page.
+                            class="text-primary-500 hover:underline font-semibold">Sensor Inventory</a> page.
                     </p>
                 </div>
             @endforelse

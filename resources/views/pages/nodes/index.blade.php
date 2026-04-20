@@ -38,7 +38,7 @@
                             </svg>
                             Refresh
                         </button>
-                        <button @click="createModal = true" class="inline-flex items-center px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-brand-500/20 transition-all hover:-translate-y-0.5 active:translate-y-0">
+                        <button @click="createModal = true" class="inline-flex items-center px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-primary-500/20 transition-all hover:-translate-y-0.5 active:translate-y-0">
                             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                             </svg>
@@ -77,7 +77,7 @@
                                     </td>
                                     <td class="px-4 py-4 border-y border-slate-100 dark:border-slate-800">
                                         <div class="flex flex-col gap-1">
-                                            <code class="text-[11px] text-brand-600 dark:text-brand-400 font-mono font-bold">{{ $node->mqtt_topic }}</code>
+                                            <code class="text-[11px] text-primary-600 dark:text-primary-400 font-mono font-bold">{{ $node->mqtt_topic }}</code>
                                             @if($node->filter_key)
                                                 <div class="flex items-center gap-1.5">
                                                     <span class="text-[10px] text-slate-400 italic">Filter:</span>
@@ -106,7 +106,7 @@
                                             <a href="{{ route('nodes.show', $node->id) }}" class="p-2 text-slate-400 hover:text-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-lg transition-all" title="View Sensor Device Detail">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12H9m12 0c-2.485 4-6 6-9 6s-6.515-2-9-6c2.485-4 6-6 9-6s6.515 2 9 6z" /></svg>
                                             </a>
-                                            <a href="{{ route('nodes.edit', $node->id) }}" class="p-2 text-slate-400 hover:text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/10 rounded-lg transition-all" title="Edit Sensor Device">
+                                            <a href="{{ route('nodes.edit', $node->id) }}" class="p-2 text-slate-400 hover:text-primary-500 hover:bg-primary-50 dark:hover:bg-primary-500/10 rounded-lg transition-all" title="Edit Sensor Device">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                                             </a>
                                             <button @click="deleteModal = true; nodeId = {{ $node->id }}" class="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-all" title="Delete Sensor Device">
@@ -144,11 +144,11 @@
                         <div class="grid grid-cols-2 gap-4">
                             <div class="col-span-2">
                                 <label for="name" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Sensor Device Name <span class="text-red-500">*</span></label>
-                                <input id="name" type="text" name="name" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all outline-none dark:text-white" placeholder="e.g. Gateway Building A">
+                                <input id="name" type="text" name="name" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white" placeholder="e.g. Gateway Building A">
                             </div>
                             <div class="col-span-2">
                                 <label for="area_id" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Assigned Area</label>
-                                <select id="area_id" name="area_id" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all outline-none dark:text-white">
+                                <select id="area_id" name="area_id" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white">
                                     <option value="">-- Standalone Sensor Device --</option>
                                     @foreach ($areas as $area)
                                         <option value="{{ $area->id }}" {{ old('area_id') == $area->id ? 'selected' : '' }}>{{ $area->name }}</option>
@@ -159,17 +159,17 @@
 
                         <div>
                             <label for="mqtt_topic" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">MQTT Topic <span class="text-red-500">*</span></label>
-                            <input id="mqtt_topic" type="text" name="mqtt_topic" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-[13px] font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all outline-none dark:text-white" placeholder="sensor/topic/path">
+                            <input id="mqtt_topic" type="text" name="mqtt_topic" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-[13px] font-mono focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white" placeholder="sensor/topic/path">
                         </div>
 
                         <div class="grid grid-cols-2 gap-4">
                             <div>
                                 <label for="filter_key" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Filter Key</label>
-                                <input id="filter_key" type="text" name="filter_key" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-[13px] font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all outline-none dark:text-white" placeholder="e.g. devEUI">
+                                <input id="filter_key" type="text" name="filter_key" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-[13px] font-mono focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white" placeholder="e.g. devEUI">
                             </div>
                             <div>
                                 <label for="filter_value" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Filter Value</label>
-                                <input id="filter_value" type="text" name="filter_value" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-[13px] font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all outline-none dark:text-white" placeholder="e.g. ABC123">
+                                <input id="filter_value" type="text" name="filter_value" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-[13px] font-mono focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white" placeholder="e.g. ABC123">
                             </div>
                         </div>
 
@@ -181,7 +181,7 @@
                                         <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Attach CCTV to this physical sensor device, not to individual parameters.</p>
                                     </div>
                                     <label class="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300">
-                                        <input type="checkbox" name="cctv_enabled" value="1" class="rounded border-slate-300 text-brand-500 focus:ring-brand-500" {{ old('cctv_enabled') ? 'checked' : '' }}>
+                                        <input type="checkbox" name="cctv_enabled" value="1" class="rounded border-slate-300 text-primary-500 focus:ring-primary-500" {{ old('cctv_enabled') ? 'checked' : '' }}>
                                         Enable CCTV
                                     </label>
                                 </div>
@@ -237,7 +237,7 @@
 
                         <div class="sticky bottom-0 z-10 flex gap-3 border-t border-slate-100 bg-white px-8 py-6 dark:border-slate-800 dark:bg-slate-900">
                             <button type="button" @click="createModal = false" class="flex-1 px-4 py-3 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-sm font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">Cancel</button>
-                            <button type="submit" class="flex-1 px-4 py-3 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-brand-500/20 transition-all">Create Sensor Device</button>
+                            <button type="submit" class="flex-1 px-4 py-3 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-primary-500/20 transition-all">Create Sensor Device</button>
                         </div>
                     </form>
                 </div>
@@ -305,7 +305,7 @@
                         lengthMenu: "Show _MENU_"
                     },
                     initComplete: function() {
-                        $('.dataTables_filter input').addClass('w-64 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500 transition-all dark:text-white');
+                        $('.dataTables_filter input').addClass('w-64 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 transition-all dark:text-white');
                     }
                 });
                 window.refreshTable = function() { location.reload(); }

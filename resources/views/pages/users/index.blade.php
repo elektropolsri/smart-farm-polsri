@@ -34,7 +34,7 @@
                             </svg>
                             Refresh
                         </button>
-                        <button @click="createModal = true" class="inline-flex items-center px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-brand-500/20 transition-all hover:-translate-y-0.5 active:translate-y-0">
+                        <button @click="createModal = true" class="inline-flex items-center px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-primary-500/20 transition-all hover:-translate-y-0.5 active:translate-y-0">
                             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
                             </svg>
@@ -84,7 +84,7 @@
                                     </td>
                                     <td class="px-4 py-4 text-center rounded-r-xl border-y border-r border-slate-100 dark:border-slate-800">
                                         <div class="flex items-center justify-center space-x-2">
-                                            <a href="{{ route('users.edit', $user->id) }}" class="p-2 text-slate-400 hover:text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/10 rounded-lg transition-all" title="Edit User">
+                                            <a href="{{ route('users.edit', $user->id) }}" class="p-2 text-slate-400 hover:text-primary-500 hover:bg-primary-50 dark:hover:bg-primary-500/10 rounded-lg transition-all" title="Edit User">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                                             </a>
                                             @if (auth()->user()->id !== $user->id)
@@ -121,27 +121,27 @@
                         <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-8 py-6">
                         <div>
                             <label for="name" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Full Name</label>
-                            <input id="name" type="text" name="name" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500 transition-all outline-none dark:text-white" placeholder="e.g. John Doe">
+                            <input id="name" type="text" name="name" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary-500 transition-all outline-none dark:text-white" placeholder="e.g. John Doe">
                         </div>
 
                         <div>
                             <label for="email" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Email Address</label>
-                            <input id="email" type="email" name="email" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500 transition-all outline-none dark:text-white" placeholder="john@example.com">
+                            <input id="email" type="email" name="email" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary-500 transition-all outline-none dark:text-white" placeholder="john@example.com">
                         </div>
 
                         <div>
                             <label for="username" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Unique Username</label>
-                            <input id="username" type="text" name="username" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500 transition-all outline-none dark:text-white" placeholder="johndoe24">
+                            <input id="username" type="text" name="username" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary-500 transition-all outline-none dark:text-white" placeholder="johndoe24">
                         </div>
 
                         <div>
                             <label for="password" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Password</label>
-                            <input id="password" type="password" name="password" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500 transition-all outline-none dark:text-white" placeholder="••••••••">
+                            <input id="password" type="password" name="password" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary-500 transition-all outline-none dark:text-white" placeholder="••••••••">
                         </div>
 
                         <div>
                             <label for="role" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Access Role</label>
-                            <select id="role" name="role" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500 transition-all outline-none dark:text-white">
+                            <select id="role" name="role" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary-500 transition-all outline-none dark:text-white">
                                 <option value="user">👤 Standard User</option>
                                 <option value="admin">👑 System Administrator</option>
                             </select>
@@ -151,7 +151,7 @@
 
                         <div class="sticky bottom-0 z-10 flex gap-3 border-t border-slate-100 bg-white px-8 py-6 dark:border-slate-800 dark:bg-slate-900">
                             <button type="button" @click="createModal = false" class="flex-1 px-4 py-3 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-sm font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">Cancel</button>
-                            <button type="submit" class="flex-1 px-4 py-3 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-brand-500/20 transition-all">Enroll User</button>
+                            <button type="submit" class="flex-1 px-4 py-3 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-primary-500/20 transition-all">Enroll User</button>
                         </div>
                     </form>
                 </div>
@@ -219,7 +219,7 @@
                         lengthMenu: "Show _MENU_"
                     },
                     initComplete: function() {
-                        $('.dataTables_filter input').addClass('w-64 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500 transition-all dark:text-white');
+                        $('.dataTables_filter input').addClass('w-64 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 transition-all dark:text-white');
                     }
                 });
                 window.refreshTable = function() { location.reload(); }

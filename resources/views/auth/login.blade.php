@@ -55,7 +55,7 @@
                                             <div class="relative">
                                                 <input type="checkbox" id="remember_me" name="remember" class="sr-only"
                                                     @change="checkboxToggle = !checkboxToggle" />
-                                                <div :class="checkboxToggle ? 'border-brand-500 bg-brand-500' :
+                                                <div :class="checkboxToggle ? 'border-primary-500 bg-primary-500' :
                                                     'bg-transparent border-gray-300 dark:border-gray-700'"
                                                     class="mr-3 flex h-5 w-5 items-center justify-center rounded-md border-[1.25px]">
                                                     <span :class="checkboxToggle ? '' : 'opacity-0'">
@@ -75,7 +75,7 @@
                                 <!-- Button -->
                                 <div>
                                     <button type="submit"
-                                        class="flex items-center justify-center w-full px-4 py-3 text-sm font-medium text-white transition rounded-lg bg-brand-500 shadow-theme-xs hover:bg-brand-600">
+                                        class="flex items-center justify-center w-full px-4 py-3 text-sm font-medium text-white transition rounded-lg bg-primary-500 shadow-theme-xs hover:bg-primary-600">
                                         Sign In
                                     </button>
                                 </div>
@@ -85,7 +85,7 @@
                             <p class="text-sm font-normal text-center text-gray-700 dark:text-gray-400 sm:text-start">
                                 Don't have an account?
                                 <a href="/signup.html"
-                                    class="text-brand-500 hover:text-brand-600 dark:text-brand-400">Sign Up</a>
+                                    class="text-primary-500 hover:text-primary-600 dark:text-primary-400">Sign Up</a>
                             </p>
                         </div> --}}
                     </div>
@@ -93,7 +93,7 @@
             </div>
         </div>
 
-        <div class="relative items-center hidden w-full h-full bg-brand-950 dark:bg-white/5 lg:grid lg:w-1/2">
+        <div class="relative items-center hidden w-full h-full bg-primary-950 dark:bg-white/5 lg:grid lg:w-1/2">
             <div class="flex items-center justify-center z-1">
                 <!-- ===== Common Grid Shape Start ===== -->
                 <include src="./partials/common-grid-shape.html"></include>

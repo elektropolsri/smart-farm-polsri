@@ -45,7 +45,7 @@
             <div class="space-y-2">
                 <x-input-label for="role" :value="__('Role')" required class="text-xs" />
                 <select name="role" id="role"
-                    class="form-input w-full px-4 py-2.5 transition-all duration-200 text-sm text-gray-800 bg-transparent border border-gray-300 rounded-lg appearance-none dark:bg-dark-900 h-11 bg-none shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800">
+                    class="form-input w-full px-4 py-2.5 transition-all duration-200 text-sm text-gray-800 bg-transparent border border-gray-300 rounded-lg appearance-none dark:bg-dark-900 h-11 bg-none shadow-theme-xs placeholder:text-gray-400 focus:border-primary-300 focus:outline-hidden focus:ring-3 focus:ring-primary-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-primary-800">
                     <option value="">-- Select Role --</option>
                     <option value="admin" {{ old('role', $user->role) == 'admin' ? 'selected' : '' }}>👑 Admin
                     </option>

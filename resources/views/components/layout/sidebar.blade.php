@@ -81,9 +81,9 @@
                                 <a href="{{ route('trending.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
                                         {{ request()->routeIs('trending.index')
-                                            ? 'text-brand-500 font-semibold bg-brand-50 dark:bg-brand-500/10 dark:text-brand-400'
-                                            : 'text-gray-600 dark:text-gray-400 hover:text-brand-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-brand-400' }}">
-                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('trending.index') ? 'bg-brand-500 dark:bg-brand-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
+                                            ? 'text-primary-500 font-semibold bg-primary-50 dark:bg-primary-500/10 dark:text-primary-400'
+                                            : 'text-gray-600 dark:text-gray-400 hover:text-primary-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-primary-400' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('trending.index') ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
                                     Trending
                                 </a>
                             </li>
@@ -91,9 +91,9 @@
                                 <a href="{{ route('logs.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
                                         {{ request()->routeIs('logs.index')
-                                            ? 'text-brand-500 font-semibold bg-brand-50 dark:bg-brand-500/10 dark:text-brand-400'
-                                            : 'text-gray-600 dark:text-gray-400 hover:text-brand-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-brand-400' }}">
-                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('logs.index') ? 'bg-brand-500 dark:bg-brand-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
+                                            ? 'text-primary-500 font-semibold bg-primary-50 dark:bg-primary-500/10 dark:text-primary-400'
+                                            : 'text-gray-600 dark:text-gray-400 hover:text-primary-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-primary-400' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('logs.index') ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
                                     Sensor Logs
                                 </a>
                             </li>
@@ -124,9 +124,9 @@
                                 <a href="{{ route('areas.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
                                         {{ request()->routeIs('areas.*')
-                                            ? 'text-brand-500 font-semibold bg-brand-50 dark:bg-brand-500/10 dark:text-brand-400'
-                                            : 'text-gray-600 dark:text-gray-400 hover:text-brand-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-brand-400' }}">
-                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('areas.*') ? 'bg-brand-500 dark:bg-brand-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
+                                            ? 'text-primary-500 font-semibold bg-primary-50 dark:bg-primary-500/10 dark:text-primary-400'
+                                            : 'text-gray-600 dark:text-gray-400 hover:text-primary-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-primary-400' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('areas.*') ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
                                     Areas
                                 </a>
                             </li>
@@ -134,9 +134,9 @@
                                 <a href="{{ route('nodes.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
                                         {{ request()->routeIs('nodes.*')
-                                            ? 'text-brand-500 font-semibold bg-brand-50 dark:bg-brand-500/10 dark:text-brand-400'
-                                            : 'text-gray-600 dark:text-gray-400 hover:text-brand-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-brand-400' }}">
-                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('nodes.*') ? 'bg-brand-500 dark:bg-brand-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
+                                            ? 'text-primary-500 font-semibold bg-primary-50 dark:bg-primary-500/10 dark:text-primary-400'
+                                            : 'text-gray-600 dark:text-gray-400 hover:text-primary-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-primary-400' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('nodes.*') ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
                                     Sensor Devices
                                 </a>
                             </li>
@@ -144,9 +144,9 @@
                                 <a href="{{ route('devices.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
                                         {{ request()->routeIs('devices.*')
-                                            ? 'text-brand-500 font-semibold bg-brand-50 dark:bg-brand-500/10 dark:text-brand-400'
-                                            : 'text-gray-600 dark:text-gray-400 hover:text-brand-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-brand-400' }}">
-                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('devices.*') ? 'bg-brand-500 dark:bg-brand-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
+                                            ? 'text-primary-500 font-semibold bg-primary-50 dark:bg-primary-500/10 dark:text-primary-400'
+                                            : 'text-gray-600 dark:text-gray-400 hover:text-primary-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-primary-400' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('devices.*') ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
                                     Parameters
                                 </a>
                             </li>
@@ -177,9 +177,9 @@
                                 <a href="{{ route('alarm-rules.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
                                         {{ request()->routeIs('alarm-rules.*')
-                                            ? 'text-brand-500 font-semibold bg-brand-50 dark:bg-brand-500/10 dark:text-brand-400'
-                                            : 'text-gray-600 dark:text-gray-400 hover:text-brand-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-brand-400' }}">
-                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('alarm-rules.*') ? 'bg-brand-500 dark:bg-brand-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
+                                            ? 'text-primary-500 font-semibold bg-primary-50 dark:bg-primary-500/10 dark:text-primary-400'
+                                            : 'text-gray-600 dark:text-gray-400 hover:text-primary-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-primary-400' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('alarm-rules.*') ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
                                     Rules Config
                                 </a>
                             </li>
@@ -187,9 +187,9 @@
                                 <a href="{{ route('alarm-logs.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
                                         {{ request()->routeIs('alarm-logs.*')
-                                            ? 'text-brand-500 font-semibold bg-brand-50 dark:bg-brand-500/10 dark:text-brand-400'
-                                            : 'text-gray-600 dark:text-gray-400 hover:text-brand-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-brand-400' }}">
-                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('alarm-logs.*') ? 'bg-brand-500 dark:bg-brand-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
+                                            ? 'text-primary-500 font-semibold bg-primary-50 dark:bg-primary-500/10 dark:text-primary-400'
+                                            : 'text-gray-600 dark:text-gray-400 hover:text-primary-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-primary-400' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('alarm-logs.*') ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
                                     Alarm History
                                 </a>
                             </li>
@@ -220,9 +220,9 @@
                                 <a href="{{ route('users.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
                                         {{ request()->routeIs('users.*')
-                                            ? 'text-brand-500 font-semibold bg-brand-50 dark:bg-brand-500/10 dark:text-brand-400'
-                                            : 'text-gray-600 dark:text-gray-400 hover:text-brand-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-brand-400' }}">
-                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('users.*') ? 'bg-brand-500 dark:bg-brand-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
+                                            ? 'text-primary-500 font-semibold bg-primary-50 dark:bg-primary-500/10 dark:text-primary-400'
+                                            : 'text-gray-600 dark:text-gray-400 hover:text-primary-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-primary-400' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('users.*') ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
                                     User Management
                                 </a>
                             </li>

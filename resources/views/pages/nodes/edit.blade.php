@@ -43,7 +43,7 @@
 
                 <div>
                     <x-input-label for="area_id" :value="__('Area (Optional)')" />
-                    <select id="area_id" name="area_id" class="block mt-1 w-full rounded-md border-gray-300 outline-none dark:bg-gray-800 dark:border-gray-700 dark:text-white dark:focus:ring-brand-500 dark:focus:border-brand-500 shadow-sm focus:ring-brand-500 focus:border-brand-500 focus:ring focus:ring-opacity-50">
+                    <select id="area_id" name="area_id" class="block mt-1 w-full rounded-md border-gray-300 outline-none dark:bg-gray-800 dark:border-gray-700 dark:text-white dark:focus:ring-primary-500 dark:focus:border-primary-500 shadow-sm focus:ring-primary-500 focus:border-primary-500 focus:ring focus:ring-opacity-50">
                         <option value="">-- Standalone Sensor Device --</option>
                         @foreach ($areas as $area)
                             <option value="{{ $area->id }}" {{ old('area_id', $node->area_id) == $area->id ? 'selected' : '' }}>
@@ -97,7 +97,7 @@
                             <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Auto-captures one image whenever this sensor device detail page is opened.</p>
                         </div>
                         <label class="inline-flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-300">
-                            <input type="checkbox" name="cctv_enabled" value="1" class="rounded border-gray-300 text-brand-500 focus:ring-brand-500" {{ old('cctv_enabled', $node->cctv_enabled) ? 'checked' : '' }}>
+                            <input type="checkbox" name="cctv_enabled" value="1" class="rounded border-gray-300 text-primary-500 focus:ring-primary-500" {{ old('cctv_enabled', $node->cctv_enabled) ? 'checked' : '' }}>
                             Enable CCTV
                         </label>
                     </div>

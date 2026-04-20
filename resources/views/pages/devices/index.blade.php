@@ -5,8 +5,7 @@
     @endpush
 
     @php
-        // Keep export column selection outside inline @json ternaries to avoid Blade parsing issues.
-        $deviceExportColumns = config('features.cctv_capture_enabled') ? [1, 2, 3, 4, 5] : [1, 2, 3, 4];
+        $deviceExportColumns = [1, 2, 3, 4];
     @endphp
 
     <div x-data="{ pageName: `Device Management` }">
@@ -45,7 +44,7 @@
                             Refresh
                         </button>
                         <button @click="createModal = true"
-                            class="inline-flex items-center px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-brand-500/20 transition-all hover:-translate-y-0.5 active:translate-y-0">
+                            class="inline-flex items-center px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-primary-500/20 transition-all hover:-translate-y-0.5 active:translate-y-0">
                             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M12 4v16m8-8H4" />
@@ -66,9 +65,6 @@
                                 <th class="px-4 py-3 text-left">Sensor Device</th>
                                 <th class="px-4 py-3 text-center">Type</th>
                                 <th class="px-4 py-3 text-center">Unit</th>
-                                @if (config('features.cctv_capture_enabled'))
-                                    <th class="px-4 py-3 text-center">CCTV</th>
-                                @endif
                                 <th class="px-4 py-3 text-center w-24">Action</th>
                             </tr>
                         </thead>
@@ -85,7 +81,7 @@
                                             <span
                                                 class="text-sm font-bold text-slate-900 dark:text-white">{{ $device->name }}</span>
                                             <code
-                                                class="text-[10px] text-brand-500 font-mono mt-0.5">{{ $device->value_path ?? 'RAW' }}</code>
+                                                class="text-[10px] text-primary-500 font-mono mt-0.5">{{ $device->value_path ?? 'RAW' }}</code>
                                         </div>
                                     </td>
                                     <td class="px-4 py-4 border-y border-slate-100 dark:border-slate-800">
@@ -103,31 +99,23 @@
                                         <span
                                             class="text-sm font-black text-slate-700 dark:text-slate-200">{{ $device->unit }}</span>
                                     </td>
-                                    @if (config('features.cctv_capture_enabled'))
-                                        <td
-                                            class="px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800">
-                                            <span
-                                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest
-                                                {{ $device->hasCctvConfig() ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400' }}">
-                                                {{ $device->hasCctvConfig() ? '📸 Ready' : '— None' }}
-                                            </span>
-                                        </td>
-                                    @endif
                                     <td
                                         class="px-4 py-4 text-center rounded-r-xl border-y border-r border-slate-100 dark:border-slate-800">
                                         <div class="flex items-center justify-center space-x-2">
-                                            <a href="{{ route('devices.show', $device->id) }}"
-                                                class="p-2 text-slate-400 hover:text-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-lg transition-all"
-                                                title="View Sensor Detail">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor"
-                                                    viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                        stroke-width="2"
-                                                        d="M15 12H9m12 0c-2.485 4-6 6-9 6s-6.515-2-9-6c2.485-4 6-6 9-6s6.515 2 9 6z" />
-                                                </svg>
-                                            </a>
+                                            @if ($device->node_id)
+                                                <a href="{{ route('nodes.show', $device->node_id) }}"
+                                                    class="p-2 text-slate-400 hover:text-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-lg transition-all"
+                                                    title="View Parent Sensor Device">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor"
+                                                        viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                                            stroke-width="2"
+                                                            d="M15 12H9m12 0c-2.485 4-6 6-9 6s-6.515-2-9-6c2.485-4 6-6 9-6s6.515 2 9 6z" />
+                                                    </svg>
+                                                </a>
+                                            @endif
                                             <a href="{{ route('devices.edit', $device->id) }}"
-                                                class="p-2 text-slate-400 hover:text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/10 rounded-lg transition-all"
+                                                class="p-2 text-slate-400 hover:text-primary-500 hover:bg-primary-50 dark:hover:bg-primary-500/10 rounded-lg transition-all"
                                                 title="Edit Sensor">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor"
                                                     viewBox="0 0 24 24">
@@ -192,7 +180,7 @@
                                             class="mb-1 block text-sm font-bold text-slate-700 dark:text-slate-300">Sensor Name
                                             <span class="text-red-500">*</span></label>
                                         <input id="name" type="text" name="name" required
-                                            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-brand-500 focus:ring-2 focus:ring-brand-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                                            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                                             placeholder="e.g. Water Level Sensor A1">
                                     </div>
 
@@ -201,7 +189,7 @@
                                             class="mb-1 block text-sm font-bold text-slate-700 dark:text-slate-300">Parent
                                             Sensor Device</label>
                                         <select id="node_id" name="node_id" required
-                                            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-brand-500 focus:ring-2 focus:ring-brand-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
+                                            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
                                             <option value="">-- Choose Sensor Device --</option>
                                             @foreach ($nodes as $node)
                                                 <option value="{{ $node->id }}"
@@ -217,7 +205,7 @@
                                                 class="mb-1 block text-sm font-bold text-slate-700 dark:text-slate-300">Sensor
                                                 Type</label>
                                             <select id="type" name="type" required
-                                                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-brand-500 focus:ring-2 focus:ring-brand-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
+                                                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
                                                 <option value="level">🌊 Water Level</option>
                                                 <option value="rainfall">🌧️ Rainfall</option>
                                             </select>
@@ -227,7 +215,7 @@
                                                 class="mb-1 block text-sm font-bold text-slate-700 dark:text-slate-300">Measurement
                                                 Unit</label>
                                             <input id="unit" type="text" name="unit" value="mm" required
-                                                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-brand-500 focus:ring-2 focus:ring-brand-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                                                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                                                 placeholder="e.g. mm or cm">
                                         </div>
                                     </div>
@@ -237,129 +225,12 @@
                                             class="mb-1 block text-sm font-bold text-slate-700 dark:text-slate-300">JSON Value
                                             Path</label>
                                         <input id="value_path" type="text" name="value_path"
-                                            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[13px] font-mono outline-none transition-all focus:border-brand-500 focus:ring-2 focus:ring-brand-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                                            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[13px] font-mono outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                                             placeholder="e.g. sensors.water_level">
                                         <p class="mt-1.5 text-[10px] italic text-slate-400">Leave empty if payload is raw
                                             numeric data.</p>
                                     </div>
 
-                                    @if (config('features.cctv_capture_enabled'))
-                                        <div
-                                            class="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:col-span-2 sm:p-5 dark:border-slate-700 dark:bg-slate-800/40">
-                                            <div class="flex items-center justify-between gap-3">
-                                                <div>
-                                                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Optional CCTV
-                                                        Capture</h3>
-                                                    <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Used for
-                                                        automatic image capture when this sensor detail page is opened.</p>
-                                                </div>
-                                                <label
-                                                    class="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300">
-                                                    <input type="checkbox" name="cctv_enabled" value="1"
-                                                        class="rounded border-slate-300 text-brand-500 focus:ring-brand-500"
-                                                        {{ old('cctv_enabled') ? 'checked' : '' }}>
-                                                    Enable CCTV
-                                                </label>
-                                            </div>
-
-                                            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                                                <div>
-                                                    <label for="cctv_source_type"
-                                                        class="mb-1 block text-sm font-bold text-slate-700 dark:text-slate-300">Source
-                                                        Type</label>
-                                                    <select id="cctv_source_type" name="cctv_source_type"
-                                                        class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
-                                                        <option value="">-- Choose Source --</option>
-                                                        <option value="snapshot"
-                                                            {{ old('cctv_source_type') === 'snapshot' ? 'selected' : '' }}>HTTP
-                                                            Snapshot</option>
-                                                        <option value="vendor_api"
-                                                            {{ old('cctv_source_type') === 'vendor_api' ? 'selected' : '' }}>
-                                                            Vendor API Image</option>
-                                                        <option value="rtsp"
-                                                            {{ old('cctv_source_type') === 'rtsp' ? 'selected' : '' }}>RTSP
-                                                            (requires custom backend support)</option>
-                                                    </select>
-                                                    @error('cctv_source_type')
-                                                        <p class="mt-1.5 text-xs text-red-500">{{ $message }}</p>
-                                                    @enderror
-                                                </div>
-                                                <div>
-                                                    <label for="cctv_timeout_seconds"
-                                                        class="mb-1 block text-sm font-bold text-slate-700 dark:text-slate-300">Capture
-                                                        Timeout</label>
-                                                    <input id="cctv_timeout_seconds" type="number"
-                                                        name="cctv_timeout_seconds"
-                                                        value="{{ old('cctv_timeout_seconds', 10) }}" min="1"
-                                                        max="60"
-                                                        class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
-                                                    @error('cctv_timeout_seconds')
-                                                        <p class="mt-1.5 text-xs text-red-500">{{ $message }}</p>
-                                                    @enderror
-                                                </div>
-                                            </div>
-
-                                            <div>
-                                                <label for="cctv_capture_url"
-                                                    class="mb-1 block text-sm font-bold text-slate-700 dark:text-slate-300">Capture
-                                                    URL</label>
-                                                <input id="cctv_capture_url" type="url" name="cctv_capture_url"
-                                                    value="{{ old('cctv_capture_url') }}"
-                                                    class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                                    placeholder="https://camera.example/snapshot.jpg">
-                                                @error('cctv_capture_url')
-                                                    <p class="mt-1.5 text-xs text-red-500">{{ $message }}</p>
-                                                @enderror
-                                            </div>
-
-                                            <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-                                                <div>
-                                                    <label for="cctv_auth_type"
-                                                        class="mb-1 block text-sm font-bold text-slate-700 dark:text-slate-300">Auth
-                                                        Type</label>
-                                                    <select id="cctv_auth_type" name="cctv_auth_type"
-                                                        class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
-                                                        <option value="none"
-                                                            {{ old('cctv_auth_type', 'none') === 'none' ? 'selected' : '' }}>
-                                                            None</option>
-                                                        <option value="basic"
-                                                            {{ old('cctv_auth_type') === 'basic' ? 'selected' : '' }}>Basic
-                                                            Auth</option>
-                                                        <option value="bearer"
-                                                            {{ old('cctv_auth_type') === 'bearer' ? 'selected' : '' }}>Bearer
-                                                            Token</option>
-                                                    </select>
-                                                </div>
-                                                <div>
-                                                    <label for="cctv_username"
-                                                        class="mb-1 block text-sm font-bold text-slate-700 dark:text-slate-300">Username</label>
-                                                    <input id="cctv_username" type="text" name="cctv_username"
-                                                        value="{{ old('cctv_username') }}"
-                                                        class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                                        placeholder="Optional">
-                                                </div>
-                                                <div>
-                                                    <label for="cctv_password_or_token"
-                                                        class="mb-1 block text-sm font-bold text-slate-700 dark:text-slate-300">Password
-                                                        / Token</label>
-                                                    <input id="cctv_password_or_token" type="text"
-                                                        name="cctv_password_or_token"
-                                                        value="{{ old('cctv_password_or_token') }}"
-                                                        class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                                        placeholder="Optional">
-                                                </div>
-                                            </div>
-
-                                            <div>
-                                                <label for="cctv_notes"
-                                                    class="mb-1 block text-sm font-bold text-slate-700 dark:text-slate-300">CCTV
-                                                    Notes</label>
-                                                <textarea id="cctv_notes" name="cctv_notes" rows="3"
-                                                    class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                                    placeholder="Vendor-specific notes, channel info, or deployment reminders.">{{ old('cctv_notes') }}</textarea>
-                                            </div>
-                                        </div>
-                                    @endif
                                 </div>
                             </div>
 
@@ -367,7 +238,7 @@
                                 <button type="button" @click="createModal = false"
                                     class="px-4 py-3 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-sm font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-all sm:min-w-36">Cancel</button>
                                 <button type="submit"
-                                    class="px-4 py-3 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-brand-500/20 transition-all sm:min-w-40">Create
+                                    class="px-4 py-3 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-primary-500/20 transition-all sm:min-w-40">Create
                                     Sensor</button>
                             </div>
                         </form>
@@ -468,7 +339,7 @@
                     },
                     initComplete: function() {
                         $('.dataTables_filter input').addClass(
-                            'w-64 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500 transition-all dark:text-white'
+                            'w-64 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 transition-all dark:text-white'
                         );
                     }
                 });
