@@ -137,7 +137,7 @@
                                             ? 'text-brand-500 font-semibold bg-brand-50 dark:bg-brand-500/10 dark:text-brand-400'
                                             : 'text-gray-600 dark:text-gray-400 hover:text-brand-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-brand-400' }}">
                                     <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('nodes.*') ? 'bg-brand-500 dark:bg-brand-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
-                                    Hardware Nodes
+                                    Sensor Devices
                                 </a>
                             </li>
                             <li>
@@ -147,7 +147,7 @@
                                             ? 'text-brand-500 font-semibold bg-brand-50 dark:bg-brand-500/10 dark:text-brand-400'
                                             : 'text-gray-600 dark:text-gray-400 hover:text-brand-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-brand-400' }}">
                                     <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('devices.*') ? 'bg-brand-500 dark:bg-brand-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
-                                    Sensors
+                                    Parameters
                                 </a>
                             </li>
                         </ul>

@@ -3,27 +3,41 @@
 namespace App\Http\Controllers;
 
 use App\Models\Device;
+use App\Models\Node;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
     public function index()
     {
-        $devices = Device::with(['node', 'latestReading'])
+        $nodes = Node::with(['devices.latestReading'])
             ->orderBy('name')
             ->get();
 
-        // Group devices by node name
-        $groupedDevices = $devices->groupBy(function ($device) {
-            return $device->node ? $device->node->name : 'Standalone Sensors';
+        // Each dashboard card now represents one physical sensor node and may contain multiple parameters.
+        $sensorCards = $nodes->map(function ($node) {
+            return [
+                'id' => $node->id,
+                'name' => $node->name,
+                'devices' => $node->devices->sortBy('name')->values(),
+                'is_standalone' => false,
+            ];
         });
 
-        // Ensure 'Standalone Sensors' is always at the bottom if it exists
-        $standalone = $groupedDevices->pull('Standalone Sensors');
-        if ($standalone) {
-            $groupedDevices->put('Standalone Sensors', $standalone);
+        $standaloneDevices = Device::with('latestReading')
+            ->whereNull('node_id')
+            ->orderBy('name')
+            ->get();
+
+        foreach ($standaloneDevices as $device) {
+            $sensorCards->push([
+                'id' => null,
+                'name' => $device->name,
+                'devices' => collect([$device]),
+                'is_standalone' => true,
+            ]);
         }
 
-        return view('pages.dashboard.index', compact('groupedDevices'));
+        return view('pages.dashboard.index', compact('sensorCards'));
     }
 }

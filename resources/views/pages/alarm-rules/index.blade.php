@@ -15,7 +15,8 @@
         <x-error-alert message="{{ $message }}" />
     @enderror
 
-    <div x-data="alarmRulesPage()">
+    <div x-data="alarmRulesPage()"
+        x-init="$watch('createModal', value => window.setModalPageScrollLock(value || deleteModal)); $watch('deleteModal', value => window.setModalPageScrollLock(createModal || value))">
         
         <!-- Table Section (Premium Tailwind) -->
         <div class="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-xl overflow-hidden">
@@ -109,20 +110,23 @@
         </div>
 
         <!-- Create Modal (Premium) -->
+        <template x-teleport="#page-modal-root">
         <template x-if="createModal">
-            <div class="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+            <div class="pointer-events-auto absolute inset-0 flex items-center justify-center p-4 sm:p-6 lg:p-10">
                 <div @click="createModal = false" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"></div>
                 
-                <div class="relative w-full max-w-2xl transform overflow-hidden rounded-2xl bg-white dark:bg-slate-900 p-8 shadow-2xl transition-all" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100">
-                    <div class="flex items-center justify-between mb-6">
+                <!-- Keep the dialog centered while long forms scroll inside the modal body only. -->
+                <div class="relative flex min-h-0 max-h-[calc(100vh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-2xl transition-all" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100">
+                    <div class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-8 py-6 dark:border-slate-800 dark:bg-slate-900">
                         <h2 class="text-xl font-bold text-slate-900 dark:text-white">New Alarm Rule</h2>
                         <button @click="createModal = false" class="text-slate-400 hover:text-slate-500 dark:hover:text-slate-300">
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                         </button>
                     </div>
 
-                    <form method="POST" action="{{ route('alarm-rules.store') }}" class="space-y-6">
+                    <form method="POST" action="{{ route('alarm-rules.store') }}" class="flex min-h-0 flex-1 flex-col overflow-hidden">
                         @csrf
+                        <div class="min-h-0 flex-1 space-y-6 overflow-y-auto px-8 py-6">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div class="col-span-2 md:col-span-1">
                                 <label for="device_id" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Target Sensor <span class="text-red-500">*</span></label>
@@ -164,7 +168,9 @@
                             </div>
                         </div>
 
-                        <div class="flex gap-3 pt-4">
+                        </div>
+
+                        <div class="sticky bottom-0 z-10 flex gap-3 border-t border-slate-100 bg-white px-8 py-6 dark:border-slate-800 dark:bg-slate-900">
                             <button type="button" @click="createModal = false" class="flex-1 px-4 py-3 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-sm font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">Cancel</button>
                             <button type="submit" class="flex-1 px-4 py-3 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-brand-500/20 transition-all">Save Rule</button>
                         </div>
@@ -172,10 +178,12 @@
                 </div>
             </div>
         </template>
+        </template>
 
         <!-- Delete Modal (Premium) -->
+        <template x-teleport="#page-modal-root">
         <template x-if="deleteModal">
-            <div class="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+            <div class="pointer-events-auto absolute inset-0 flex items-center justify-center p-4">
                 <div @click="deleteModal = false" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"></div>
                 
                 <div class="relative w-full max-w-sm transform overflow-hidden rounded-2xl bg-white dark:bg-slate-900 p-8 shadow-2xl transition-all">
@@ -195,6 +203,7 @@
                     </div>
                 </div>
             </div>
+        </template>
         </template>
     </div>
 

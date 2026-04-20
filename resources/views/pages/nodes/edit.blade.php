@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div x-data="{ pageName: `Update Device` }">
+    <div x-data="{ pageName: `Update Sensor Device` }">
         <x-breadcrumb />
     </div>
 
@@ -24,9 +24,9 @@
                         </svg>
                     </div>
                     <div class="ml-3">
-                        <h3 class="text-sm font-medium text-blue-800 dark:text-blue-200">Hardware Info</h3>
+                        <h3 class="text-sm font-medium text-blue-800 dark:text-blue-200">Sensor Device Info</h3>
                         <p class="mt-1 text-sm text-blue-700 dark:text-blue-300">
-                            Update the physical hardware configuration here. Devices (Sensors) attached to this Node are managed separately.
+                            Update the physical sensor device configuration here. Attached parameters are managed separately.
                         </p>
                     </div>
                 </div>
@@ -35,7 +35,7 @@
             <!-- Name & Area -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <x-input-label for="name" :value="__('Node/Hardware Name')" required />
+                    <x-input-label for="name" :value="__('Sensor Device Name')" required />
                     <x-text-input id="name" class="block mt-1 w-full" type="text" name="name"
                         :value="old('name', $node->name)" required autofocus />
                     <x-input-error :messages="$errors->get('name')" class="mt-2" />
@@ -44,7 +44,7 @@
                 <div>
                     <x-input-label for="area_id" :value="__('Area (Optional)')" />
                     <select id="area_id" name="area_id" class="block mt-1 w-full rounded-md border-gray-300 outline-none dark:bg-gray-800 dark:border-gray-700 dark:text-white dark:focus:ring-brand-500 dark:focus:border-brand-500 shadow-sm focus:ring-brand-500 focus:border-brand-500 focus:ring focus:ring-opacity-50">
-                        <option value="">-- Standalone Node --</option>
+                        <option value="">-- Standalone Sensor Device --</option>
                         @foreach ($areas as $area)
                             <option value="{{ $area->id }}" {{ old('area_id', $node->area_id) == $area->id ? 'selected' : '' }}>
                                 {{ $area->name }}
@@ -87,6 +87,74 @@
                     <option value="0" {{ !old('is_active', $node->is_active) ? 'selected' : '' }}>Inactive</option>
                 </select>
             </div>
+
+            @if (config('features.cctv_capture_enabled'))
+                <!-- CCTV belongs to the physical card/node because one sensor card can expose multiple parameters. -->
+                <div class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 p-5 space-y-4">
+                    <div class="flex items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-gray-900 dark:text-white">Optional CCTV Capture</h3>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Auto-captures one image whenever this sensor device detail page is opened.</p>
+                        </div>
+                        <label class="inline-flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-300">
+                            <input type="checkbox" name="cctv_enabled" value="1" class="rounded border-gray-300 text-brand-500 focus:ring-brand-500" {{ old('cctv_enabled', $node->cctv_enabled) ? 'checked' : '' }}>
+                            Enable CCTV
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <x-input-label for="cctv_source_type" :value="__('Source Type')" class="text-xs" />
+                            <select id="cctv_source_type" name="cctv_source_type" class="block mt-1 w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white shadow-sm text-sm">
+                                <option value="">-- Choose Source --</option>
+                                <option value="snapshot" {{ old('cctv_source_type', $node->cctv_source_type) === 'snapshot' ? 'selected' : '' }}>HTTP Snapshot</option>
+                                <option value="vendor_api" {{ old('cctv_source_type', $node->cctv_source_type) === 'vendor_api' ? 'selected' : '' }}>Vendor API Image</option>
+                                <option value="rtsp" {{ old('cctv_source_type', $node->cctv_source_type) === 'rtsp' ? 'selected' : '' }}>RTSP</option>
+                            </select>
+                            <x-input-error :messages="$errors->get('cctv_source_type')" class="mt-2" />
+                        </div>
+                        <div>
+                            <x-input-label for="cctv_timeout_seconds" :value="__('Capture Timeout (Seconds)')" class="text-xs" />
+                            <x-text-input id="cctv_timeout_seconds" class="block mt-1 w-full" type="number" min="1" max="60" name="cctv_timeout_seconds"
+                                :value="old('cctv_timeout_seconds', $node->cctv_timeout_seconds ?? 10)" />
+                            <x-input-error :messages="$errors->get('cctv_timeout_seconds')" class="mt-2" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <x-input-label for="cctv_capture_url" :value="__('Capture URL')" class="text-xs" />
+                        <x-text-input id="cctv_capture_url" class="block mt-1 w-full" type="url" name="cctv_capture_url"
+                            :value="old('cctv_capture_url', $node->cctv_capture_url)" placeholder="https://camera.example/snapshot.jpg" />
+                        <x-input-error :messages="$errors->get('cctv_capture_url')" class="mt-2" />
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <x-input-label for="cctv_auth_type" :value="__('Auth Type')" class="text-xs" />
+                            <select id="cctv_auth_type" name="cctv_auth_type" class="block mt-1 w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white shadow-sm text-sm">
+                                <option value="none" {{ old('cctv_auth_type', $node->cctv_auth_type ?? 'none') === 'none' ? 'selected' : '' }}>None</option>
+                                <option value="basic" {{ old('cctv_auth_type', $node->cctv_auth_type) === 'basic' ? 'selected' : '' }}>Basic Auth</option>
+                                <option value="bearer" {{ old('cctv_auth_type', $node->cctv_auth_type) === 'bearer' ? 'selected' : '' }}>Bearer Token</option>
+                            </select>
+                        </div>
+                        <div>
+                            <x-input-label for="cctv_username" :value="__('Username')" class="text-xs" />
+                            <x-text-input id="cctv_username" class="block mt-1 w-full" type="text" name="cctv_username"
+                                :value="old('cctv_username', $node->cctv_username)" />
+                        </div>
+                        <div>
+                            <x-input-label for="cctv_password_or_token" :value="__('Password / Token')" class="text-xs" />
+                            <x-text-input id="cctv_password_or_token" class="block mt-1 w-full" type="text" name="cctv_password_or_token"
+                                :value="old('cctv_password_or_token', $node->cctv_password_or_token)" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <x-input-label for="cctv_notes" :value="__('CCTV Notes')" class="text-xs" />
+                        <textarea id="cctv_notes" name="cctv_notes" rows="3" class="block mt-1 w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white shadow-sm text-sm">{{ old('cctv_notes', $node->cctv_notes) }}</textarea>
+                    </div>
+                </div>
+            @endif
 
             <!-- Actions -->
             <div class="flex justify-end space-x-3 pt-4">

@@ -3,16 +3,34 @@
         <style>
             /* Animations only — everything else is Tailwind */
             @keyframes dataFlash {
-                0% { background-color: rgba(34, 197, 94, 0.12); }
-                100% { background-color: transparent; }
+                0% {
+                    background-color: rgba(34, 197, 94, 0.12);
+                }
+
+                100% {
+                    background-color: transparent;
+                }
             }
-            .sensor-row-flash { animation: dataFlash 0.8s ease-out; }
+
+            .sensor-row-flash {
+                animation: dataFlash 0.8s ease-out;
+            }
 
             @keyframes pulse-soft {
-                0%, 100% { opacity: 1; }
-                50% { opacity: 0.5; }
+
+                0%,
+                100% {
+                    opacity: 1;
+                }
+
+                50% {
+                    opacity: 0.5;
+                }
             }
-            .animate-pulse-soft { animation: pulse-soft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+
+            .animate-pulse-soft {
+                animation: pulse-soft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+            }
         </style>
     @endpush
 
@@ -24,7 +42,8 @@
         </div>
         <div class="flex items-center gap-3">
             {{-- Status Pill --}}
-            <span id="realtimeStatus" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border transition-all
+            <span id="realtimeStatus"
+                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border transition-all
                 bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">
                 <span class="w-2 h-2 rounded-full bg-current status-dot"></span>
                 <span class="status-text">Waiting</span>
@@ -42,7 +61,8 @@
             <div class="relative w-full sm:w-72">
                 <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                     <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
                 </div>
                 <input type="text"
@@ -52,7 +72,8 @@
                     class="absolute inset-y-0 right-0 pr-3 flex items-center opacity-0 pointer-events-none text-slate-400 hover:text-red-500 transition-all duration-200"
                     data-clear-search>
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
             </div>
@@ -60,38 +81,69 @@
 
         {{-- Device Grid --}}
         <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5" data-device-grid>
-            @forelse ($groupedDevices as $nodeName => $devices)
-                <div class="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden"
-                    data-node-name="{{ strtolower($nodeName) }}">
+            @forelse ($sensorCards as $card)
+                <a href="{{ route('nodes.show', $card['id']) }}"
+                    class="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden"
+                    data-node-name="{{ strtolower($card['name']) }}">
 
                     {{-- Node Header --}}
-                    <div class="px-5 py-3.5 bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-2.5">
-                                <div class="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-500/10 flex items-center justify-center">
-                                    <span class="text-sm">🖥️</span>
+                    @if ($card['is_standalone'])
+                        <div
+                            class="px-5 py-3.5 bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2.5">
+                                    <div
+                                        class="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-500/10 flex items-center justify-center">
+                                        <span class="text-sm">🖥️</span>
+                                    </div>
+                                    <h3 class="font-bold text-sm text-slate-900 dark:text-white">{{ $card['name'] }}
+                                    </h3>
                                 </div>
-                                <h3 class="font-bold text-sm text-slate-900 dark:text-white">{{ $nodeName }}</h3>
+                                <span
+                                    class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">Standalone</span>
                             </div>
-                            <span class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">{{ $devices->count() }} sensor{{ $devices->count() > 1 ? 's' : '' }}</span>
                         </div>
-                    </div>
+                    @else
+                        <div
+                            class="block px-5 py-3.5 bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2.5">
+                                    <div
+                                        class="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-500/10 flex items-center justify-center">
+                                        <span class="text-sm">🖥️</span>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-sm text-slate-900 dark:text-white">{{ $card['name'] }}
+                                        </h3>
+                                        <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                                            Open sensor device detail</p>
+                                    </div>
+                                </div>
+                                <span
+                                    class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">{{ $card['devices']->count() }}
+                                    parameter{{ $card['devices']->count() > 1 ? 's' : '' }}</span>
+                            </div>
+                        </div>
+                    @endif
 
                     {{-- Sensor Rows --}}
                     <div class="divide-y divide-slate-100 dark:divide-slate-800/60">
-                        @foreach ($devices as $device)
+                        @foreach ($card['devices'] as $device)
                             <div class="sensor-row flex items-center justify-between gap-3 px-5 py-3.5 transition-colors duration-300"
                                 data-device-id="{{ $device->id }}" data-device-name="{{ strtolower($device->name) }}">
 
                                 {{-- Left: Sensor info --}}
                                 <div class="flex items-center gap-3 min-w-0 flex-1">
-                                    <span class="text-lg flex-shrink-0">{{ $device->type === 'level' ? '🌊' : '🌧️' }}</span>
+                                    <span
+                                        class="text-lg flex-shrink-0">{{ $device->type === 'level' ? '🌊' : '🌧️' }}</span>
                                     <div class="min-w-0 flex flex-col justify-center flex-1 pr-2">
                                         <div class="flex flex-wrap items-center gap-1.5">
-                                            <p class="device-name text-sm font-semibold text-slate-900 dark:text-white truncate max-w-full">{{ $device->name }}</p>
+                                            <p
+                                                class="device-name text-sm font-semibold text-slate-900 dark:text-white truncate max-w-full">
+                                                {{ $device->name }}</p>
                                         </div>
                                         <p class="timestamp-value text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 font-mono"
-                                           data-time="{{ $device->latestReading ? $device->latestReading->received_at : '' }}">
+                                            data-time="{{ $device->latestReading ? $device->latestReading->received_at : '' }}">
                                             {{ $device->latestReading ? \Carbon\Carbon::parse($device->latestReading->received_at)->format('Y-m-d H:i:s') : 'Waiting...' }}
                                         </p>
                                     </div>
@@ -99,34 +151,43 @@
 
                                 {{-- Right: Value + Unit --}}
                                 <div class="flex items-baseline gap-1 flex-shrink-0">
-                                    <span class="sensor-value text-2xl font-black text-slate-900 dark:text-white tabular-nums">
+                                    <span
+                                        class="sensor-value text-2xl font-black text-slate-900 dark:text-white tabular-nums">
                                         {{ $device->latestReading ? number_format($device->latestReading->value, 2) : '—' }}
                                     </span>
-                                    <span class="text-xs font-medium text-slate-400 dark:text-slate-500">{{ $device->unit }}</span>
+                                    <span
+                                        class="text-xs font-medium text-slate-400 dark:text-slate-500">{{ $device->unit }}</span>
                                 </div>
                             </div>
                         @endforeach
                     </div>
-                </div>
+                </a>
             @empty
                 <div class="col-span-full text-center py-16">
-                    <div class="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-4">
-                        <svg class="w-8 h-8 text-slate-300 dark:text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    <div
+                        class="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-8 h-8 text-slate-300 dark:text-slate-600" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                         </svg>
                     </div>
                     <p class="text-slate-500 dark:text-slate-400 text-lg font-bold">No active devices found</p>
                     <p class="text-slate-400 dark:text-slate-500 text-sm mt-1">Add devices in the
-                        <a href="{{ route('devices.index') }}" class="text-brand-500 hover:underline font-semibold">Sensor Inventory</a> page.
+                        <a href="{{ route('devices.index') }}"
+                            class="text-brand-500 hover:underline font-semibold">Sensor Inventory</a> page.
                     </p>
                 </div>
             @endforelse
         </div>
 
         {{-- No Search Results --}}
-        <div class="hidden mt-6 text-center py-12 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700" data-no-results>
-            <svg class="mx-auto w-12 h-12 text-slate-300 dark:text-slate-600 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        <div class="hidden mt-6 text-center py-12 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700"
+            data-no-results>
+            <svg class="mx-auto w-12 h-12 text-slate-300 dark:text-slate-600 mb-4" fill="none" viewBox="0 0 24 24"
+                stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
             <h3 class="text-sm font-bold text-slate-700 dark:text-slate-300">No devices found</h3>
             <p class="mt-1 text-sm text-slate-400 dark:text-slate-500">Try searching with different keywords</p>
@@ -142,10 +203,10 @@
 
                 // Status pill CSS classes map
                 const STATUS_CLASSES = {
-                    live:         'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-800',
-                    stale:        'bg-red-50 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-800',
+                    live: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-800',
+                    stale: 'bg-red-50 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-800',
                     disconnected: 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700',
-                    waiting:      'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
+                    waiting: 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
                 };
                 const ALL_STATUS_CLASSES = Object.values(STATUS_CLASSES).join(' ').split(' ');
 
@@ -223,7 +284,9 @@
                 });
 
                 function setStatusPill(el, statusKey, text) {
-                    ALL_STATUS_CLASSES.forEach(cls => { if (cls) el.classList.remove(cls); });
+                    ALL_STATUS_CLASSES.forEach(cls => {
+                        if (cls) el.classList.remove(cls);
+                    });
                     STATUS_CLASSES[statusKey].split(' ').forEach(cls => el.classList.add(cls));
                     const label = el.querySelector('.status-text');
                     if (label) label.textContent = text;
@@ -326,7 +389,8 @@
                                 } else {
                                     if (!badge) {
                                         badge = document.createElement('span');
-                                        badge.className = 'alarm-badge text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide inline-flex w-max flex-shrink-0 items-center gap-1.5 shadow-sm transition-all duration-300';
+                                        badge.className =
+                                            'alarm-badge text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide inline-flex w-max flex-shrink-0 items-center gap-1.5 shadow-sm transition-all duration-300';
                                         badge.innerHTML = `
                                             <span class="w-1.5 h-1.5 rounded-full bg-current animate-pulse-soft"></span>
                                             <span class="alarm-badge-text"></span>

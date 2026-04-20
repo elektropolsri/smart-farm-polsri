@@ -6,6 +6,7 @@ use App\Http\Requests\StoreDeviceRequest;
 use App\Http\Requests\UpdateDeviceRequest;
 use App\Models\Area;
 use App\Models\Device;
+use App\Services\CctvCaptureService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -13,6 +14,8 @@ use Illuminate\Support\Facades\Log;
 
 class DeviceController extends Controller
 {
+    public function __construct(private readonly CctvCaptureService $cctvCaptureService) {}
+
     /**
      * Display a listing of the resource.
      */
@@ -35,6 +38,14 @@ class DeviceController extends Controller
             'type'       => 'required|string|max:255',
             'unit'       => 'nullable|string|max:255',
             'is_active'  => 'boolean',
+            'cctv_enabled' => 'boolean',
+            'cctv_source_type' => 'required_if:cctv_enabled,1|nullable|in:snapshot,vendor_api,rtsp',
+            'cctv_capture_url' => 'required_if:cctv_enabled,1|nullable|url|max:2048',
+            'cctv_auth_type' => 'nullable|in:none,basic,bearer',
+            'cctv_username' => 'nullable|string|max:255',
+            'cctv_password_or_token' => 'nullable|string|max:1000',
+            'cctv_timeout_seconds' => 'nullable|integer|min:1|max:60',
+            'cctv_notes' => 'nullable|string|max:1000',
         ]);
 
         DB::beginTransaction();
@@ -46,6 +57,7 @@ class DeviceController extends Controller
                 'type'       => $request->input('type'),
                 'unit'       => $request->input('unit'),
                 'is_active'  => $request->input('is_active', true),
+                ...$this->cctvAttributes($request),
             ]);
 
             DB::commit();
@@ -67,6 +79,35 @@ class DeviceController extends Controller
         return view('pages.devices.edit', compact('device', 'nodes'));
     }
 
+    public function show(string $id)
+    {
+        $device = Device::with([
+            'node',
+            'latestReading',
+            'alarmRule',
+            'latestSuccessfulCapture',
+            'captures' => fn($query) => $query->latest('captured_at')->limit(5),
+            'deviceReadings' => fn($query) => $query->latest('received_at')->limit(10),
+            'alarmLogs' => fn($query) => $query->latest()->limit(10),
+        ])->findOrFail($id);
+
+        // The detail page is the trigger point for an immediate fresh CCTV snapshot.
+        $captureResult = $this->cctvCaptureService->captureForDevice($device);
+
+        return view('pages.devices.show', [
+            'device' => $device->fresh([
+                'node',
+                'latestReading',
+                'alarmRule',
+                'latestSuccessfulCapture',
+                'captures' => fn($query) => $query->latest('captured_at')->limit(5),
+                'deviceReadings' => fn($query) => $query->latest('received_at')->limit(10),
+                'alarmLogs' => fn($query) => $query->latest()->limit(10),
+            ]),
+            'captureResult' => $captureResult,
+        ]);
+    }
+
     public function update(Request $request, string $id)
     {
         $request->validate([
@@ -76,6 +117,14 @@ class DeviceController extends Controller
             'type'       => 'required|string|max:255',
             'unit'       => 'nullable|string|max:255',
             'is_active'  => 'boolean',
+            'cctv_enabled' => 'boolean',
+            'cctv_source_type' => 'required_if:cctv_enabled,1|nullable|in:snapshot,vendor_api,rtsp',
+            'cctv_capture_url' => 'required_if:cctv_enabled,1|nullable|max:2048',
+            'cctv_auth_type' => 'nullable|in:none,basic,bearer',
+            'cctv_username' => 'nullable|string|max:255',
+            'cctv_password_or_token' => 'nullable|string|max:1000',
+            'cctv_timeout_seconds' => 'nullable|integer|min:1|max:60',
+            'cctv_notes' => 'nullable|string|max:1000',
         ]);
 
         DB::beginTransaction();
@@ -89,6 +138,7 @@ class DeviceController extends Controller
                 'type'       => $request->input('type'),
                 'unit'       => $request->input('unit'),
                 'is_active'  => $request->has('is_active') ? $request->input('is_active') : $device->is_active,
+                ...$this->cctvAttributes($request),
             ]);
 
             DB::commit();
@@ -153,5 +203,32 @@ class DeviceController extends Controller
         } catch (\Exception $e) {
             Log::warning('Failed to trigger hot reload: ' . $e->getMessage());
         }
+    }
+
+    private function cctvAttributes(Request $request): array
+    {
+        if (! config('features.cctv_capture_enabled') || ! $request->boolean('cctv_enabled')) {
+            return [
+                'cctv_enabled' => false,
+                'cctv_source_type' => null,
+                'cctv_capture_url' => null,
+                'cctv_auth_type' => null,
+                'cctv_username' => null,
+                'cctv_password_or_token' => null,
+                'cctv_timeout_seconds' => 10,
+                'cctv_notes' => null,
+            ];
+        }
+
+        return [
+            'cctv_enabled' => true,
+            'cctv_source_type' => $request->input('cctv_source_type'),
+            'cctv_capture_url' => $request->input('cctv_capture_url'),
+            'cctv_auth_type' => $request->input('cctv_auth_type', 'none'),
+            'cctv_username' => $request->input('cctv_username'),
+            'cctv_password_or_token' => $request->input('cctv_password_or_token'),
+            'cctv_timeout_seconds' => $request->input('cctv_timeout_seconds', 10),
+            'cctv_notes' => $request->input('cctv_notes'),
+        ];
     }
 }

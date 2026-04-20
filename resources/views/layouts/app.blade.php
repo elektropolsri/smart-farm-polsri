@@ -42,7 +42,7 @@
             background: rgba(255, 255, 255, 0.85);
             backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.4);
-            box-shadow: 0 10px 40px -10px rgba(0,0,0,0.15), 0 1px 3px rgba(0,0,0,0.05);
+            box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.05);
             animation: toastSlideIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
             cursor: pointer;
             transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -52,12 +52,12 @@
         .dark .alarm-toast {
             background: rgba(31, 41, 55, 0.85);
             border: 1px solid rgba(255, 255, 255, 0.08);
-            box-shadow: 0 10px 40px -10px rgba(0,0,0,0.5);
+            box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.5);
         }
 
         .alarm-toast:hover {
             transform: translateY(-2px) scale(1.02);
-            box-shadow: 0 15px 45px -10px rgba(0,0,0,0.2);
+            box-shadow: 0 15px 45px -10px rgba(0, 0, 0, 0.2);
         }
 
         .alarm-toast.dismissing {
@@ -82,11 +82,11 @@
             width: 44px;
             height: 44px;
             border-radius: 50%;
-            background: rgba(0,0,0,0.04);
+            background: rgba(0, 0, 0, 0.04);
         }
 
         .dark .alarm-toast-icon {
-            background: rgba(255,255,255,0.05);
+            background: rgba(255, 255, 255, 0.05);
         }
 
         .alarm-toast-body {
@@ -119,24 +119,36 @@
             bottom: 0;
             left: 0;
             height: 4px;
-            background: rgba(0,0,0,0.1);
+            background: rgba(0, 0, 0, 0.1);
             width: 100%;
             transform-origin: left;
             animation: toastProgress 10s linear forwards;
         }
 
         .dark .toast-progress-bar {
-            background: rgba(255,255,255,0.15);
+            background: rgba(255, 255, 255, 0.15);
         }
 
         @keyframes toastProgress {
-            from { transform: scaleX(1); }
-            to { transform: scaleX(0); }
+            from {
+                transform: scaleX(1);
+            }
+
+            to {
+                transform: scaleX(0);
+            }
         }
 
         @keyframes toastSlideIn {
-            from { opacity: 0; transform: translateX(100%) scale(0.95); }
-            to { opacity: 1; transform: translateX(0) scale(1); }
+            from {
+                opacity: 0;
+                transform: translateX(100%) scale(0.95);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0) scale(1);
+            }
         }
     </style>
 
@@ -158,7 +170,7 @@ $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(valu
         <!-- ===== Sidebar End ===== -->
 
         <!-- ===== Content Area Start ===== -->
-        <div class="relative flex flex-col flex-1 overflow-x-hidden overflow-y-auto">
+        <div id="app-content-area" class="relative flex min-h-0 flex-col flex-1 overflow-x-hidden overflow-y-auto">
 
             <!-- Small Device Overlay Start -->
             <x-overlay />
@@ -168,12 +180,11 @@ $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(valu
             <x-layout.header />
             <!-- ===== Header End ===== -->
 
-            <main>
-                <div class="p-4 mx-auto max-w-(--breakpoint-2xl) md:p-6">
-                    {{ $slot }}
-                </div>
-            </main>
+            <div class="w-full p-4 md:p-6">
+                {{ $slot }}
+            </div>
         </div>
+        <div id="page-modal-root" class="pointer-events-none fixed inset-0 z-[100000]"></div>
         <!-- ===== Content Area End ===== -->
     </div>
     <!-- ===== Page Wrapper End ===== -->
@@ -191,7 +202,7 @@ $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(valu
         });
 
         window.socket.on('connect', () => console.log('Global Socket connected'));
-        
+
         // Global Alarm Listener — only show toast for actual alarms (not safe/fallback)
         window.socket.on('alarm_triggered', function(data) {
             const isSafe = data.isFallback === true;
@@ -227,7 +238,7 @@ $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(valu
                     </div>
                     <div class="alarm-toast-message text-gray-700 dark:text-gray-300">
                         ${data.message ? data.message : `Sensor <span class="font-semibold text-gray-900 dark:text-white">${data.deviceName}</span> crossed threshold:<br/>
-                        <span class="font-mono mt-1 inline-block bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded text-sm">${parseFloat(data.value).toFixed(2)} ${data.unit}</span>`}
+                            <span class="font-mono mt-1 inline-block bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded text-sm">${parseFloat(data.value).toFixed(2)} ${data.unit}</span>`}
                     </div>
                     <div class="alarm-toast-time text-gray-400 dark:text-gray-500 flex items-center gap-1">
                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
@@ -252,6 +263,16 @@ $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(valu
             toast.classList.add('dismissing');
             setTimeout(() => toast.remove(), 300);
         }
+
+        window.setModalPageScrollLock = function(isLocked) {
+            const contentArea = document.getElementById('app-content-area');
+            document.body.classList.toggle('overflow-hidden', Boolean(isLocked));
+
+            if (!contentArea) return;
+
+            contentArea.classList.toggle('overflow-y-hidden', Boolean(isLocked));
+            contentArea.classList.toggle('overflow-y-auto', !Boolean(isLocked));
+        };
     </script>
 </body>
 
