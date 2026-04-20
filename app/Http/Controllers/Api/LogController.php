@@ -58,6 +58,7 @@ class LogController extends Controller
         }
 
         $logs = $query->orderBy('received_at', 'desc')
+                      ->orderBy('id', 'desc')
                       ->paginate($request->input('per_page', 20));
 
         // Transform data

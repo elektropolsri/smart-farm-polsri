@@ -73,19 +73,20 @@ const scenarios = [
             });
         },
     },
-    {
-        name: "Level Sensor 1",
-        topic: "Test/T3/rain/level/1",
-        type: "json_flat",
-        generate: () => {
-            // JSON sederhana dengan key value_path: "value"
-            return JSON.stringify({
-                name: "Level Sensor 1",
-                val: parseFloat((Math.random() * 10).toFixed(2)), // 0.00 - 10.00 mm, penting untuk ditampilkan dan di logging dan trend
-                ts: new Date().toISOString(),
-            });
-        },
-    },
+    // DISABLED: Use alarm_simulator.js instead for Level Sensor 1 testing
+    // This conflicts with alarm_simulator when both scripts run simultaneously
+    // {
+    //     name: "Level Sensor 1",
+    //     topic: "Test/T3/rain/level/1",
+    //     type: "json_flat",
+    //     generate: () => {
+    //         return JSON.stringify({
+    //             name: "Level Sensor 1",
+    //             val: parseFloat((Math.random() * 10).toFixed(2)),
+    //             ts: new Date().toISOString(),
+    //         });
+    //     },
+    // },
     {
         name: "Level Sensor 2",
         topic: "Test/T3/rain/level/2",

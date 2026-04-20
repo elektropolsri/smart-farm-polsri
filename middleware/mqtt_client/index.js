@@ -241,20 +241,21 @@ function evaluateAlarm(deviceId, value) {
         if (matched) return threshold;
     }
 
-    // If nothing matched any defined rules (e.g. value drops below the 'High' threshold),
-    // it means it's safe. We return a default 'Normal' state.
+    // If nothing matched any defined rules (e.g. value drops below all thresholds),
+    // it means it's in a safe state. We return a fallback entry.
+    // Note: This label is internal only — the UI uses `isFallback` flag, not the label name.
     return {
-        label: 'Normal',
+        label: 'Safe',
         value: value,
         operator: 'fallback',
-        color: '#22c55e' // Green color for safe state
+        color: '#22c55e'
     };
 }
 
 /**
  * Check alarm state change and emit/log if changed.
  * Uses SMART COOLDOWN: escalations (higher threshold value) always fire immediately,
- * de-escalations (lower threshold value or Normal) are suppressed during cooldown.
+ * de-escalations (lower threshold value or safe fallback) are suppressed during cooldown.
  * Severity is based purely on the numeric threshold value, so label names are irrelevant.
  */
 async function checkAlarm(deviceId, deviceName, value, unit) {
@@ -270,16 +271,21 @@ async function checkAlarm(deviceId, deviceName, value, unit) {
     const rule = alarmRulesMap.get(deviceId);
 
     // SMART COOLDOWN LOGIC (label-agnostic, purely numeric):
-    // 'Normal' fallback has thresholdValue = 0, defined thresholds use their actual value.
+    // Fallback (safe state) has thresholdValue = 0, defined thresholds use their actual value.
     const currentThresholdValue = result.operator === 'fallback' ? 0 : parseFloat(result.value);
     const prevState = deviceAlarmState.get(`${deviceId}_thresholdValue`) || 0;
     const isEscalation = currentThresholdValue > prevState;
 
+    const isSafeState = result.operator === 'fallback';
     const now = Date.now();
     const cooldownUntil = deviceCooldowns.get(deviceId) || 0;
 
-    // If NOT an escalation and still in cooldown → suppress (prevent spam on jitter)
-    if (!isEscalation && now < cooldownUntil) {
+    // ALARM TRIGGER CONDITIONS:
+    // 1. If it's an escalation (higher threshold) → FIRE (Bypass cooldown)
+    // 2. If it's returning to 'Safe' state → FIRE (Bypass cooldown)
+    // 3. If cooldown has expired → FIRE
+    // Otherwise → SUPPRESS (Still in danger zone but didn't get worse, or just jitter)
+    if (!isEscalation && !isSafeState && now < cooldownUntil) {
         return;
     }
 
@@ -301,9 +307,14 @@ async function checkAlarm(deviceId, deviceName, value, unit) {
             .replace(/:level/g, currentLevel);
     }
 
-    console.log(`🔔 ALARM [${currentLevel}] ${message}`);
+    if (isSafeState) {
+        console.log(`✅ SAFE [${deviceName}] value=${value} ${unit} — returned below all thresholds`);
+    } else {
+        console.log(`🔔 ALARM [${currentLevel}] ${message}`);
+    }
 
     // Emit to WebSocket for real-time toast
+    // SOP Requires: 'Return to Safe' MUST be fired immediately so mobile app can clear/update UI.
     if (socketClient?.connected) {
         socketClient.emit("alarm_data", {
             deviceId,
@@ -313,12 +324,18 @@ async function checkAlarm(deviceId, deviceName, value, unit) {
             alarmLevel: currentLevel,
             color: result.color,
             message,
-            isFallback: result.operator === 'fallback', // true = safe state (below all thresholds)
+            isFallback: isSafeState,
             timestamp: new Date().toISOString(),
         });
     }
 
-    // Log to database via API
+    // Safe state: DO NOT log to database (prevent DB spam)
+    // Only actual threshold violations should be recorded.
+    if (isSafeState) {
+        return;
+    }
+
+    // Log to database via API (this triggers the Laravel Observer -> FCM Push)
     try {
         await apiRequest.post("/alarm-logs", {
             device_id: deviceId,

@@ -5,8 +5,10 @@ use App\Http\Controllers\Api\LogController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\TrendingController as ApiTrendingController;
 use App\Http\Controllers\Api\DeviceController as ApiDeviceController;
+use App\Http\Controllers\Api\FcmTokenController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\DeviceReadingController;
+use App\Http\Controllers\Api\AlarmController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -39,21 +41,14 @@ Route::middleware('auth:sanctum')->group(function () {
     // Trending Sub-system
     Route::get('/trending', [ApiTrendingController::class, 'index']);
 
+    // FCM Token Sub-system (Push Notifications)
+    Route::post('/fcm-token', [FcmTokenController::class, 'store']);
+    Route::delete('/fcm-token', [FcmTokenController::class, 'destroy']);
+
     // Alarm Sub-system (Mobile)
-    Route::get('/alarm-rules', function () {
-        return \App\Models\AlarmRule::with(['device' => function ($q) {
-            $q->withTrashed()->select('id', 'name', 'unit', 'type');
-        }])->where('is_enabled', true)->get();
-    });
-    Route::get('/alarm-logs', function (\Illuminate\Http\Request $request) {
-        $query = \App\Models\AlarmLog::with(['device' => function ($q) {
-            $q->withTrashed()->select('id', 'name', 'unit');
-        }])->orderBy('created_at', 'desc');
-        if ($request->filled('device_id')) {
-            $query->where('device_id', $request->device_id);
-        }
-        return $query->limit($request->input('limit', 50))->get();
-    });
+    // Alarm rules and logs
+    Route::get('/alarm-rules', [AlarmController::class, 'rules']);
+    Route::get('/alarm-logs', [AlarmController::class, 'logs']);
 });
 
 Route::middleware('auth.api-key')->group(function () {
@@ -61,20 +56,8 @@ Route::middleware('auth.api-key')->group(function () {
     Route::post('/device-readings', [DeviceReadingController::class, 'store']);
 
     // Alarm Sub-system (mqtt_client)
-    Route::get('/alarm-rules-internal', function () {
-        return \App\Models\AlarmRule::with(['device' => function ($q) {
-            $q->select('id', 'name', 'unit');
-        }])->where('is_enabled', true)->get();
-    });
-    Route::post('/alarm-logs', function (\Illuminate\Http\Request $request) {
-        $request->validate([
-            'device_id' => 'required|exists:devices,id',
-            'alarm_level' => 'required|string|max:50',
-            'value' => 'required|numeric',
-            'message' => 'nullable|string|max:500',
-        ]);
-        return \App\Models\AlarmLog::create($request->only(['device_id', 'alarm_level', 'value', 'message']));
-    });
+    Route::get('/alarm-rules-internal', [AlarmController::class, 'internalRules']);
+    Route::post('/alarm-logs', [AlarmController::class, 'storeLog']);
 });
 
 Route::get('/terminals/{terminal}/areas', function ($terminalId) {
