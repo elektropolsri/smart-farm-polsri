@@ -79,6 +79,24 @@
                 </div>
             </div>
 
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <x-input-label for="latitude" :value="__('Latitude')" />
+                    <x-text-input id="latitude" class="block mt-1 w-full" type="number" step="0.0000001" min="-90" max="90" name="latitude"
+                        :value="old('latitude', $node->latitude)" placeholder="-6.2000000" />
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Optional. Used to place this sensor device on the dashboard map. Decimal comma or dot is accepted.</p>
+                    <x-input-error :messages="$errors->get('latitude')" class="mt-2" />
+                </div>
+
+                <div>
+                    <x-input-label for="longitude" :value="__('Longitude')" />
+                    <x-text-input id="longitude" class="block mt-1 w-full" type="number" step="0.0000001" min="-180" max="180" name="longitude"
+                        :value="old('longitude', $node->longitude)" placeholder="106.8000000" />
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Optional. Decimal comma or dot is accepted. The map marker is shown only when both coordinates are filled.</p>
+                    <x-input-error :messages="$errors->get('longitude')" class="mt-2" />
+                </div>
+            </div>
+
             <!-- Status -->
             <div>
                 <x-input-label for="is_active" :value="__('Status')" required class="text-xs" />
