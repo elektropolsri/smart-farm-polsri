@@ -25,9 +25,9 @@
                 </div>
 
                 <div>
-                    <x-input-label for="node_id" :value="__('Parent Node (Hardware)')" />
-                    <select id="node_id" name="node_id" class="block mt-1 w-full rounded-md border-gray-300 outline-none  dark:bg-gray-800 dark:border-gray-700 dark:text-white dark:focus:ring-brand-500 dark:focus:border-brand-500 shadow-sm focus:ring-brand-500 focus:border-brand-500 focus:ring focus:ring-opacity-50">
-                        <option value="">-- Choose Node --</option>
+                    <x-input-label for="node_id" :value="__('Parent Sensor Device')" />
+                    <select id="node_id" name="node_id" class="block mt-1 w-full rounded-md border-gray-300 outline-none  dark:bg-gray-800 dark:border-gray-700 dark:text-white dark:focus:ring-primary-500 dark:focus:border-primary-500 shadow-sm focus:ring-primary-500 focus:border-primary-500 focus:ring focus:ring-opacity-50">
+                        <option value="">-- Choose Sensor Device --</option>
                         @foreach ($nodes as $node)
                             <option value="{{ $node->id }}" {{ old('node_id', $device->node_id) == $node->id ? 'selected' : '' }}>
                                 {{ $node->name }}
