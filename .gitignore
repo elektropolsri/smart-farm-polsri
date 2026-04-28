@@ -29,3 +29,9 @@ Thumbs.db
 
 # Firebase service account (sensitive)
 storage/app/firebase/service-account.json
+
+# Middleware Winston Logs
+/middleware/*/logs/
+/logs/
+*.gz
+*-audit.json

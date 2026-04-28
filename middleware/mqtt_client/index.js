@@ -4,6 +4,9 @@ import axios from "axios";
 import dotenv from "dotenv";
 dotenv.config({ path: "../../.env" });
 
+import { logger } from './utils/logger.js';
+
+
 let isShuttingDown = false;
 let mqttClient = null;
 let socketClient = null;
@@ -101,7 +104,7 @@ function extractValue(payload, valuePath) {
  */
 async function loadSubscriptions() {
     try {
-        console.log("📡 Fetching MQTT subscriptions from API...");
+        logger.info("📡 Fetching MQTT subscriptions from API...");
         const { data } = await apiRequest.get("/mqtt-subscriptions", {
             timeout: 10000,
         });
@@ -142,7 +145,7 @@ async function loadSubscriptions() {
         for (const oldTopic of subscribedTopics) {
             if (!newTopics.has(oldTopic) && mqttClient?.connected) {
                 mqttClient.unsubscribe(oldTopic, () => {
-                    console.log(`🔕 Unsubscribed from: ${oldTopic}`);
+                    logger.info(`🔕 Unsubscribed from: ${oldTopic}`);
                 });
             }
         }
@@ -152,12 +155,12 @@ async function loadSubscriptions() {
             if (!subscribedTopics.has(topic) && mqttClient?.connected) {
                 mqttClient.subscribe(topic, { qos: 1 }, (err) => {
                     if (err) {
-                        console.error(
+                        logger.error(
                             `❌ Subscribe error for ${topic}:`,
                             err.message,
                         );
                     } else {
-                        console.log(`📨 Subscribed to: ${topic}`);
+                        logger.info(`📨 Subscribed to: ${topic}`);
                     }
                 });
             }
@@ -166,11 +169,11 @@ async function loadSubscriptions() {
         topicDeviceMap = newMap; // It's actually a 'topicNodeMap' now, but keeping variable name for simplicity
         subscribedTopics = newTopics;
 
-        console.log(
+        logger.info(
             `✅ Loaded ${nodes.length} nodes with ${totalDevicesLoaded} sensors across ${topics.length} topics.`,
         );
     } catch (error) {
-        console.error("❌ Failed to load subscriptions:", error.message);
+        logger.error("❌ Failed to load subscriptions:", error.message);
     }
 }
 
@@ -179,7 +182,7 @@ async function loadSubscriptions() {
  */
 async function loadAlarmRules() {
     try {
-        console.log("🔔 Fetching alarm rules from API...");
+        logger.info("🔔 Fetching alarm rules from API...");
         const { data } = await apiRequest.get("/alarm-rules-internal", {
             timeout: 10000,
         });
@@ -198,9 +201,9 @@ async function loadAlarmRules() {
         }
 
         alarmRulesMap = newMap;
-        console.log(`✅ Loaded ${alarmRulesMap.size} alarm rules.`);
+        logger.info(`✅ Loaded ${alarmRulesMap.size} alarm rules.`);
     } catch (error) {
-        console.error("❌ Failed to load alarm rules:", error.message);
+        logger.error("❌ Failed to load alarm rules:", error.message);
     }
 }
 
@@ -266,7 +269,10 @@ async function checkAlarm(deviceId, deviceName, value, unit) {
     const currentLevel = result.label;
 
     // Only fire on state change
-    if (currentLevel === previousLevel) return;
+    if (currentLevel === previousLevel) {
+        logger.info(`ℹ️ [Trace: Alarm] State unchanged for ${deviceName}: remains at '${currentLevel}'`);
+        return;
+    }
 
     const rule = alarmRulesMap.get(deviceId);
 
@@ -286,6 +292,7 @@ async function checkAlarm(deviceId, deviceName, value, unit) {
     // 3. If cooldown has expired → FIRE
     // Otherwise → SUPPRESS (Still in danger zone but didn't get worse, or just jitter)
     if (!isEscalation && !isSafeState && now < cooldownUntil) {
+        logger.warn(`⚠️ [Trace: Alarm] Suppressed for ${deviceName}: Cooldown active (wait ${Math.round((cooldownUntil - now)/1000)}s)`);
         return;
     }
 
@@ -308,9 +315,9 @@ async function checkAlarm(deviceId, deviceName, value, unit) {
     }
 
     if (isSafeState) {
-        console.log(`✅ SAFE [${deviceName}] value=${value} ${unit} — returned below all thresholds`);
+        logger.info(`✅ SAFE [${deviceName}] value=${value} ${unit} — returned below all thresholds`);
     } else {
-        console.log(`🔔 ALARM [${currentLevel}] ${message}`);
+        logger.info(`🔔 ALARM [${currentLevel}] ${message}`);
     }
 
     // Emit to WebSocket for real-time toast
@@ -343,8 +350,9 @@ async function checkAlarm(deviceId, deviceName, value, unit) {
             value: value,
             message: message,
         });
+        logger.info(`💾 Alarm successfully saved to DB for device ${deviceId}`);
     } catch (error) {
-        console.error("❌ Failed to log alarm:", error.message);
+        logger.error("❌ Failed to log alarm:", error.message);
     }
 }
 
@@ -353,7 +361,7 @@ async function handleMQTTMessage(topic, message) {
 
     const nodes = topicDeviceMap.get(topic);
     if (!nodes || nodes.length === 0) {
-        console.warn(`⚠️ No nodes mapped to topic: ${topic}`);
+        logger.warn(`⚠️ No nodes mapped to topic: ${topic}`);
         return;
     }
 
@@ -375,6 +383,7 @@ async function handleMQTTMessage(topic, message) {
         if (node.filterKey && node.filterValue) {
             // Only object payloads can be filtered
             if (typeof payload !== "object" || payload === null) {
+                logger.warn(`⚠️ [Trace: Filter] Payload not an object, skipping Node ${node.nodeName}`);
                 continue; // Skip node since payload cannot satisfy filter
             }
 
@@ -391,10 +400,12 @@ async function handleMQTTMessage(topic, message) {
                 extractedFilterValue === undefined ||
                 extractedFilterValue === null
             ) {
+                logger.warn(`⚠️ [Trace: Filter] Key '${node.filterKey}' not found in payload, skipping Node ${node.nodeName}`);
                 continue; // Skip node since filter key is missing in payload
             }
 
             if (String(extractedFilterValue) !== String(node.filterValue)) {
+                logger.warn(`⚠️ [Trace: Filter] Mismatch for Node ${node.nodeName}: ${extractedFilterValue} != ${node.filterValue}`);
                 continue; // Skip node, filter didn't match
             }
         }
@@ -404,6 +415,7 @@ async function handleMQTTMessage(topic, message) {
             const value = extractValue(payload, device.value_path);
 
             if (value === null || isNaN(value)) {
+                logger.warn(`⚠️ [Trace: Parse] Failed to extract numeric value for ${device.name} using path '${device.value_path}'`);
                 continue;
             }
 
@@ -438,13 +450,13 @@ async function handleMQTTMessage(topic, message) {
             // Forward to WebSocket
             if (socketClient?.connected) {
                 // Tampilkan log ke terminal agar transparan bahwa data ini berhasil diolah
-                console.log(
+                logger.info(
                     `📡 [${node.nodeName}] ${device.name}: ${value} ${device.unit}`,
                 );
                 socketClient.emit("mqtt_data", enrichedPayload);
                 lastMessageTime = Date.now();
             } else {
-                console.warn(
+                logger.warn(
                     `⚠️ WebSocket disconnected, dropped message for sensor ${device.name}`,
                 );
             }
@@ -460,20 +472,21 @@ async function sendDataToAPI(dataBuffer) {
         const response = await apiRequest.post("/device-readings", dataBuffer);
 
         if (response.status === 200 || response.status === 201) {
+            logger.info(`💾 Reading successfully saved to DB (Device: ${dataBuffer.device_id}, Value: ${dataBuffer.value})`);
             return true;
         } else {
-            console.error(`❌ API returned status: ${response.status}`);
+            logger.error(`❌ API returned status: ${response.status}`);
             return false;
         }
     } catch (error) {
-        console.error("❌ Failed to send data to API:", error.message);
+        logger.error("❌ Failed to send data to API:", error.message);
 
         // Log detail error untuk debugging
         if (error.response) {
-            console.error(`API Error Status: ${error.response.status}`);
-            console.error(`API Error Data:`, error.response.data);
+            logger.error(`API Error Status: ${error.response.status}`);
+            logger.error(`API Error Data:`, error.response.data);
         } else if (error.request) {
-            console.error("No response received from API");
+            logger.error("No response received from API");
         }
 
         return false;
@@ -490,23 +503,23 @@ function initMQTT() {
     });
 
     mqttClient.on("connect", async () => {
-        console.log(`✅ MQTT Connected to ${connectUrl}`);
-        console.log(`📡 Client ID: ${config.clientId}`);
+        logger.info(`✅ MQTT Connected to ${connectUrl}`);
+        logger.info(`📡 Client ID: ${config.clientId}`);
 
         // Load subscriptions dynamically from API
         await loadSubscriptions();
     });
 
     mqttClient.on("error", (error) => {
-        console.error("❌ MQTT Error:", error.message);
+        logger.error("❌ MQTT Error:", error.message);
     });
 
     mqttClient.on("reconnect", () => {
-        console.log("🔄 MQTT Reconnecting...");
+        logger.info("🔄 MQTT Reconnecting...");
     });
 
     mqttClient.on("offline", () => {
-        console.log("📴 MQTT Offline");
+        logger.info("📴 MQTT Offline");
     });
 
     mqttClient.on("message", handleMQTTMessage);
@@ -517,25 +530,25 @@ function initWebSocket() {
     socketClient = io(wsConfig.url, wsConfig.options);
 
     socketClient.on("connect", () => {
-        console.log(`✅ WebSocket Connected to ${wsConfig.url}`);
-        console.log(`🆔 Socket ID: ${socketClient.id}`);
+        logger.info(`✅ WebSocket Connected to ${wsConfig.url}`);
+        logger.info(`🆔 Socket ID: ${socketClient.id}`);
     });
 
     socketClient.on("connect_error", (error) => {
-        console.error("❌ WebSocket Error:", error.message);
+        logger.error("❌ WebSocket Error:", error.message);
     });
 
     socketClient.on("disconnect", (reason) => {
-        console.log(`📴 WebSocket Disconnected: ${reason}`);
+        logger.info(`📴 WebSocket Disconnected: ${reason}`);
     });
 
     socketClient.on("reconnect", (attemptNumber) => {
-        console.log(`🔄 WebSocket Reconnected after ${attemptNumber} attempts`);
+        logger.info(`🔄 WebSocket Reconnected after ${attemptNumber} attempts`);
     });
 
     // Hot reload: When admin adds/edits/deletes a device, reload subscriptions + alarm rules
     socketClient.on("reload_subscriptions", async () => {
-        console.log("🔄 Received reload_subscriptions signal, refreshing...");
+        logger.info("🔄 Received reload_subscriptions signal, refreshing...");
         await loadSubscriptions();
         await loadAlarmRules();
     });
@@ -555,7 +568,7 @@ function startHealthCheck() {
             0,
         );
 
-        console.log(
+        logger.info(
             `🏥 Status: MQTT ${mqttStatus} | WS ${wsStatus} | Topics: ${topicCount} | Devices: ${deviceCount} | Last: ${lastMsg}`,
         );
     }, 30000);
@@ -563,24 +576,24 @@ function startHealthCheck() {
 
 // Graceful shutdown
 async function shutdown() {
-    console.log("🛑 Shutting down...");
+    logger.info("🛑 Shutting down...");
     isShuttingDown = true;
 
     // Close MQTT
     if (mqttClient) {
         mqttClient.end(false, () => {
-            console.log("✅ MQTT closed");
+            logger.info("✅ MQTT closed");
         });
     }
 
     // Close WebSocket
     if (socketClient) {
         socketClient.disconnect();
-        console.log("✅ WebSocket closed");
+        logger.info("✅ WebSocket closed");
     }
 
     setTimeout(() => {
-        console.log("✅ Shutdown complete");
+        logger.info("✅ Shutdown complete");
         process.exit(0);
     }, 1000);
 }
@@ -589,16 +602,16 @@ async function shutdown() {
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
 process.on("uncaughtException", (error) => {
-    console.error("💥 Uncaught Exception:", error.message);
+    logger.error("💥 Uncaught Exception:", error.message);
     shutdown();
 });
 process.on("unhandledRejection", (reason) => {
-    console.error("💥 Unhandled Rejection:", reason);
+    logger.error("💥 Unhandled Rejection:", reason);
     shutdown();
 });
 
 // Start everything
-console.log("🚀 Starting Rainlytics MQTT-WebSocket Bridge (Dynamic Mode)...");
+logger.info("🚀 Starting Rainlytics MQTT-WebSocket Bridge (Dynamic Mode)...");
 initMQTT();
 initWebSocket();
 startHealthCheck();

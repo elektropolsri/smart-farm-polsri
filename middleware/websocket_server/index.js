@@ -4,6 +4,9 @@ import express from "express";
 import dotenv from "dotenv";
 dotenv.config({ path: "../../.env" });
 
+import { logger } from './utils/logger.js';
+
+
 const app = express();
 const server = createServer(app);
 const io = new Server(server, {
@@ -22,7 +25,7 @@ let messageStats = {
 };
 
 io.on("connection", (socket) => {
-    console.log(`🔌 Client connected: ${socket.id}`);
+    logger.info(`🔌 Client connected: ${socket.id}`);
 
     // Send latest data to newly connected clients
     if (latestData.size > 0) {
@@ -36,7 +39,10 @@ io.on("connection", (socket) => {
         messageStats.total++;
         messageStats.lastReceived = new Date().toISOString();
 
-        if (!data || typeof data !== "object" || !data.deviceId) return;
+        if (!data || typeof data !== "object" || !data.deviceId) {
+            logger.warn(`⚠️ [Trace: WebSocket] Dropped invalid mqtt_data payload`);
+            return;
+        }
 
         // Store latest data keyed by deviceId
         latestData.set(data.deviceId, {
@@ -49,9 +55,12 @@ io.on("connection", (socket) => {
 
     // Handle alarm data from mqtt_client bridge
     socket.on("alarm_data", (data) => {
-        if (!data || typeof data !== "object" || !data.deviceId) return;
+        if (!data || typeof data !== "object" || !data.deviceId) {
+            logger.warn(`⚠️ [Trace: WebSocket] Dropped invalid alarm_data payload`);
+            return;
+        }
 
-        console.log(`🔔 Alarm broadcast: [${data.alarmLevel}] ${data.deviceName}: ${data.value} ${data.unit}`);
+        logger.info(`🔔 Alarm broadcast: [${data.alarmLevel}] ${data.deviceName}: ${data.value} ${data.unit}`);
 
         // Broadcast to ALL clients (including sender, so mqtt_client's own socket sees it too)
         socket.broadcast.emit("alarm_triggered", data);
@@ -59,7 +68,7 @@ io.on("connection", (socket) => {
 
     // Handle reload_subscriptions signal from Laravel (via API call)
     socket.on("trigger_reload", () => {
-        console.log("🔄 Broadcasting reload_subscriptions to all clients...");
+        logger.info("🔄 Broadcasting reload_subscriptions to all clients...");
         io.emit("reload_subscriptions");
     });
 
@@ -67,7 +76,7 @@ io.on("connection", (socket) => {
     socket.on("join_device_room", (deviceId) => {
         const roomName = `device_${deviceId}`;
         socket.join(roomName);
-        console.log(`👥 Client ${socket.id} joined room: ${roomName}`);
+        logger.info(`👥 Client ${socket.id} joined room: ${roomName}`);
     });
 
     // Health check endpoint
@@ -81,7 +90,7 @@ io.on("connection", (socket) => {
     });
 
     socket.on("disconnect", (reason) => {
-        console.log(`🔌 Client disconnected: ${socket.id} (${reason})`);
+        logger.info(`🔌 Client disconnected: ${socket.id} (${reason})`);
     });
 });
 
@@ -98,12 +107,12 @@ app.get("/health", (req, res) => {
 
 // Trigger reload endpoint for Laravel backend
 app.post("/api/trigger-reload", (req, res) => {
-    console.log("🔄 Triggering reload from internal application...");
+    logger.info("🔄 Triggering reload from internal application...");
     io.emit("reload_subscriptions");
     res.json({ success: true, message: "Reload signal broadcasted" });
 });
 
 const PORT = process.env.WEBSOCKET_PORT || 3000;
 server.listen(PORT, () => {
-    console.log(`🚀 Rainlytics WebSocket Server running on port ${PORT}`);
+    logger.info(`🚀 Rainlytics WebSocket Server running on port ${PORT}`);
 });
