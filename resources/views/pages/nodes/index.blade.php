@@ -5,7 +5,7 @@
     @endpush
 
     @php
-        $nodeExportColumns = config('features.cctv_capture_enabled') ? [1, 2, 3, 4] : [1, 2, 3];
+        $nodeExportColumns = [1, 2, 3];
     @endphp
 
     <div x-data="{ pageName: `Sensor Devices Management` }">
@@ -56,9 +56,6 @@
                                 <th class="px-4 py-3 text-center w-12">#</th>
                                 <th class="px-4 py-3 text-left">Sensor Device Details</th>
                                 <th class="px-4 py-3 text-left">MQTT Config</th>
-                                @if (config('features.cctv_capture_enabled'))
-                                    <th class="px-4 py-3 text-center">CCTV</th>
-                                @endif
                                 <th class="px-4 py-3 text-center">Status</th>
                                 <th class="px-4 py-3 text-center w-24">Action</th>
                             </tr>
@@ -86,14 +83,6 @@
                                             @endif
                                         </div>
                                     </td>
-                                    @if (config('features.cctv_capture_enabled'))
-                                        <td class="px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800">
-                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest
-                                                {{ $node->hasCctvConfig() ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400' }}">
-                                                {{ $node->hasCctvConfig() ? '📸 Ready' : '— None' }}
-                                            </span>
-                                        </td>
-                                    @endif
                                     <td class="px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800">
                                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest
                                             {{ $node->is_active ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200' : 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200' }}">
@@ -174,65 +163,7 @@
                         </div>
 
 
-                        @if (config('features.cctv_capture_enabled'))
-                            <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 p-5 space-y-4">
-                                <div class="flex items-center justify-between gap-3">
-                                    <div>
-                                        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Optional CCTV Capture</h3>
-                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Attach CCTV to this physical sensor device, not to individual parameters.</p>
-                                    </div>
-                                    <label class="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300">
-                                        <input type="checkbox" name="cctv_enabled" value="1" class="rounded border-slate-300 text-primary-500 focus:ring-primary-500" {{ old('cctv_enabled') ? 'checked' : '' }}>
-                                        Enable CCTV
-                                    </label>
-                                </div>
 
-                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div>
-                                        <label for="cctv_source_type" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Source Type</label>
-                                        <select id="cctv_source_type" name="cctv_source_type" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm outline-none dark:text-white">
-                                            <option value="">-- Choose Source --</option>
-                                            <option value="snapshot" {{ old('cctv_source_type') === 'snapshot' ? 'selected' : '' }}>HTTP Snapshot</option>
-                                            <option value="vendor_api" {{ old('cctv_source_type') === 'vendor_api' ? 'selected' : '' }}>Vendor API Image</option>
-                                            <option value="rtsp" {{ old('cctv_source_type') === 'rtsp' ? 'selected' : '' }}>RTSP</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label for="cctv_timeout_seconds" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Capture Timeout</label>
-                                        <input id="cctv_timeout_seconds" type="number" name="cctv_timeout_seconds" value="{{ old('cctv_timeout_seconds', 10) }}" min="1" max="60" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm outline-none dark:text-white">
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label for="cctv_capture_url" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Capture URL</label>
-                                    <input id="cctv_capture_url" type="url" name="cctv_capture_url" value="{{ old('cctv_capture_url') }}" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm outline-none dark:text-white" placeholder="https://camera.example/snapshot.jpg">
-                                </div>
-
-                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                    <div>
-                                        <label for="cctv_auth_type" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Auth Type</label>
-                                        <select id="cctv_auth_type" name="cctv_auth_type" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm outline-none dark:text-white">
-                                            <option value="none" {{ old('cctv_auth_type', 'none') === 'none' ? 'selected' : '' }}>None</option>
-                                            <option value="basic" {{ old('cctv_auth_type') === 'basic' ? 'selected' : '' }}>Basic Auth</option>
-                                            <option value="bearer" {{ old('cctv_auth_type') === 'bearer' ? 'selected' : '' }}>Bearer Token</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label for="cctv_username" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Username</label>
-                                        <input id="cctv_username" type="text" name="cctv_username" value="{{ old('cctv_username') }}" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm outline-none dark:text-white">
-                                    </div>
-                                    <div>
-                                        <label for="cctv_password_or_token" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Password / Token</label>
-                                        <input id="cctv_password_or_token" type="text" name="cctv_password_or_token" value="{{ old('cctv_password_or_token') }}" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm outline-none dark:text-white">
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label for="cctv_notes" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">CCTV Notes</label>
-                                    <textarea id="cctv_notes" name="cctv_notes" rows="3" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm outline-none dark:text-white">{{ old('cctv_notes') }}</textarea>
-                                </div>
-                            </div>
-                        @endif
 
                         </div>
 
