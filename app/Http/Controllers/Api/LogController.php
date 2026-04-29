@@ -108,8 +108,7 @@ class LogController extends Controller
         if ($request->filled('end_date')) {
             $query->whereDate('received_at', '<=', $request->end_date);
         }
-
-        $fileName = "Rainlytics_Logs_" . now()->format('Ymd_His') . ".xls";
+        $fileName = "System_Logs_" . now()->format('Ymd_His') . ".xls";
 
         $headers = [
             "Content-Type"        => "application/vnd.ms-excel",
