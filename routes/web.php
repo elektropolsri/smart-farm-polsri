@@ -4,6 +4,7 @@
 use App\Http\Controllers\AlarmLogController;
 use App\Http\Controllers\AlarmRuleController;
 use App\Http\Controllers\AreaController;
+use App\Http\Controllers\ConnectionLogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\DeviceReadingController;
@@ -25,6 +26,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('alarm-rules', AlarmRuleController::class)->only(['index', 'store', 'edit', 'update', 'destroy']);
   
     Route::get('/alarm-logs', [AlarmLogController::class, 'index'])->name('alarm-logs.index');
+    Route::get('/connection-logs', [ConnectionLogController::class, 'index'])->name('connection-logs.index');
   
     Route::resource('users', UserController::class)->only(['index', 'store', 'edit', 'update',  'destroy']);
 

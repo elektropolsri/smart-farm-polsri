@@ -1,11 +1,39 @@
 import { Server } from "socket.io";
 import { createServer } from "http";
 import express from "express";
+import axios from "axios";
 import dotenv from "dotenv";
 dotenv.config({ path: "../../.env" });
 
-import { logger } from './utils/logger.js';
+import { logger } from "./utils/logger.js";
 
+const API_KEY = process.env.MQTT_SERVICE_API_KEY;
+
+const apiRequest = axios.create({
+    baseURL: process.env.APP_URL + "/api",
+    headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        "X-API-Key": API_KEY,
+    },
+});
+
+/**
+ * Log a connection event to the database via the Laravel API.
+ * Fire-and-forget — failures are logged locally but never block the main flow.
+ */
+async function logConnectionEvent(event, message, metadata = null) {
+    try {
+        await apiRequest.post("/connection-logs", {
+            service: "websocket",
+            event,
+            message,
+            metadata,
+        });
+    } catch (err) {
+        logger.warn(`⚠️ Failed to log connection event: ${err.message}`);
+    }
+}
 
 const app = express();
 const server = createServer(app);
@@ -26,6 +54,10 @@ let messageStats = {
 
 io.on("connection", (socket) => {
     logger.info(`🔌 Client connected: ${socket.id}`);
+    logConnectionEvent("connected", `Client connected: ${socket.id}`, {
+        socketId: socket.id,
+        totalClients: io.engine.clientsCount,
+    });
 
     // Send latest data to newly connected clients
     if (latestData.size > 0) {
@@ -40,7 +72,9 @@ io.on("connection", (socket) => {
         messageStats.lastReceived = new Date().toISOString();
 
         if (!data || typeof data !== "object" || !data.deviceId) {
-            logger.warn(`⚠️ [Trace: WebSocket] Dropped invalid mqtt_data payload`);
+            logger.warn(
+                `⚠️ [Trace: WebSocket] Dropped invalid mqtt_data payload`,
+            );
             return;
         }
 
@@ -56,11 +90,15 @@ io.on("connection", (socket) => {
     // Handle alarm data from mqtt_client bridge
     socket.on("alarm_data", (data) => {
         if (!data || typeof data !== "object" || !data.deviceId) {
-            logger.warn(`⚠️ [Trace: WebSocket] Dropped invalid alarm_data payload`);
+            logger.warn(
+                `⚠️ [Trace: WebSocket] Dropped invalid alarm_data payload`,
+            );
             return;
         }
 
-        logger.info(`🔔 Alarm broadcast: [${data.alarmLevel}] ${data.deviceName}: ${data.value} ${data.unit}`);
+        logger.info(
+            `🔔 Alarm broadcast: [${data.alarmLevel}] ${data.deviceName}: ${data.value} ${data.unit}`,
+        );
 
         // Broadcast to ALL clients (including sender, so mqtt_client's own socket sees it too)
         socket.broadcast.emit("alarm_triggered", data);
@@ -91,6 +129,11 @@ io.on("connection", (socket) => {
 
     socket.on("disconnect", (reason) => {
         logger.info(`🔌 Client disconnected: ${socket.id} (${reason})`);
+        logConnectionEvent(
+            "disconnected",
+            `Client disconnected: ${socket.id} (${reason})`,
+            { socketId: socket.id, reason },
+        );
     });
 });
 
@@ -114,5 +157,42 @@ app.post("/api/trigger-reload", (req, res) => {
 
 const PORT = process.env.WEBSOCKET_PORT || 3000;
 server.listen(PORT, () => {
-    logger.info(`🚀 Rainlytics WebSocket Server running on port ${PORT}`);
+    logger.info(`🚀 WebSocket Server running on port ${PORT}`);
+    logConnectionEvent("started", `WebSocket Server started on port ${PORT}`, {
+        port: PORT,
+    });
+});
+
+server.on("error", (error) => {
+    logger.error(`❌ WebSocket Server Error: ${error.message}`);
+    logConnectionEvent("error", `Server error: ${error.message}`);
+});
+
+// Graceful shutdown
+async function shutdown() {
+    logger.info("🛑 Shutting down WebSocket Server...");
+    await logConnectionEvent("shutdown", "Service shutting down gracefully");
+
+    io.close(() => {
+        logger.info("✅ WebSocket connections closed");
+        server.close(() => {
+            logger.info("✅ HTTP Server closed");
+            process.exit(0);
+        });
+    });
+}
+
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
+process.on("uncaughtException", (error) => {
+    logger.error("💥 Uncaught Exception:", error.message);
+    logConnectionEvent("error", `Uncaught Exception: ${error.message}`).then(
+        () => shutdown(),
+    );
+});
+process.on("unhandledRejection", (reason) => {
+    logger.error("💥 Unhandled Rejection:", reason);
+    logConnectionEvent("error", `Unhandled Rejection: ${reason}`).then(() =>
+        shutdown(),
+    );
 });

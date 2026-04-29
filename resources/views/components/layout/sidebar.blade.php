@@ -22,7 +22,7 @@
             request()->routeIs(['trending.*', 'logs.*']) ? 'Monitoring' : (
             request()->routeIs(['areas.*', 'nodes.*', 'devices.*']) ? 'Infrastructure' : (
             request()->routeIs(['alarm-rules.*', 'alarm-logs.*']) ? 'Alarms' : (
-            request()->routeIs(['users.*']) ? 'System' : ''
+            request()->routeIs(['users.*', 'connection-logs.*']) ? 'System' : ''
             ))) 
         }}' }">
             <!-- Menu Group -->
@@ -199,7 +199,7 @@
                     <!-- ══════ Group: System ══════ -->
                     <li x-data="{ open: selected === 'System' }">
                         <a href="#" @click.prevent="open = !open; selected = open ? 'System' : ''"
-                            class="menu-item group {{ request()->routeIs('users.*') ? 'menu-item-active' : 'menu-item-inactive' }}">
+                            class="menu-item group {{ request()->routeIs(['users.*', 'connection-logs.*']) ? 'menu-item-active' : 'menu-item-inactive' }}">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
                                 <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
                             </svg>
@@ -224,6 +224,16 @@
                                             : 'text-gray-600 dark:text-gray-400 hover:text-primary-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-primary-400' }}">
                                     <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('users.*') ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
                                     User Management
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('connection-logs.index') }}"
+                                    class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
+                                        {{ request()->routeIs('connection-logs.*')
+                                            ? 'text-primary-500 font-semibold bg-primary-50 dark:bg-primary-500/10 dark:text-primary-400'
+                                            : 'text-gray-600 dark:text-gray-400 hover:text-primary-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-primary-400' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('connection-logs.*') ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
+                                    Connection Logs
                                 </a>
                             </li>
                         </ul>

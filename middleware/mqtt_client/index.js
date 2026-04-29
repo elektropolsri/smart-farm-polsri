@@ -38,6 +38,23 @@ const apiRequest = axios.create({
     },
 });
 
+/**
+ * Log a connection event to the database via the Laravel API.
+ * Fire-and-forget — failures are logged locally but never block the main flow.
+ */
+async function logConnectionEvent(service, event, message, metadata = null) {
+    try {
+        await apiRequest.post("/connection-logs", {
+            service,
+            event,
+            message,
+            metadata,
+        });
+    } catch (err) {
+        logger.warn(`⚠️ Failed to log connection event: ${err.message}`);
+    }
+}
+
 // MQTT Configuration
 const config = {
     host: process.env.MQTT_HOST || "public.grootech.id",
@@ -530,6 +547,7 @@ function initMQTT() {
     mqttClient.on("connect", async () => {
         logger.info(`✅ MQTT Connected to ${connectUrl}`);
         logger.info(`📡 Client ID: ${config.clientId}`);
+        await logConnectionEvent("mqtt", "connected", `Connected to ${connectUrl}`, { clientId: config.clientId });
 
         // Load subscriptions dynamically from API
         await loadSubscriptions();
@@ -537,14 +555,17 @@ function initMQTT() {
 
     mqttClient.on("error", (error) => {
         logger.error("❌ MQTT Error:", error.message);
+        logConnectionEvent("mqtt", "error", error.message);
     });
 
     mqttClient.on("reconnect", () => {
         logger.info("🔄 MQTT Reconnecting...");
+        logConnectionEvent("mqtt", "reconnecting", "Attempting to reconnect to MQTT broker");
     });
 
     mqttClient.on("offline", () => {
         logger.info("📴 MQTT Offline");
+        logConnectionEvent("mqtt", "offline", "MQTT client went offline");
     });
 
     mqttClient.on("message", handleMQTTMessage);
@@ -557,18 +578,22 @@ function initWebSocket() {
     socketClient.on("connect", () => {
         logger.info(`✅ WebSocket Connected to ${wsConfig.url}`);
         logger.info(`🆔 Socket ID: ${socketClient.id}`);
+        logConnectionEvent("mqtt", "connected", `WebSocket bridge connected to ${wsConfig.url}`, { socketId: socketClient.id });
     });
 
     socketClient.on("connect_error", (error) => {
         logger.error("❌ WebSocket Error:", error.message);
+        logConnectionEvent("mqtt", "error", `WebSocket connection error: ${error.message}`);
     });
 
     socketClient.on("disconnect", (reason) => {
         logger.info(`📴 WebSocket Disconnected: ${reason}`);
+        logConnectionEvent("mqtt", "disconnected", `WebSocket disconnected: ${reason}`);
     });
 
     socketClient.on("reconnect", (attemptNumber) => {
         logger.info(`🔄 WebSocket Reconnected after ${attemptNumber} attempts`);
+        logConnectionEvent("mqtt", "connected", `WebSocket reconnected after ${attemptNumber} attempts`);
     });
 
     // Hot reload: When admin adds/edits/deletes a device, reload subscriptions + alarm rules
@@ -604,6 +629,8 @@ async function shutdown() {
     logger.info("🛑 Shutting down...");
     isShuttingDown = true;
 
+    await logConnectionEvent("mqtt", "shutdown", "Service shutting down gracefully");
+
     // Close MQTT
     if (mqttClient) {
         mqttClient.end(false, () => {
@@ -636,7 +663,8 @@ process.on("unhandledRejection", (reason) => {
 });
 
 // Start everything
-logger.info("🚀 Starting Rainlytics MQTT-WebSocket Bridge (Dynamic Mode)...");
+logger.info("🚀 Starting MQTT-WebSocket Bridge (Dynamic Mode)...");
+logConnectionEvent("mqtt", "started", "MQTT-WebSocket Bridge service starting");
 initMQTT();
 initWebSocket();
 startHealthCheck();
