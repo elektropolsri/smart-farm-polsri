@@ -171,7 +171,7 @@
                     </div>
                     
                     <h2 class="text-xl font-bold text-slate-900 dark:text-white text-center mb-2">Revoke Access?</h2>
-                    <p class="text-slate-500 dark:text-slate-400 text-center text-sm mb-8">This user will immediately lose all access to the Rainlytics dashboard. This action is irreversible.</p>
+                    <p class="text-slate-500 dark:text-slate-400 text-center text-sm mb-8">This user will immediately lose all access to the system dashboard. This action is irreversible.</p>
 
                     <div class="flex gap-3">
                         <button type="button" @click="deleteModal = false" class="flex-1 px-4 py-3 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-sm font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">Keep User</button>
