@@ -39,7 +39,7 @@ class DeviceController extends Controller
             // Assume area from the first device of this node, if node exists
             $areaName = $nodeDevices->first()->node && $nodeDevices->first()->node->area 
                 ? $nodeDevices->first()->node->area->name 
-                : 'Main Location';
+                : 'Unassigned Area';
 
             $formattedResponse[] = [
                 'node_name' => $nodeName,

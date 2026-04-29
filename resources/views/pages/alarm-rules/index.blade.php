@@ -146,6 +146,13 @@
                                 <input id="cooldown_seconds" type="number" name="cooldown_seconds" value="300" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white">
                                 <p class="mt-1.5 text-[10px] text-slate-400">Time to wait before firing subsequent alarms of the same level.</p>
                             </div>
+                            <div class="col-span-2">
+                                <label for="message_template" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Message Template</label>
+                                <textarea id="message_template" name="message_template" rows="2" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white placeholder:text-slate-400" placeholder="Warning! :device reached :value :unit, status: :level"></textarea>
+                                <p class="mt-1.5 text-[10px] text-slate-400">
+                                    Available variables: <code class="bg-slate-200 dark:bg-slate-700 px-1 rounded">:device</code> <code class="bg-slate-200 dark:bg-slate-700 px-1 rounded">:value</code> <code class="bg-slate-200 dark:bg-slate-700 px-1 rounded">:unit</code> <code class="bg-slate-200 dark:bg-slate-700 px-1 rounded">:level</code>. Leave empty for default message.
+                                </p>
+                            </div>
                         </div>
 
                         <div>
