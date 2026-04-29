@@ -36,7 +36,7 @@ class StoreDeviceRequest extends FormRequest
             'is_active'  => 'required|boolean',
             'mqtt_topic' => 'nullable|string|max:255',
             'value_path' => 'nullable|string|max:255',
-            'type'       => 'required|in:level,rainfall',
+
             'unit'       => 'required|string|max:20',
         ];
     }

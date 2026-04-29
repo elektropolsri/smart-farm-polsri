@@ -93,8 +93,7 @@
                     <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                         <div>
                             <h2 class="text-lg font-black text-slate-900 dark:text-white">{{ $device->name }}</h2>
-                            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ strtoupper($device->type) }}
-                                · Unit {{ $device->unit }}</p>
+                            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Unit {{ $device->unit }}</p>
                         </div>
                         <div class="text-right">
                             <p class="text-3xl font-black text-slate-900 dark:text-white">

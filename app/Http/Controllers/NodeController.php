@@ -24,7 +24,6 @@ class NodeController extends Controller
 
     public function store(Request $request)
     {
-        $this->normalizeCoordinateInput($request);
 
         $request->validate([
             'area_id' => 'nullable|exists:areas,id',
@@ -32,8 +31,7 @@ class NodeController extends Controller
             'mqtt_topic' => 'required|string|max:255',
             'filter_key' => 'nullable|string|max:255',
             'filter_value' => 'nullable|string|max:255',
-            'latitude' => 'nullable|numeric|between:-90,90',
-            'longitude' => 'nullable|numeric|between:-180,180',
+
             'is_active' => 'boolean',
             'cctv_enabled' => 'boolean',
             'cctv_source_type' => 'required_if:cctv_enabled,1|nullable|in:snapshot,vendor_api,rtsp',
@@ -48,7 +46,7 @@ class NodeController extends Controller
         DB::beginTransaction();
         try {
             Node::create([
-                ...$request->only(['area_id', 'name', 'mqtt_topic', 'filter_key', 'filter_value', 'latitude', 'longitude', 'is_active']),
+                ...$request->only(['area_id', 'name', 'mqtt_topic', 'filter_key', 'filter_value', 'is_active']),
                 ...$this->cctvAttributes($request),
             ]);
             DB::commit();
@@ -102,7 +100,6 @@ class NodeController extends Controller
 
     public function update(Request $request, string $id)
     {
-        $this->normalizeCoordinateInput($request);
 
         $request->validate([
             'area_id' => 'nullable|exists:areas,id',
@@ -110,8 +107,7 @@ class NodeController extends Controller
             'mqtt_topic' => 'required|string|max:255',
             'filter_key' => 'nullable|string|max:255',
             'filter_value' => 'nullable|string|max:255',
-            'latitude' => 'nullable|numeric|between:-90,90',
-            'longitude' => 'nullable|numeric|between:-180,180',
+
             'is_active' => 'boolean',
             'cctv_enabled' => 'boolean',
             'cctv_source_type' => 'required_if:cctv_enabled,1|nullable|in:snapshot,vendor_api,rtsp',
@@ -127,7 +123,7 @@ class NodeController extends Controller
         try {
             $node = Node::findOrFail($id);
             $node->update([
-                ...$request->only(['area_id', 'name', 'mqtt_topic', 'filter_key', 'filter_value', 'latitude', 'longitude', 'is_active']),
+                ...$request->only(['area_id', 'name', 'mqtt_topic', 'filter_key', 'filter_value', 'is_active']),
                 ...$this->cctvAttributes($request),
             ]);
             DB::commit();
@@ -191,30 +187,5 @@ class NodeController extends Controller
         ];
     }
 
-    private function normalizeCoordinateInput(Request $request): void
-    {
-        $request->merge([
-            'latitude' => $this->normalizeCoordinateValue($request->input('latitude')),
-            'longitude' => $this->normalizeCoordinateValue($request->input('longitude')),
-        ]);
-    }
 
-    private function normalizeCoordinateValue(mixed $value): mixed
-    {
-        if ($value === null) {
-            return null;
-        }
-
-        if (! is_string($value)) {
-            return $value;
-        }
-
-        $normalized = trim($value);
-
-        if ($normalized === '') {
-            return null;
-        }
-
-        return str_replace(',', '.', $normalized);
-    }
 }

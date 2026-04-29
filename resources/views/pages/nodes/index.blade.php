@@ -73,9 +73,6 @@
                                         <div class="flex flex-col">
                                             <span class="text-sm font-bold text-slate-900 dark:text-white">{{ $node->name }}</span>
                                             <span class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">{{ $node->area ? $node->area->name : 'Standalone' }}</span>
-                                            <span class="mt-1 text-[10px] font-mono text-slate-400 dark:text-slate-500">
-                                                {{ filled($node->latitude) && filled($node->longitude) ? $node->latitude . ', ' . $node->longitude : 'Coordinate not set' }}
-                                            </span>
                                         </div>
                                     </td>
                                     <td class="px-4 py-4 border-y border-slate-100 dark:border-slate-800">
@@ -176,18 +173,6 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label for="latitude" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Latitude</label>
-                                <input id="latitude" type="number" name="latitude" step="0.0000001" min="-90" max="90" value="{{ old('latitude') }}" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white" placeholder="-6.2000000">
-                                <p class="mt-1 text-[10px] text-slate-400">Optional. Decimal comma or dot is accepted, for example `-6.2000000` or `-6,2000000`.</p>
-                            </div>
-                            <div>
-                                <label for="longitude" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Longitude</label>
-                                <input id="longitude" type="number" name="longitude" step="0.0000001" min="-180" max="180" value="{{ old('longitude') }}" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white" placeholder="106.8000000">
-                                <p class="mt-1 text-[10px] text-slate-400">Optional. Decimal comma or dot is accepted. Marker appears only when both coordinates are filled.</p>
-                            </div>
-                        </div>
 
                         @if (config('features.cctv_capture_enabled'))
                             <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 p-5 space-y-4">

@@ -14,7 +14,6 @@ class Device extends Model
         'node_id',
         'name',
         'value_path',
-        'type',
         'unit',
     ];
 

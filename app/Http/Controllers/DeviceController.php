@@ -29,7 +29,6 @@ class DeviceController extends Controller
             'node_id'    => 'required|exists:nodes,id',
             'name'       => 'required|string|max:255',
             'value_path' => 'nullable|string|max:255',
-            'type'       => 'required|string|max:255',
             'unit'       => 'nullable|string|max:255',
             'is_active'  => 'boolean',
         ]);
@@ -40,7 +39,6 @@ class DeviceController extends Controller
                 'node_id'    => $request->input('node_id'),
                 'name'       => $request->input('name'),
                 'value_path' => $request->input('value_path'),
-                'type'       => $request->input('type'),
                 'unit'       => $request->input('unit'),
                 'is_active'  => $request->input('is_active', true),
             ]);
@@ -70,7 +68,6 @@ class DeviceController extends Controller
             'node_id'    => 'required|exists:nodes,id',
             'name'       => 'required|string|max:255',
             'value_path' => 'nullable|string|max:255',
-            'type'       => 'required|string|max:255',
             'unit'       => 'nullable|string|max:255',
             'is_active'  => 'boolean',
         ]);
@@ -83,7 +80,6 @@ class DeviceController extends Controller
                 'node_id'    => $request->input('node_id'),
                 'name'       => $request->input('name'),
                 'value_path' => $request->input('value_path'),
-                'type'       => $request->input('type'),
                 'unit'       => $request->input('unit'),
                 'is_active'  => $request->has('is_active') ? $request->input('is_active') : $device->is_active,
             ]);

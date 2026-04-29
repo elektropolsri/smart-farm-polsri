@@ -50,7 +50,7 @@ class DeviceController extends Controller
                         'id'         => $device->id,
                         'name'       => $device->name,
                         'is_active'  => $device->is_active,
-                        'type'       => $device->type,
+
                         'unit'       => $device->unit,
                         'latest_reading' => $reading ? [
                             'value'       => $reading->value,

@@ -18,8 +18,6 @@ class Node extends Model
         'mqtt_topic',
         'filter_key',
         'filter_value',
-        'latitude',
-        'longitude',
         'is_active',
         'cctv_enabled',
         'cctv_source_type',
@@ -33,8 +31,6 @@ class Node extends Model
 
     protected $casts = [
         'is_active' => 'boolean',
-        'latitude' => 'float',
-        'longitude' => 'float',
         'cctv_enabled' => 'boolean',
         'cctv_timeout_seconds' => 'integer',
     ];

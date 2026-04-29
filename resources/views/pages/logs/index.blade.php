@@ -98,7 +98,7 @@
                         <tr class="text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider font-bold">
                             <th class="px-4 py-3 text-center w-12">#</th>
                             <th class="px-4 py-3 text-left">Device Name</th>
-                            <th class="px-4 py-3 text-center">Type</th>
+
                             <th class="px-4 py-3 text-center">Value</th>
                             <th class="px-4 py-3 text-center">Unit</th>
                             <th class="px-4 py-3 text-left">Received at</th>
@@ -113,12 +113,7 @@
                                 <td class="px-4 py-4 border-y border-slate-100 dark:border-slate-800">
                                     <span class="text-sm font-bold text-slate-900 dark:text-white">{{ $log->device->name ?? 'Deleted Device' }}</span>
                                 </td>
-                                <td class="px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800">
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest
-                                        {{ ($log->device->type ?? 'level') === 'level' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200' : 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-200' }}">
-                                        {{ ($log->device->type ?? 'level') === 'level' ? '🌊 Level' : '🌧️ Rainfall' }}
-                                    </span>
-                                </td>
+
                                 <td class="px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800">
                                     <span class="text-sm font-black text-slate-900 dark:text-white">{{ $log->value }}</span>
                                 </td>

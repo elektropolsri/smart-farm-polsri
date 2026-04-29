@@ -5,7 +5,7 @@
     @endpush
 
     @php
-        $deviceExportColumns = [1, 2, 3, 4];
+        $deviceExportColumns = [1, 2, 3];
     @endphp
 
     <div x-data="{ pageName: `Device Management` }">
@@ -63,7 +63,7 @@
                                 <th class="px-4 py-3 text-center w-12">#</th>
                                 <th class="px-4 py-3 text-left">Sensor Info</th>
                                 <th class="px-4 py-3 text-left">Sensor Device</th>
-                                <th class="px-4 py-3 text-center">Type</th>
+
                                 <th class="px-4 py-3 text-center">Unit</th>
                                 <th class="px-4 py-3 text-center w-24">Action</th>
                             </tr>
@@ -88,13 +88,7 @@
                                         <span
                                             class="text-sm text-slate-600 dark:text-slate-300">{{ $device->node->name ?? '—' }}</span>
                                     </td>
-                                    <td class="px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800">
-                                        <span
-                                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest
-                                            {{ $device->type === 'level' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200' : 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-200' }}">
-                                            {{ $device->type === 'level' ? '🌊 Level' : '🌧️ Rainfall' }}
-                                        </span>
-                                    </td>
+
                                     <td class="px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800">
                                         <span
                                             class="text-sm font-black text-slate-700 dark:text-slate-200">{{ $device->unit }}</span>
@@ -199,17 +193,8 @@
                                         </select>
                                     </div>
 
-                                    <div class="grid grid-cols-2 gap-4">
-                                        <div>
-                                            <label for="type"
-                                                class="mb-1 block text-sm font-bold text-slate-700 dark:text-slate-300">Sensor
-                                                Type</label>
-                                            <select id="type" name="type" required
-                                                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
-                                                <option value="level">🌊 Water Level</option>
-                                                <option value="rainfall">🌧️ Rainfall</option>
-                                            </select>
-                                        </div>
+                                    <div class="grid grid-cols-1 gap-4">
+
                                         <div>
                                             <label for="unit"
                                                 class="mb-1 block text-sm font-bold text-slate-700 dark:text-slate-300">Measurement

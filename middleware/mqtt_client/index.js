@@ -4,15 +4,14 @@ import axios from "axios";
 import dotenv from "dotenv";
 dotenv.config({ path: "../../.env" });
 
-import { logger } from './utils/logger.js';
-
+import { logger } from "./utils/logger.js";
 
 let isShuttingDown = false;
 let mqttClient = null;
 let socketClient = null;
 let lastMessageTime = null;
 
-// Device mapping cache: topic -> [{ id, name, value_path, type, unit }]
+// Device mapping cache: topic -> [{ id, name, value_path, unit }]
 let topicDeviceMap = new Map();
 let subscribedTopics = new Set();
 let lastDbLogMap = new Map(); // Track last DB log per sensor to throttle logging
@@ -132,7 +131,7 @@ async function loadSubscriptions() {
                     id: device.id,
                     name: device.name,
                     value_path: device.value_path,
-                    type: device.type,
+
                     unit: device.unit,
                 })),
             });
@@ -189,11 +188,16 @@ async function loadAlarmRules() {
 
         const newMap = new Map();
         for (const rule of data) {
-            if (rule.device_id && rule.thresholds && rule.thresholds.length > 0) {
+            if (
+                rule.device_id &&
+                rule.thresholds &&
+                rule.thresholds.length > 0
+            ) {
                 newMap.set(rule.device_id, {
                     thresholds: rule.thresholds,
-                    deviceName: rule.device?.name || `Device #${rule.device_id}`,
-                    deviceUnit: rule.device?.unit || '',
+                    deviceName:
+                        rule.device?.name || `Device #${rule.device_id}`,
+                    deviceUnit: rule.device?.unit || "",
                     cooldown_seconds: rule.cooldown_seconds || 0,
                     message_template: rule.message_template || null,
                 });
@@ -217,26 +221,28 @@ function evaluateAlarm(deviceId, value) {
     if (!rule) return null;
 
     // Sort thresholds by value descending to match highest level first
-    const sorted = [...rule.thresholds].sort((a, b) => parseFloat(b.value) - parseFloat(a.value));
+    const sorted = [...rule.thresholds].sort(
+        (a, b) => parseFloat(b.value) - parseFloat(a.value),
+    );
 
     for (const threshold of sorted) {
         const thresholdValue = parseFloat(threshold.value);
         let matched = false;
 
         switch (threshold.operator) {
-            case '>=':
+            case ">=":
                 matched = value >= thresholdValue;
                 break;
-            case '>':
+            case ">":
                 matched = value > thresholdValue;
                 break;
-            case '<=':
+            case "<=":
                 matched = value <= thresholdValue;
                 break;
-            case '<':
+            case "<":
                 matched = value < thresholdValue;
                 break;
-            case '==':
+            case "==":
                 matched = value === thresholdValue;
                 break;
         }
@@ -248,10 +254,10 @@ function evaluateAlarm(deviceId, value) {
     // it means it's in a safe state. We return a fallback entry.
     // Note: This label is internal only — the UI uses `isFallback` flag, not the label name.
     return {
-        label: 'Safe',
+        label: "Safe",
         value: value,
-        operator: 'fallback',
-        color: '#22c55e'
+        operator: "fallback",
+        color: "#22c55e",
     };
 }
 
@@ -270,7 +276,9 @@ async function checkAlarm(deviceId, deviceName, value, unit) {
 
     // Only fire on state change
     if (currentLevel === previousLevel) {
-        logger.info(`ℹ️ [Trace: Alarm] State unchanged for ${deviceName}: remains at '${currentLevel}'`);
+        logger.info(
+            `ℹ️ [Trace: Alarm] State unchanged for ${deviceName}: remains at '${currentLevel}'`,
+        );
         return;
     }
 
@@ -278,11 +286,12 @@ async function checkAlarm(deviceId, deviceName, value, unit) {
 
     // SMART COOLDOWN LOGIC (label-agnostic, purely numeric):
     // Fallback (safe state) has thresholdValue = 0, defined thresholds use their actual value.
-    const currentThresholdValue = result.operator === 'fallback' ? 0 : parseFloat(result.value);
+    const currentThresholdValue =
+        result.operator === "fallback" ? 0 : parseFloat(result.value);
     const prevState = deviceAlarmState.get(`${deviceId}_thresholdValue`) || 0;
     const isEscalation = currentThresholdValue > prevState;
 
-    const isSafeState = result.operator === 'fallback';
+    const isSafeState = result.operator === "fallback";
     const now = Date.now();
     const cooldownUntil = deviceCooldowns.get(deviceId) || 0;
 
@@ -292,13 +301,15 @@ async function checkAlarm(deviceId, deviceName, value, unit) {
     // 3. If cooldown has expired → FIRE
     // Otherwise → SUPPRESS (Still in danger zone but didn't get worse, or just jitter)
     if (!isEscalation && !isSafeState && now < cooldownUntil) {
-        logger.warn(`⚠️ [Trace: Alarm] Suppressed for ${deviceName}: Cooldown active (wait ${Math.round((cooldownUntil - now)/1000)}s)`);
+        logger.warn(
+            `⚠️ [Trace: Alarm] Suppressed for ${deviceName}: Cooldown active (wait ${Math.round((cooldownUntil - now) / 1000)}s)`,
+        );
         return;
     }
 
     // Apply / reset cooldown window
     if (rule && rule.cooldown_seconds > 0) {
-        deviceCooldowns.set(deviceId, now + (rule.cooldown_seconds * 1000));
+        deviceCooldowns.set(deviceId, now + rule.cooldown_seconds * 1000);
     }
 
     deviceAlarmState.set(deviceId, currentLevel);
@@ -315,7 +326,9 @@ async function checkAlarm(deviceId, deviceName, value, unit) {
     }
 
     if (isSafeState) {
-        logger.info(`✅ SAFE [${deviceName}] value=${value} ${unit} — returned below all thresholds`);
+        logger.info(
+            `✅ SAFE [${deviceName}] value=${value} ${unit} — returned below all thresholds`,
+        );
     } else {
         logger.info(`🔔 ALARM [${currentLevel}] ${message}`);
     }
@@ -383,7 +396,9 @@ async function handleMQTTMessage(topic, message) {
         if (node.filterKey && node.filterValue) {
             // Only object payloads can be filtered
             if (typeof payload !== "object" || payload === null) {
-                logger.warn(`⚠️ [Trace: Filter] Payload not an object, skipping Node ${node.nodeName}`);
+                logger.warn(
+                    `⚠️ [Trace: Filter] Payload not an object, skipping Node ${node.nodeName}`,
+                );
                 continue; // Skip node since payload cannot satisfy filter
             }
 
@@ -400,12 +415,16 @@ async function handleMQTTMessage(topic, message) {
                 extractedFilterValue === undefined ||
                 extractedFilterValue === null
             ) {
-                logger.warn(`⚠️ [Trace: Filter] Key '${node.filterKey}' not found in payload, skipping Node ${node.nodeName}`);
+                logger.warn(
+                    `⚠️ [Trace: Filter] Key '${node.filterKey}' not found in payload, skipping Node ${node.nodeName}`,
+                );
                 continue; // Skip node since filter key is missing in payload
             }
 
             if (String(extractedFilterValue) !== String(node.filterValue)) {
-                logger.warn(`⚠️ [Trace: Filter] Mismatch for Node ${node.nodeName}: ${extractedFilterValue} != ${node.filterValue}`);
+                logger.warn(
+                    `⚠️ [Trace: Filter] Mismatch for Node ${node.nodeName}: ${extractedFilterValue} != ${node.filterValue}`,
+                );
                 continue; // Skip node, filter didn't match
             }
         }
@@ -415,7 +434,9 @@ async function handleMQTTMessage(topic, message) {
             const value = extractValue(payload, device.value_path);
 
             if (value === null || isNaN(value)) {
-                logger.warn(`⚠️ [Trace: Parse] Failed to extract numeric value for ${device.name} using path '${device.value_path}'`);
+                logger.warn(
+                    `⚠️ [Trace: Parse] Failed to extract numeric value for ${device.name} using path '${device.value_path}'`,
+                );
                 continue;
             }
 
@@ -430,12 +451,14 @@ async function handleMQTTMessage(topic, message) {
                 deviceName: device.name,
                 value: value,
                 unit: device.unit,
-                type: device.type,
+
                 receivedAt: timestamp,
                 // Real-time alarm info for badge (always present, not gated by cooldown)
                 alarmLevel: alarmResult ? alarmResult.label : null,
                 alarmColor: alarmResult ? alarmResult.color : null,
-                isFallback: alarmResult ? alarmResult.operator === 'fallback' : true,
+                isFallback: alarmResult
+                    ? alarmResult.operator === "fallback"
+                    : true,
             };
 
             // Send to API for logging (Throttled per 2 minutes)
@@ -472,7 +495,9 @@ async function sendDataToAPI(dataBuffer) {
         const response = await apiRequest.post("/device-readings", dataBuffer);
 
         if (response.status === 200 || response.status === 201) {
-            logger.info(`💾 Reading successfully saved to DB (Device: ${dataBuffer.device_id}, Value: ${dataBuffer.value})`);
+            logger.info(
+                `💾 Reading successfully saved to DB (Device: ${dataBuffer.device_id}, Value: ${dataBuffer.value})`,
+            );
             return true;
         } else {
             logger.error(`❌ API returned status: ${response.status}`);
