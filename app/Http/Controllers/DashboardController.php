@@ -4,18 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Device;
 use App\Models\Node;
-use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request)
+    public function index()
     {
-        $view = $request->query('view', 'card');
-
-        if (! in_array($view, ['card', 'map'], true)) {
-            $view = 'card';
-        }
-
         $nodes = Node::with(['area', 'devices.latestReading'])
             ->orderBy('name')
             ->get();
@@ -25,10 +18,9 @@ class DashboardController extends Controller
             return [
                 'id' => $node->id,
                 'name' => $node->name,
+                'area_name' => $node->area?->name,
                 'devices' => $node->devices->sortBy('name')->values(),
                 'is_standalone' => false,
-                'latitude' => $node->latitude,
-                'longitude' => $node->longitude,
             ];
         });
 
@@ -41,41 +33,23 @@ class DashboardController extends Controller
             $sensorCards->push([
                 'id' => null,
                 'name' => $device->name,
+                'area_name' => null,
                 'devices' => collect([$device]),
                 'is_standalone' => true,
-                'latitude' => null,
-                'longitude' => null,
             ]);
         }
 
-        $mapNodes = $nodes
-            ->filter(fn ($node) => filled($node->latitude) && filled($node->longitude))
-            ->map(function ($node) {
-                return [
-                    'id' => $node->id,
-                    'name' => $node->name,
-                    'area_name' => $node->area?->name,
-                    'latitude' => (float) $node->latitude,
-                    'longitude' => (float) $node->longitude,
-                    'detail_url' => route('nodes.show', $node->id),
-                    'devices' => $node->devices->sortBy('name')->values()->map(fn ($device) => [
-                        'id' => $device->id,
-                        'name' => $device->name,
-                        'type' => $device->type,
-                        'unit' => $device->unit,
-                        'latest_value' => $device->latestReading?->value !== null ? (float) $device->latestReading->value : null,
-                        'latest_received_at' => $device->latestReading?->received_at?->toIso8601String(),
-                    ])->values(),
-                ];
-            })
-            ->values();
+        // Group the cards by area name
+        $groupedCards = $sensorCards->groupBy(function ($card) {
+            return $card['area_name'] ?: 'Unassigned Area';
+        })->sortKeys();
 
-        $mapSummary = [
-            'mapped_nodes' => $mapNodes->count(),
-            'missing_coordinates' => $nodes->filter(fn ($node) => blank($node->latitude) || blank($node->longitude))->count(),
-            'standalone_devices' => $standaloneDevices->count(),
-        ];
+        // Ensure "Unassigned Area" is always at the bottom if it exists
+        if ($groupedCards->has('Unassigned Area')) {
+            $unassigned = $groupedCards->pull('Unassigned Area');
+            $groupedCards->put('Unassigned Area', $unassigned);
+        }
 
-        return view('pages.dashboard.index', compact('sensorCards', 'view', 'mapNodes', 'mapSummary'));
+        return view('pages.dashboard.index', compact('groupedCards'));
     }
 }

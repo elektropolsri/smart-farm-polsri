@@ -72,101 +72,132 @@
         </div>
     </div>
 
-    <div class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3" data-device-grid>
-        @forelse ($sensorCards as $card)
-            @if ($card['is_standalone'])
-                <div
-                    class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900"
-                    data-node-name="{{ strtolower($card['name']) }}">
-                    <div class="border-b border-slate-100 bg-slate-50/80 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-800/40">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-2.5">
-                                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-50 dark:bg-primary-500/10">
-                                    <span class="text-sm">🖥️</span>
-                                </div>
-                                <h3 class="text-sm font-bold text-slate-900 dark:text-white">{{ $card['name'] }}</h3>
-                            </div>
-                            <span
-                                class="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Standalone</span>
-                        </div>
+    <div data-device-grid>
+        @forelse ($groupedCards as $areaName => $cards)
+            @php
+                $hideHeader = $groupedCards->count() === 1 && $areaName === 'Unassigned Area';
+            @endphp
+            <div class="mb-8 last:mb-0 area-group">
+                @if (!$hideHeader)
+                <div class="flex items-center gap-2.5 mb-4">
+                    <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400">
+                        @if($areaName === 'Unassigned Area')
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        @else
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                            </svg>
+                        @endif
                     </div>
-                    <div class="divide-y divide-slate-100 dark:divide-slate-800/60">
-                        @foreach ($card['devices'] as $device)
-                            <div class="sensor-row flex items-center justify-between gap-3 px-5 py-3.5 transition-colors duration-300"
-                                data-device-id="{{ $device->id }}" data-device-name="{{ strtolower($device->name) }}">
-                                <div class="flex min-w-0 flex-1 items-center gap-3">
-                                    <span class="flex-shrink-0 text-lg">{{ $device->type === 'level' ? '🌊' : '🌧️' }}</span>
-                                    <div class="min-w-0 flex flex-1 flex-col justify-center pr-2">
-                                        <div class="flex flex-wrap items-center gap-1.5">
-                                            <p class="device-name max-w-full truncate text-sm font-semibold text-slate-900 dark:text-white">
-                                                {{ $device->name }}</p>
-                                        </div>
-                                        <p class="timestamp-value mt-0.5 font-mono text-[10px] text-slate-400 dark:text-slate-500"
-                                            data-time="{{ $device->latestReading ? $device->latestReading->received_at : '' }}">
-                                            {{ $device->latestReading ? \Carbon\Carbon::parse($device->latestReading->received_at)->format('Y-m-d H:i:s') : 'Waiting...' }}
-                                        </p>
-                                    </div>
-                                </div>
-                                <div class="flex flex-shrink-0 items-baseline gap-1">
-                                    <span class="sensor-value text-2xl font-black tabular-nums text-slate-900 dark:text-white">
-                                        {{ $device->latestReading ? number_format($device->latestReading->value, 2) : '—' }}
-                                    </span>
-                                    <span class="text-xs font-medium text-slate-400 dark:text-slate-500">{{ $device->unit }}</span>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
+                    <h3 class="text-lg font-bold text-slate-800 dark:text-white">{{ $areaName }}</h3>
+                    <span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400">{{ $cards->count() }}</span>
                 </div>
-            @else
-                <a href="{{ route('nodes.show', $card['id']) }}"
-                    class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900"
-                    data-node-name="{{ strtolower($card['name']) }}">
-                    <div
-                        class="block border-b border-slate-100 bg-slate-50/80 px-5 py-3.5 transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/40 dark:hover:bg-slate-800/70">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-2.5">
-                                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-50 dark:bg-primary-500/10">
-                                    <span class="text-sm">🖥️</span>
-                                </div>
-                                <div>
-                                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">{{ $card['name'] }}</h3>
-                                    <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Open sensor device detail</p>
-                                </div>
-                            </div>
-                            <span
-                                class="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">{{ $card['devices']->count() }}
-                                parameter{{ $card['devices']->count() > 1 ? 's' : '' }}</span>
-                        </div>
-                    </div>
-
-                    <div class="divide-y divide-slate-100 dark:divide-slate-800/60">
-                        @foreach ($card['devices'] as $device)
-                            <div class="sensor-row flex items-center justify-between gap-3 px-5 py-3.5 transition-colors duration-300"
-                                data-device-id="{{ $device->id }}" data-device-name="{{ strtolower($device->name) }}">
-                                <div class="flex min-w-0 flex-1 items-center gap-3">
-                                    <span class="flex-shrink-0 text-lg">{{ $device->type === 'level' ? '🌊' : '🌧️' }}</span>
-                                    <div class="min-w-0 flex flex-1 flex-col justify-center pr-2">
-                                        <div class="flex flex-wrap items-center gap-1.5">
-                                            <p class="device-name max-w-full truncate text-sm font-semibold text-slate-900 dark:text-white">
-                                                {{ $device->name }}</p>
+                @endif
+                
+                <div class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                    @foreach ($cards as $card)
+                        @if ($card['is_standalone'])
+                            <div
+                                class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900"
+                                data-node-name="{{ strtolower($card['name']) }}">
+                                <div class="border-b border-slate-100 bg-slate-50/80 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-800/40">
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center gap-2.5">
+                                            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-50 dark:bg-primary-500/10">
+                                                <svg class="h-4 w-4 text-primary-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+                                                </svg>
+                                            </div>
+                                            <h3 class="text-sm font-bold text-slate-900 dark:text-white">{{ $card['name'] }}</h3>
                                         </div>
-                                        <p class="timestamp-value mt-0.5 font-mono text-[10px] text-slate-400 dark:text-slate-500"
-                                            data-time="{{ $device->latestReading ? $device->latestReading->received_at : '' }}">
-                                            {{ $device->latestReading ? \Carbon\Carbon::parse($device->latestReading->received_at)->format('Y-m-d H:i:s') : 'Waiting...' }}
-                                        </p>
+                                        <span
+                                            class="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Standalone</span>
                                     </div>
                                 </div>
-                                <div class="flex flex-shrink-0 items-baseline gap-1">
-                                    <span class="sensor-value text-2xl font-black tabular-nums text-slate-900 dark:text-white">
-                                        {{ $device->latestReading ? number_format($device->latestReading->value, 2) : '—' }}
-                                    </span>
-                                    <span class="text-xs font-medium text-slate-400 dark:text-slate-500">{{ $device->unit }}</span>
+                                <div class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                                    @foreach ($card['devices'] as $device)
+                                        <div class="sensor-row flex items-center justify-between gap-3 px-5 py-3.5 transition-colors duration-300"
+                                            data-device-id="{{ $device->id }}" data-device-name="{{ strtolower($device->name) }}">
+                                            <div class="flex min-w-0 flex-1 items-center gap-3">
+
+                                                <div class="min-w-0 flex flex-1 flex-col justify-center pr-2">
+                                                    <div class="flex flex-wrap items-center gap-1.5">
+                                                        <p class="device-name max-w-full truncate text-sm font-semibold text-slate-900 dark:text-white">
+                                                            {{ $device->name }}</p>
+                                                    </div>
+                                                    <p class="timestamp-value mt-0.5 font-mono text-[10px] text-slate-400 dark:text-slate-500"
+                                                        data-time="{{ $device->latestReading ? $device->latestReading->received_at : '' }}">
+                                                        {{ $device->latestReading ? \Carbon\Carbon::parse($device->latestReading->received_at)->format('Y-m-d H:i:s') : 'Waiting...' }}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div class="flex flex-shrink-0 items-baseline gap-1">
+                                                <span class="sensor-value text-2xl font-black tabular-nums text-slate-900 dark:text-white">
+                                                    {{ $device->latestReading ? number_format($device->latestReading->value, 2) : '—' }}
+                                                </span>
+                                                <span class="text-xs font-medium text-slate-400 dark:text-slate-500">{{ $device->unit }}</span>
+                                            </div>
+                                        </div>
+                                    @endforeach
                                 </div>
                             </div>
-                        @endforeach
-                    </div>
-                </a>
-            @endif
+                        @else
+                            <a href="{{ route('nodes.show', $card['id']) }}"
+                                class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900"
+                                data-node-name="{{ strtolower($card['name']) }}">
+                                <div
+                                    class="block border-b border-slate-100 bg-slate-50/80 px-5 py-3.5 transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/40 dark:hover:bg-slate-800/70">
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center gap-2.5">
+                                            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-50 dark:bg-primary-500/10">
+                                                <svg class="h-4 w-4 text-primary-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+                                                </svg>
+                                            </div>
+                                            <div>
+                                                <h3 class="text-sm font-bold text-slate-900 dark:text-white">{{ $card['name'] }}</h3>
+                                                <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Open sensor device detail</p>
+                                            </div>
+                                        </div>
+                                        <span
+                                            class="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">{{ $card['devices']->count() }}
+                                            parameter{{ $card['devices']->count() > 1 ? 's' : '' }}</span>
+                                    </div>
+                                </div>
+
+                                <div class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                                    @foreach ($card['devices'] as $device)
+                                        <div class="sensor-row flex items-center justify-between gap-3 px-5 py-3.5 transition-colors duration-300"
+                                            data-device-id="{{ $device->id }}" data-device-name="{{ strtolower($device->name) }}">
+                                            <div class="flex min-w-0 flex-1 items-center gap-3">
+
+                                                <div class="min-w-0 flex flex-1 flex-col justify-center pr-2">
+                                                    <div class="flex flex-wrap items-center gap-1.5">
+                                                        <p class="device-name max-w-full truncate text-sm font-semibold text-slate-900 dark:text-white">
+                                                            {{ $device->name }}</p>
+                                                    </div>
+                                                    <p class="timestamp-value mt-0.5 font-mono text-[10px] text-slate-400 dark:text-slate-500"
+                                                        data-time="{{ $device->latestReading ? $device->latestReading->received_at : '' }}">
+                                                        {{ $device->latestReading ? \Carbon\Carbon::parse($device->latestReading->received_at)->format('Y-m-d H:i:s') : 'Waiting...' }}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div class="flex flex-shrink-0 items-baseline gap-1">
+                                                <span class="sensor-value text-2xl font-black tabular-nums text-slate-900 dark:text-white">
+                                                    {{ $device->latestReading ? number_format($device->latestReading->value, 2) : '—' }}
+                                                </span>
+                                                <span class="text-xs font-medium text-slate-400 dark:text-slate-500">{{ $device->unit }}</span>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </a>
+                        @endif
+                    @endforeach
+                </div>
+            </div>
         @empty
             <div class="col-span-full py-16 text-center">
                 <div
@@ -247,6 +278,16 @@
                         visibleCount++;
                     } else {
                         nodeCard.classList.add('hidden');
+                    }
+                });
+
+                // Hide area groups if all their cards are hidden
+                deviceGrid.querySelectorAll('.area-group').forEach((group) => {
+                    const hasVisibleCards = Array.from(group.querySelectorAll('[data-node-name]')).some(card => !card.classList.contains('hidden'));
+                    if (hasVisibleCards) {
+                        group.classList.remove('hidden');
+                    } else {
+                        group.classList.add('hidden');
                     }
                 });
 

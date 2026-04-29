@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\FcmTokenController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\DeviceReadingController;
 use App\Http\Controllers\Api\AlarmController;
+use App\Http\Controllers\Api\ConnectionLogController as ApiConnectionLogController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -58,6 +59,7 @@ Route::middleware('auth.api-key')->group(function () {
     // Alarm Sub-system (mqtt_client)
     Route::get('/alarm-rules-internal', [AlarmController::class, 'internalRules']);
     Route::post('/alarm-logs', [AlarmController::class, 'storeLog']);
+    Route::post('/connection-logs', [ApiConnectionLogController::class, 'store']);
 });
 
 Route::get('/terminals/{terminal}/areas', function ($terminalId) {

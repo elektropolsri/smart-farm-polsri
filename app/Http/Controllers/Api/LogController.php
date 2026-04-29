@@ -21,7 +21,7 @@ class LogController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = DeviceReading::with(['device' => function ($q) {
-            $q->withTrashed()->select('id', 'name', 'type', 'unit');
+            $q->withTrashed()->select('id', 'name', 'unit');
         }]);
 
         // Filter by specific device
@@ -66,7 +66,7 @@ class LogController extends Controller
             return [
                 'id'           => $reading->id,
                 'device_name'  => $reading->device->name ?? 'Unknown',
-                'type'         => $reading->device->type ?? 'level',
+
                 'value'        => $reading->value,
                 'unit'         => $reading->device->unit ?? 'mm',
                 'received_at'  => $reading->received_at
@@ -86,7 +86,7 @@ class LogController extends Controller
     public function devices(): JsonResponse
     {
         $devices = Device::orderBy('name')
-                         ->get(['id', 'name', 'type', 'unit']);
+                         ->get(['id', 'name', 'unit']);
 
         return response()->json([
             'success' => true,
@@ -98,7 +98,7 @@ class LogController extends Controller
     public function export(Request $request)
     {
         $query = DeviceReading::with(['device' => function ($q) {
-            $q->withTrashed()->select('id', 'name', 'type', 'unit');
+            $q->withTrashed()->select('id', 'name', 'unit');
         }]);
 
         if ($request->filled('start_date')) {
@@ -132,7 +132,7 @@ class LogController extends Controller
 
             // Headers
             echo '   <Row>' . "\n";
-            $columns = ['Device Name', 'Type', 'Value', 'Unit', 'Received At'];
+            $columns = ['Device Name', 'Value', 'Unit', 'Received At'];
             foreach ($columns as $col) {
                 echo '    <Cell><Data ss:Type="String">' . htmlspecialchars($col) . '</Data></Cell>' . "\n";
             }
@@ -142,8 +142,7 @@ class LogController extends Controller
                 foreach ($readings as $reading) {
                     echo '   <Row>' . "\n";
                     echo '    <Cell><Data ss:Type="String">' . htmlspecialchars($reading->device ? $reading->device->name : 'Unknown') . '</Data></Cell>' . "\n";
-                    echo '    <Cell><Data ss:Type="String">' . htmlspecialchars($reading->device ? ucfirst($reading->device->type) : '-') . '</Data></Cell>' . "\n";
-                    echo '    <Cell><Data ss:Type="String">' . ($reading->value !== null ? $reading->value : '-') . '</Data></Cell>' . "\n";
+                    echo '    <Cell><Data ss:Type="Number">' . htmlspecialchars($reading->value) . '</Data></Cell>' . "\n";
                     echo '    <Cell><Data ss:Type="String">' . htmlspecialchars($reading->device ? $reading->device->unit : 'mm') . '</Data></Cell>' . "\n";
                     echo '    <Cell><Data ss:Type="String">' . ($reading->received_at ? Carbon::parse($reading->received_at)->format('Y-m-d H:i:s') : '-') . '</Data></Cell>' . "\n";
                     echo '   </Row>' . "\n";

@@ -50,41 +50,13 @@
 
             <div
                 class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                <p class="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">CCTV Status</p>
+                <p class="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">Parameters</p>
                 <p class="mt-3 text-lg font-black text-slate-900 dark:text-white">
-                    {{ $node->hasCctvConfig() ? 'Configured' : 'Not configured' }}</p>
-                <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                    {{ $node->hasCctvConfig() ? 'A fresh capture is taken whenever this sensor device detail is opened.' : 'No CCTV source is attached to this physical sensor device.' }}
-                </p>
+                    {{ $node->devices->count() }} parameter{{ $node->devices->count() > 1 ? 's' : '' }}</p>
+                <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">This sensor device groups all parameters
+                    reported by the same physical unit.</p>
             </div>
         </div>
-
-        @if (config('features.cctv_capture_enabled') && $node->cctv_enabled)
-            <div
-                class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <div>
-                        <h2 class="text-lg font-black text-slate-900 dark:text-white">Latest CCTV Capture</h2>
-                        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">The image below is captured
-                            automatically when this card detail is opened.</p>
-                    </div>
-                    <div
-                        class="rounded-xl px-4 py-2 text-sm font-semibold {{ $captureResult['status'] === 'success' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300' }}">
-                        {{ $captureResult['message'] }}
-                    </div>
-                </div>
-
-                @if ($node->latestSuccessfulCapture)
-                    <div
-                        class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-950">
-                        <img src="{{ asset($node->latestSuccessfulCapture->image_path) }}"
-                            alt="Latest CCTV capture for {{ $node->name }}" class="h-auto w-full object-cover">
-                    </div>
-                    <p class="mt-3 text-xs font-mono text-slate-400">Captured at
-                        {{ $node->latestSuccessfulCapture->captured_at?->format('Y-m-d H:i:s') ?? '—' }}</p>
-                @endif
-            </div>
-        @endif
 
         <div class="space-y-6">
             @foreach ($node->devices as $device)
@@ -93,8 +65,7 @@
                     <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                         <div>
                             <h2 class="text-lg font-black text-slate-900 dark:text-white">{{ $device->name }}</h2>
-                            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ strtoupper($device->type) }}
-                                · Unit {{ $device->unit }}</p>
+                            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Unit {{ $device->unit }}</p>
                         </div>
                         <div class="text-right">
                             <p class="text-3xl font-black text-slate-900 dark:text-white">

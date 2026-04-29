@@ -17,7 +17,7 @@ class AlarmController extends Controller
     public function rules(): JsonResponse
     {
         $rules = AlarmRule::with(['device' => function ($q) {
-            $q->withTrashed()->select('id', 'name', 'unit', 'type');
+            $q->withTrashed()->select('id', 'name', 'unit');
         }])->where('is_enabled', true)->get();
 
         return response()->json(['success' => true, 'data' => $rules]);

@@ -103,7 +103,7 @@ class DeviceReadingController extends Controller
                 return [
                     'no' => $index + 1,
                     'device_name' => $log->device->name ?? 'Deleted Device',
-                    'type' => $log->device->type ?? 'level',
+
                     'value' => $log->value,
                     'unit' => $log->device->unit ?? 'mm',
                     'received_at' => Carbon::parse($log->received_at)->format('d/m/Y H:i:s'),

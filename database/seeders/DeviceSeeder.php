@@ -66,7 +66,7 @@ class DeviceSeeder extends Seeder
                 'node_id' => $nodeL1Id,
                 'name' => 'Level Rate 1',
                 'value_path' => 'val',
-                'type' => 'level',
+
                 'unit' => 'mm',
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -76,7 +76,7 @@ class DeviceSeeder extends Seeder
                 'node_id' => $nodeL2Id,
                 'name' => 'Level Rate 2',
                 'value_path' => 'val',
-                'type' => 'level',
+
                 'unit' => 'mm',
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -86,7 +86,7 @@ class DeviceSeeder extends Seeder
                 'node_id' => $nodeRain1Id,
                 'name' => 'Rain Station 1 Rate',
                 'value_path' => 'mm_per_menit',
-                'type' => 'rainfall',
+
                 'unit' => 'mm/min',
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -95,7 +95,7 @@ class DeviceSeeder extends Seeder
                 'node_id' => $nodeRain1Id,
                 'name' => 'Rain Station 1 Total',
                 'value_path' => 'total_mm_hari_ini',
-                'type' => 'rainfall',
+
                 'unit' => 'mm',
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -105,7 +105,7 @@ class DeviceSeeder extends Seeder
                 'node_id' => $nodeRain2Id,
                 'name' => 'Rain Station 2 Rate',
                 'value_path' => 'mm_per_menit',
-                'type' => 'rainfall',
+
                 'unit' => 'mm/min',
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -114,7 +114,7 @@ class DeviceSeeder extends Seeder
                 'node_id' => $nodeRain2Id,
                 'name' => 'Rain Station 2 Total',
                 'value_path' => 'total_mm_hari_ini',
-                'type' => 'rainfall',
+
                 'unit' => 'mm',
                 'created_at' => now(),
                 'updated_at' => now(),

@@ -11,7 +11,7 @@ class AlarmLogController extends Controller
     public function index(Request $request)
     {
         $query = AlarmLog::with(['device' => function ($q) {
-            $q->withTrashed()->select('id', 'name', 'unit', 'type');
+            $q->withTrashed()->select('id', 'name', 'unit');
         }])->orderBy('created_at', 'desc');
 
         // Filter by device

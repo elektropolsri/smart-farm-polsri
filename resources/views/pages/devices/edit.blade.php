@@ -38,15 +38,9 @@
                 </div>
             </div>
 
-            <!-- Type & Unit -->
-            <div class="grid grid-cols-2 gap-4">
-                <div>
-                    <x-input-label for="type" :value="__('Sensor Type')" required class="text-xs" />
-                    <select id="type" name="type" class="block mt-1 w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white shadow-sm focus:ring-blue-500 focus:border-blue-500 text-sm">
-                        <option value="level" {{ old('type', $device->type) === 'level' ? 'selected' : '' }}>🌊 Level</option>
-                        <option value="rainfall" {{ old('type', $device->type) === 'rainfall' ? 'selected' : '' }}>🌧️ Rainfall</option>
-                    </select>
-                </div>
+            <!-- Unit -->
+            <div class="grid grid-cols-1 gap-4">
+
                 <div>
                     <x-input-label for="unit" :value="__('Unit')" required class="text-xs" />
                     <x-text-input id="unit" class="block mt-1 w-full" type="text" name="unit"
