@@ -148,7 +148,7 @@
                     processing: true,
                     pageLength: 10,
                     lengthMenu: [[10, 25, 50, -1], [10, 25, 50, "All"]],
-                    order: [[5, 'desc']],
+                    order: [[4, 'desc']],
                     dom: '<"flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6"<"flex items-center gap-4"lB><"relative"f>>rtip',
                     buttons: [{
                         extend: 'collection',
@@ -181,7 +181,7 @@
 
                     if (deviceFilter && deviceFilter !== 'all') url.searchParams.set('device_id', deviceFilter);
                     else url.searchParams.delete('device_id');
-                    
+
                     if (startDate) url.searchParams.set('start_date', startDate);
                     else url.searchParams.delete('start_date');
 
