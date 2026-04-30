@@ -453,7 +453,7 @@
             }
 
             updateGlobalStatus();
-            setInterval(updateGlobalStatus, 30 * 1000);
+            setInterval(updateGlobalStatus, 15 * 1000);
         });
     </script>
 @endpush
