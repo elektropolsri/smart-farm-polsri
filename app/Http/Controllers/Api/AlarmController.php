@@ -38,11 +38,11 @@ class AlarmController extends Controller
         }
         
         if ($request->filled('start_date')) {
-            $query->whereDate('created_at', '>=', $request->start_date);
+            $query->where('created_at', '>=', \Carbon\Carbon::parse($request->start_date)->startOfDay());
         }
 
         if ($request->filled('end_date')) {
-            $query->whereDate('created_at', '<=', $request->end_date);
+            $query->where('created_at', '<=', \Carbon\Carbon::parse($request->end_date)->endOfDay());
         }
         
         $paginator = $query->paginate($request->input('per_page', 20));
