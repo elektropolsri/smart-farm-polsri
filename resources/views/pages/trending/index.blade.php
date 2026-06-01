@@ -103,7 +103,10 @@
                 },
                 yaxis: {
                     labels: { 
-                        formatter: val => val.toFixed(2),
+                        formatter: function(val) {
+                            const dec = series.length > 0 && series[0].decimals != null ? series[0].decimals : 2;
+                            return val.toFixed(dec);
+                        },
                         style: { colors: '#2f9695' }
                     }
                 },
@@ -113,7 +116,9 @@
                     y: {
                         formatter: function(value, { seriesIndex, w }) {
                             const unit = w.config.series[seriesIndex].unit || '';
-                            return value.toFixed(2) + ' ' + unit;
+                            const decimals = w.config.series[seriesIndex].decimals;
+                            const dec = decimals != null ? decimals : 2;
+                            return value.toFixed(dec) + ' ' + unit;
                         }
                     }
                 },

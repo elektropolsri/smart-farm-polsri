@@ -25,7 +25,7 @@
 @endpush
 
 <div
-    class="rounded-xl error-shake border border-error-500 bg-error-50 p-4 dark:border-error-500/30 dark:bg-error-500/15">
+    class="mb-6 rounded-xl error-shake border border-error-500 bg-error-50 p-4 dark:border-error-500/30 dark:bg-error-500/15">
     <div class="flex items-start gap-3">
         <div class="-mt-0.5 text-error-500">
             <svg class="fill-current" width="24" height="24" viewBox="0 0 24 24" fill="none"

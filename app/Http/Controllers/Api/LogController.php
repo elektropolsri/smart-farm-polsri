@@ -21,7 +21,7 @@ class LogController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = DeviceReading::with(['device' => function ($q) {
-            $q->withTrashed()->select('id', 'name', 'unit');
+            $q->withTrashed()->select('id', 'name', 'unit', 'display_decimals');
         }]);
 
         // Filter by specific device
@@ -69,6 +69,7 @@ class LogController extends Controller
 
                 'value'        => $reading->value,
                 'unit'         => $reading->device->unit ?? 'mm',
+                'display_decimals' => $reading->device->display_decimals ?? null,
                 'received_at'  => $reading->received_at
                     ? Carbon::parse($reading->received_at)->format('Y-m-d H:i:s')
                     : null,
@@ -86,7 +87,7 @@ class LogController extends Controller
     public function devices(): JsonResponse
     {
         $devices = Device::orderBy('name')
-                         ->get(['id', 'name', 'unit']);
+                         ->get(['id', 'name', 'unit', 'display_decimals']);
 
         return response()->json([
             'success' => true,
@@ -98,7 +99,7 @@ class LogController extends Controller
     public function export(Request $request)
     {
         $query = DeviceReading::with(['device' => function ($q) {
-            $q->withTrashed()->select('id', 'name', 'unit');
+            $q->withTrashed()->select('id', 'name', 'unit', 'display_decimals');
         }]);
 
         if ($request->filled('start_date')) {

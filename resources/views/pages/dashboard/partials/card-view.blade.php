@@ -119,7 +119,8 @@
                                 <div class="divide-y divide-slate-100 dark:divide-slate-800/60">
                                     @foreach ($card['devices'] as $device)
                                         <div class="sensor-row flex items-center justify-between gap-3 px-5 py-3.5 transition-colors duration-300"
-                                            data-device-id="{{ $device->id }}" data-device-name="{{ strtolower($device->name) }}">
+                                            data-device-id="{{ $device->id }}" data-device-name="{{ strtolower($device->name) }}"
+                                            data-decimal-places="{{ $device->display_decimals ?? '' }}">
                                             <div class="flex min-w-0 flex-1 items-center gap-3">
 
                                                 <div class="min-w-0 flex flex-1 flex-col justify-center pr-2">
@@ -135,7 +136,15 @@
                                             </div>
                                             <div class="flex flex-shrink-0 items-baseline gap-1">
                                                 <span class="sensor-value text-2xl font-black tabular-nums text-slate-900 dark:text-white">
-                                                    {{ $device->latestReading ? number_format($device->latestReading->value, 2) : '—' }}
+                                                    @if($device->latestReading)
+                                                        @if($device->display_decimals !== null)
+                                                            {{ number_format($device->latestReading->value, $device->display_decimals) }}
+                                                        @else
+                                                            {{ rtrim(rtrim(number_format($device->latestReading->value, 6), '0'), '.') }}
+                                                        @endif
+                                                    @else
+                                                        —
+                                                    @endif
                                                 </span>
                                                 <span class="text-xs font-medium text-slate-400 dark:text-slate-500">{{ $device->unit }}</span>
                                             </div>
@@ -170,7 +179,8 @@
                                 <div class="divide-y divide-slate-100 dark:divide-slate-800/60">
                                     @foreach ($card['devices'] as $device)
                                         <div class="sensor-row flex items-center justify-between gap-3 px-5 py-3.5 transition-colors duration-300"
-                                            data-device-id="{{ $device->id }}" data-device-name="{{ strtolower($device->name) }}">
+                                            data-device-id="{{ $device->id }}" data-device-name="{{ strtolower($device->name) }}"
+                                            data-decimal-places="{{ $device->display_decimals ?? '' }}">
                                             <div class="flex min-w-0 flex-1 items-center gap-3">
 
                                                 <div class="min-w-0 flex flex-1 flex-col justify-center pr-2">
@@ -186,7 +196,15 @@
                                             </div>
                                             <div class="flex flex-shrink-0 items-baseline gap-1">
                                                 <span class="sensor-value text-2xl font-black tabular-nums text-slate-900 dark:text-white">
-                                                    {{ $device->latestReading ? number_format($device->latestReading->value, 2) : '—' }}
+                                                    @if($device->latestReading)
+                                                        @if($device->display_decimals !== null)
+                                                            {{ number_format($device->latestReading->value, $device->display_decimals) }}
+                                                        @else
+                                                            {{ rtrim(rtrim(number_format($device->latestReading->value, 6), '0'), '.') }}
+                                                        @endif
+                                                    @else
+                                                        —
+                                                    @endif
                                                 </span>
                                                 <span class="text-xs font-medium text-slate-400 dark:text-slate-500">{{ $device->unit }}</span>
                                             </div>
@@ -388,7 +406,13 @@
 
                     const valueEl = row.querySelector('.sensor-value');
                     if (valueEl && data.value !== undefined) {
-                        valueEl.textContent = parseFloat(data.value).toFixed(2);
+                        const dp = data.displayDecimals ?? row.getAttribute('data-decimal-places');
+                        const num = parseFloat(data.value);
+                        if (dp !== null && dp !== '' && dp !== undefined) {
+                            valueEl.textContent = num.toFixed(parseInt(dp));
+                        } else {
+                            valueEl.textContent = String(num);
+                        }
                     }
 
                     const tsEl = row.querySelector('.timestamp-value');

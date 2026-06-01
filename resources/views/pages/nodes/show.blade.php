@@ -69,7 +69,15 @@
                         </div>
                         <div class="text-right">
                             <p class="text-3xl font-black text-slate-900 dark:text-white">
-                                {{ $device->latestReading ? number_format($device->latestReading->value, 2) : '—' }}
+                                @if($device->latestReading)
+                                    @if($device->display_decimals !== null)
+                                        {{ number_format($device->latestReading->value, $device->display_decimals) }}
+                                    @else
+                                        {{ rtrim(rtrim(number_format($device->latestReading->value, 6), '0'), '.') }}
+                                    @endif
+                                @else
+                                    —
+                                @endif
                             </p>
                             <p class="text-xs font-mono text-slate-400">
                                 {{ $device->latestReading?->received_at?->format('Y-m-d H:i:s') ?? 'Waiting...' }}</p>
@@ -82,6 +90,7 @@
                             [
                                 'name' => $device->name,
                                 'unit' => $device->unit,
+                                'decimals' => $device->display_decimals ?? 2,
                                 'data' => $chartReadings
                                     ->map(
                                         fn($reading) => [
@@ -116,7 +125,7 @@
                                                     {{ $reading->received_at?->format('Y-m-d H:i:s') ?? '—' }}</td>
                                                 <td
                                                     class="px-4 py-3 text-sm font-semibold text-slate-900 dark:text-white">
-                                                    {{ number_format($reading->value, 2) }} {{ $device->unit }}</td>
+                                                    {{ number_format($reading->value, $device->display_decimals ?? 2) }} {{ $device->unit }}</td>
                                             </tr>
                                         @empty
                                             <tr class="bg-white dark:bg-slate-900">
@@ -151,7 +160,7 @@
                                                     class="px-4 py-3 text-sm font-semibold text-slate-900 dark:text-white">
                                                     {{ $log->alarm_level }}</td>
                                                 <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
-                                                    {{ number_format($log->value, 2) }} {{ $device->unit }}</td>
+                                                    {{ number_format($log->value, $device->display_decimals ?? 2) }} {{ $device->unit }}</td>
                                             </tr>
                                         @empty
                                             <tr class="bg-white dark:bg-slate-900">
@@ -179,9 +188,9 @@
                                             {{ $chartReadings->count() }} readings</p>
                                     </div>
                                     <div class="text-left text-xs text-slate-500 dark:text-slate-400 md:text-right">
-                                        <p>Min {{ number_format($chartReadings->min('value'), 2) }}
+                                        <p>Min {{ number_format($chartReadings->min('value'), $device->display_decimals ?? 2) }}
                                             {{ $device->unit }}</p>
-                                        <p class="mt-1">Max {{ number_format($chartReadings->max('value'), 2) }}
+                                        <p class="mt-1">Max {{ number_format($chartReadings->max('value'), $device->display_decimals ?? 2) }}
                                             {{ $device->unit }}</p>
                                     </div>
                                 </div>
@@ -249,7 +258,7 @@
                         },
                         yaxis: {
                             labels: {
-                                formatter: (val) => Number(val).toFixed(2),
+                                formatter: (val) => Number(val).toFixed(series[0].decimals ?? 2),
                                 style: {
                                     colors: '#2f9695'
                                 }
@@ -266,7 +275,8 @@
                                     w
                                 }) {
                                     const unit = w.config.series[seriesIndex].unit || '';
-                                    return Number(value).toFixed(2) + ' ' + unit;
+                                    const decimals = w.config.series[seriesIndex].decimals ?? 2;
+                                    return Number(value).toFixed(decimals) + ' ' + unit;
                                 }
                             }
                         },

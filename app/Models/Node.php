@@ -14,14 +14,22 @@ class Node extends Model
     protected $fillable = [
         'area_id',
         'name',
+        'protocol_type',
         'mqtt_topic',
         'filter_key',
         'filter_value',
+        'modbus_ip',
+        'modbus_port',
+        'modbus_unit_id',
+        'modbus_polling_interval',
         'is_active',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
+        'modbus_port' => 'integer',
+        'modbus_unit_id' => 'integer',
+        'modbus_polling_interval' => 'integer',
     ];
 
     protected static function booted()

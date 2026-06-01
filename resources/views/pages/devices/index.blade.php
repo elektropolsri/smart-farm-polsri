@@ -20,7 +20,11 @@
         <x-error-alert message="{{ $message }}" />
     @enderror
 
-    <div x-data="{ createModal: {{ session('show_create_modal') ? 'true' : 'false' }}, deleteModal: false, deviceId: null }" x-init="$watch('createModal', value => window.setModalPageScrollLock(value || deleteModal));
+    @if ($errors->any() && !$errors->has('error'))
+        <x-error-alert message="Validation failed. Please check your inputs and try again." />
+    @endif
+
+    <div x-data="{ createModal: {{ $errors->any() || session('show_create_modal') ? 'true' : 'false' }}, deleteModal: false, deviceId: null }" x-init="$watch('createModal', value => window.setModalPageScrollLock(value || deleteModal));
     $watch('deleteModal', value => window.setModalPageScrollLock(createModal || value))">
 
         <!-- Table Section (Premium Tailwind) -->
@@ -80,8 +84,13 @@
                                         <div class="flex flex-col">
                                             <span
                                                 class="text-sm font-bold text-slate-900 dark:text-white">{{ $device->name }}</span>
-                                            <code
-                                                class="text-[10px] text-primary-500 font-mono mt-0.5">{{ $device->value_path ?? 'RAW' }}</code>
+                                            @if($device->node && $device->node->protocol_type === 'MODBUS_TCP')
+                                                <code class="text-[10px] text-indigo-500 font-mono mt-0.5">Reg: {{ $device->modbus_register_address }} ({{ $device->modbus_register_type }})</code>
+                                                <div class="text-[10px] text-slate-500 mt-0.5">Type: {{ $device->modbus_data_type }} | Scale: {{ $device->modbus_scale }}</div>
+                                            @else
+                                                <code
+                                                    class="text-[10px] text-primary-500 font-mono mt-0.5">{{ $device->value_path ?? 'RAW' }}</code>
+                                            @endif
                                         </div>
                                     </td>
                                     <td class="px-4 py-4 border-y border-slate-100 dark:border-slate-800">
@@ -164,7 +173,18 @@
                         </div>
 
                         <form method="POST" action="{{ route('devices.store') }}"
-                            class="flex min-h-0 flex-1 flex-col overflow-hidden">
+                            class="flex min-h-0 flex-1 flex-col overflow-hidden"
+                            x-data="{
+                                nodeProtocols: {
+                                    @foreach($nodes as $node)
+                                        '{{ $node->id }}': '{{ $node->protocol_type ?? 'MQTT' }}',
+                                    @endforeach
+                                },
+                                selectedNodeId: '{{ old('node_id') }}',
+                                get selectedProtocol() {
+                                    return this.selectedNodeId ? this.nodeProtocols[this.selectedNodeId] : 'MQTT';
+                                }
+                            }">
                             @csrf
                             <input type="hidden" name="is_active" value="1">
                             <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5">
@@ -182,7 +202,7 @@
                                         <label for="node_id"
                                             class="mb-1 block text-sm font-bold text-slate-700 dark:text-slate-300">Parent
                                             Sensor Device</label>
-                                        <select id="node_id" name="node_id" required
+                                        <select id="node_id" name="node_id" required x-model="selectedNodeId"
                                             class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
                                             <option value="">-- Choose Sensor Device --</option>
                                             @foreach ($nodes as $node)
@@ -205,7 +225,7 @@
                                         </div>
                                     </div>
 
-                                    <div>
+                                    <div x-show="selectedProtocol === 'MQTT'" x-transition>
                                         <label for="value_path"
                                             class="mb-1 block text-sm font-bold text-slate-700 dark:text-slate-300">JSON Value
                                             Path</label>
@@ -214,6 +234,82 @@
                                             placeholder="e.g. sensors.water_level">
                                         <p class="mt-1.5 text-[10px] italic text-slate-400">Leave empty if payload is raw
                                             numeric data.</p>
+                                    </div>
+
+                                    <div x-show="selectedProtocol === 'MODBUS_TCP'" x-transition class="col-span-1 sm:col-span-2 space-y-4" style="display: none;">
+                                        <div class="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label for="modbus_register_address" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Register Address <span class="text-red-500">*</span></label>
+                                                <input id="modbus_register_address" type="number" name="modbus_register_address" :required="selectedProtocol === 'MODBUS_TCP'" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[13px] font-mono outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" placeholder="e.g. 0">
+                                            </div>
+                                            <div>
+                                                <label for="modbus_register_type" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Register Type</label>
+                                                <select id="modbus_register_type" name="modbus_register_type" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
+                                                    <option value="HOLDING_REGISTER">Holding Register</option>
+                                                    <option value="INPUT_REGISTER">Input Register</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label for="modbus_data_type" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Data Type</label>
+                                                <select id="modbus_data_type" name="modbus_data_type" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
+                                                    <option value="INT16">INT16 (1 Reg)</option>
+                                                    <option value="FLOAT32">FLOAT32 (2 Regs)</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label for="modbus_scale" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Scale Factor</label>
+                                                <input id="modbus_scale" type="number" step="0.01" name="modbus_scale" value="1" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Value Processing (Universal) -->
+                                    <div class="col-span-1 sm:col-span-2 space-y-4 border-t border-slate-100 dark:border-slate-800 pt-4 mt-2"
+                                         x-data="formulaTester('')">
+                                        <h4 class="text-xs font-black text-slate-400 uppercase tracking-widest">Value Processing</h4>
+                                        
+                                        <div class="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label for="value_formula" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Conversion Formula</label>
+                                                <input id="value_formula" type="text" name="value_formula" x-model="formulaValue" @input="calculate()"
+                                                    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[13px] font-mono outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                                                    placeholder="e.g. x / 100">
+                                                <p class="mt-1.5 text-[10px] italic text-slate-400">Use <code class="text-primary-500">x</code> as variable. E.g. <code>x / 100</code>, <code>x * 0.01</code>, <code>sqrt(x)</code>. Applied before saving to DB.</p>
+                                            </div>
+                                            <div>
+                                                <label for="display_decimals" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Decimal Places</label>
+                                                <input id="display_decimals" type="number" name="display_decimals" min="0" max="10"
+                                                    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[13px] outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                                                    placeholder="Auto">
+                                                <p class="mt-1.5 text-[10px] italic text-slate-400">Digits after decimal point on display. Leave empty to show raw value.</p>
+                                            </div>
+                                        </div>
+
+                                        <!-- Formula Test UI -->
+                                        <div x-show="formulaValue.trim() !== ''" x-transition.opacity class="p-4 rounded-xl border border-blue-100 dark:border-blue-900/30 bg-blue-50/50 dark:bg-blue-900/10" style="display: none;">
+                                            <div class="flex items-center gap-2 mb-3">
+                                                <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" /></svg>
+                                                <h4 class="text-sm font-bold text-slate-700 dark:text-slate-300">Test Formula Preview</h4>
+                                            </div>
+                                            <div class="flex flex-col sm:flex-row items-center gap-3">
+                                                <div class="w-full sm:w-1/3">
+                                                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Input Raw (x)</label>
+                                                    <input type="number" step="any" x-model.number="testInput" @input="calculate()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none dark:text-white">
+                                                </div>
+                                                <div class="hidden sm:block text-slate-400 pt-5">
+                                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                                                </div>
+                                                <div class="w-full sm:flex-1">
+                                                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Output Result</label>
+                                                    <div class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2 text-sm font-mono flex items-center h-[38px]" 
+                                                        :class="error ? 'text-red-500 bg-red-50 dark:bg-red-900/10' : 'text-primary-600 dark:text-primary-400 font-bold'">
+                                                        <span x-text="result"></span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
 
                                 </div>
@@ -271,6 +367,44 @@
     </div>
 
     @push('scripts')
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.1/math.min.js"></script>
+        <script>
+            document.addEventListener('alpine:init', () => {
+                Alpine.data('formulaTester', (initialFormula = '') => ({
+                    formulaValue: initialFormula,
+                    testInput: 150,
+                    result: '—',
+                    error: false,
+                    
+                    init() {
+                        this.calculate();
+                    },
+                    
+                    calculate() {
+                        if (!this.formulaValue || this.formulaValue.trim() === '') {
+                            this.result = '—';
+                            this.error = false;
+                            return;
+                        }
+                        
+                        try {
+                            const res = math.evaluate(this.formulaValue, { x: Number(this.testInput) });
+                            if (typeof res !== 'number' || !isFinite(res)) {
+                                this.result = 'Invalid result';
+                                this.error = true;
+                            } else {
+                                this.result = parseFloat(res.toPrecision(10)).toString();
+                                this.error = false;
+                            }
+                        } catch (e) {
+                            this.result = 'Error: ' + e.message;
+                            this.error = true;
+                        }
+                    }
+                }))
+            });
+        </script>
+
         <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
         <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
         <script src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>

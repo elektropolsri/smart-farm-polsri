@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 
 class UserController extends Controller
 {
@@ -49,6 +50,7 @@ class UserController extends Controller
             return redirect()->back()->with('success', 'User created successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Failed to create user: ' . $e->getMessage());
 
             return redirect()->back()->withErrors(['error' => 'Failed to create user. Please try again.'])->withInput()
                 ->with('show_create_modal', true);
@@ -96,6 +98,7 @@ class UserController extends Controller
             return redirect()->route('users.index')->with('success', 'User updated successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Failed to update user: ' . $e->getMessage());
             return redirect()->back()->withErrors(['error' => 'Failed to update user. Please try again.'])
                 ->withInput();
         }
@@ -117,6 +120,7 @@ class UserController extends Controller
             return redirect()->back()->with('success', 'User deleted successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Failed to delete user: ' . $e->getMessage());
 
             return redirect()->back()->withErrors(['error' => 'Failed to delete user. Please try again.']);
         }

@@ -12,7 +12,7 @@
 
     <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
 
-        <form method="POST" action="{{ route('nodes.update', $node->id) }}" class="p-6 space-y-4">
+        <form method="POST" action="{{ route('nodes.update', $node->id) }}" class="p-6 space-y-4" x-data="{ protocol: '{{ old('protocol_type', $node->protocol_type ?? 'MQTT') }}' }">
             @csrf
             @method('PUT')
 
@@ -55,8 +55,27 @@
                 </div>
             </div>
 
+            <!-- Protocol Type -->
+            <div>
+                <x-input-label :value="__('Protocol Type')" required class="text-xs mb-2" />
+                <div class="grid grid-cols-2 gap-4">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="protocol_type" value="MQTT" x-model="protocol" class="peer sr-only">
+                        <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-center transition-all peer-checked:border-primary-500 peer-checked:bg-primary-50 dark:border-slate-700 dark:bg-slate-800 dark:peer-checked:border-primary-500 dark:peer-checked:bg-primary-500/10">
+                            <span class="block text-sm font-bold text-slate-700 dark:text-slate-200">MQTT</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="protocol_type" value="MODBUS_TCP" x-model="protocol" class="peer sr-only">
+                        <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-center transition-all peer-checked:border-indigo-500 peer-checked:bg-indigo-50 dark:border-slate-700 dark:bg-slate-800 dark:peer-checked:border-indigo-500 dark:peer-checked:bg-indigo-500/10">
+                            <span class="block text-sm font-bold text-slate-700 dark:text-slate-200">Modbus TCP</span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
             <!-- MQTT & Filters -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div x-show="protocol === 'MQTT'" x-transition class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="md:col-span-2">
                     <x-input-label for="mqtt_topic" :value="__('MQTT Topic')" required />
                     <x-text-input id="mqtt_topic" class="block mt-1 w-full font-mono text-sm" type="text" name="mqtt_topic"
@@ -76,6 +95,34 @@
                     <x-text-input id="filter_value" class="block mt-1 w-full font-mono text-sm" type="text" name="filter_value"
                         :value="old('filter_value', $node->filter_value)" placeholder="e.g. 71c8d219c4" />
                     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">The specific ID value to match within the payload.</p>
+                </div>
+            </div>
+
+            <!-- Modbus Config -->
+            <div x-show="protocol === 'MODBUS_TCP'" x-transition class="grid grid-cols-1 md:grid-cols-2 gap-6" style="display: none;">
+                <div class="md:col-span-1">
+                    <x-input-label for="modbus_ip" :value="__('Modbus IP Address')" required />
+                    <x-text-input id="modbus_ip" class="block mt-1 w-full font-mono text-sm" type="text" name="modbus_ip"
+                        :value="old('modbus_ip', $node->modbus_ip)" placeholder="192.168.1.100" />
+                    <x-input-error :messages="$errors->get('modbus_ip')" class="mt-2" />
+                </div>
+                <div class="md:col-span-1">
+                    <x-input-label for="modbus_port" :value="__('Modbus Port')" required />
+                    <x-text-input id="modbus_port" class="block mt-1 w-full font-mono text-sm" type="number" name="modbus_port"
+                        :value="old('modbus_port', $node->modbus_port ?? 502)" />
+                    <x-input-error :messages="$errors->get('modbus_port')" class="mt-2" />
+                </div>
+                <div class="md:col-span-1">
+                    <x-input-label for="modbus_unit_id" :value="__('Unit ID / Slave ID')" required />
+                    <x-text-input id="modbus_unit_id" class="block mt-1 w-full" type="number" name="modbus_unit_id"
+                        :value="old('modbus_unit_id', $node->modbus_unit_id ?? 1)" />
+                    <x-input-error :messages="$errors->get('modbus_unit_id')" class="mt-2" />
+                </div>
+                <div class="md:col-span-1">
+                    <x-input-label for="modbus_polling_interval" :value="__('Polling Interval (ms)')" required />
+                    <x-text-input id="modbus_polling_interval" class="block mt-1 w-full" type="number" name="modbus_polling_interval"
+                        :value="old('modbus_polling_interval', $node->modbus_polling_interval ?? 3000)" />
+                    <x-input-error :messages="$errors->get('modbus_polling_interval')" class="mt-2" />
                 </div>
             </div>
 

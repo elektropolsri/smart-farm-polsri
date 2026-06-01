@@ -28,7 +28,7 @@ class StoreAreaRequest extends FormRequest
             'name' => [
                 'required',
                 'string',
-                'max:255',
+                'max:20',
                 Rule::unique('areas', 'name')->whereNull('deleted_at')
             ],
         ];

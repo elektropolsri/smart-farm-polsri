@@ -137,6 +137,7 @@ class AlarmRuleController extends Controller
             return redirect()->back()->with('success', 'Alarm rule deleted successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Failed to delete alarm rule: ' . $e->getMessage());
             return redirect()->back()
                 ->withErrors(['error' => 'Failed to delete alarm rule.']);
         }

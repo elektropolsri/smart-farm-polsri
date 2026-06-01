@@ -44,6 +44,7 @@ class AreaController extends Controller
             return redirect()->back()->with('success', 'Area created successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Failed to create area: ' . $e->getMessage());
 
             return redirect()->back()->withErrors(['error' => 'Failed to create area. Please try again.'])->withInput()
                 ->with('show_create_modal', true);
@@ -84,6 +85,7 @@ class AreaController extends Controller
             return redirect()->route('areas.index')->with('success', 'Area updated successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Failed to update area: ' . $e->getMessage());
 
             return redirect()->back()
                 ->withErrors(['error' => 'Failed to update area. Please try again.'])
@@ -107,6 +109,7 @@ class AreaController extends Controller
             return redirect()->back()->with('success', 'Area deleted successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Failed to delete area: ' . $e->getMessage());
 
             return redirect()->back()->withErrors(['error' => 'Failed to delete area. Please try again.']);
         }

@@ -15,6 +15,10 @@
         <x-error-alert message="{{ $message }}" />
     @enderror
 
+    @if ($errors->any() && !$errors->has('error'))
+        <x-error-alert message="Validation failed. Please check your inputs and try again." />
+    @endif
+
     <div x-data="alarmRulesPage()"
         x-init="$watch('createModal', value => window.setModalPageScrollLock(value || deleteModal)); $watch('deleteModal', value => window.setModalPageScrollLock(createModal || value))">
         
@@ -220,7 +224,7 @@
         <script>
             function alarmRulesPage() {
                 return {
-                    createModal: {{ session('show_create_modal') ? 'true' : 'false' }},
+                    createModal: {{ $errors->any() || session('show_create_modal') ? 'true' : 'false' }},
                     deleteModal: false,
                     ruleId: null,
                     thresholds: [{ label: '', operator: '>=', value: '', color: '#f59e0b' }],

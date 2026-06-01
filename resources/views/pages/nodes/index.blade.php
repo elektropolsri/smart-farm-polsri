@@ -20,7 +20,11 @@
         <x-error-alert message="{{ $message }}" />
     @enderror
 
-    <div x-data="{ createModal: {{ session('show_create_modal') ? 'true' : 'false' }}, deleteModal: false, nodeId: null }"
+    @if ($errors->any() && !$errors->has('error'))
+        <x-error-alert message="Validation failed. Please check your inputs and try again." />
+    @endif
+
+    <div x-data="{ createModal: {{ $errors->any() || session('show_create_modal') ? 'true' : 'false' }}, deleteModal: false, nodeId: null }"
         x-init="$watch('createModal', value => window.setModalPageScrollLock(value || deleteModal)); $watch('deleteModal', value => window.setModalPageScrollLock(createModal || value))">
         
         <!-- Table Section (Premium Tailwind) -->
@@ -55,7 +59,7 @@
                             <tr class="text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider font-bold">
                                 <th class="px-4 py-3 text-center w-12">#</th>
                                 <th class="px-4 py-3 text-left">Sensor Device Details</th>
-                                <th class="px-4 py-3 text-left">MQTT Config</th>
+                                <th class="px-4 py-3 text-left">Protocol & Config</th>
                                 <th class="px-4 py-3 text-center">Status</th>
                                 <th class="px-4 py-3 text-center w-24">Action</th>
                             </tr>
@@ -74,12 +78,21 @@
                                     </td>
                                     <td class="px-4 py-4 border-y border-slate-100 dark:border-slate-800">
                                         <div class="flex flex-col gap-1">
-                                            <code class="text-[11px] text-primary-600 dark:text-primary-400 font-mono font-bold">{{ $node->mqtt_topic }}</code>
-                                            @if($node->filter_key)
-                                                <div class="flex items-center gap-1.5">
-                                                    <span class="text-[10px] text-slate-400 italic">Filter:</span>
-                                                    <code class="text-[10px] bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">{{ $node->filter_key }}={{ $node->filter_value }}</code>
+                                            @if($node->protocol_type === 'MODBUS_TCP')
+                                                <span class="inline-flex w-fit items-center px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-widest bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-200">MODBUS TCP</span>
+                                                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                                                    <p>IP: <code class="font-mono text-indigo-600 dark:text-indigo-400 font-bold">{{ $node->modbus_ip }}:{{ $node->modbus_port }}</code></p>
+                                                    <p>Unit ID: {{ $node->modbus_unit_id }} | Interval: {{ $node->modbus_polling_interval }}ms</p>
                                                 </div>
+                                            @else
+                                                <span class="inline-flex w-fit items-center px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-widest bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200">MQTT</span>
+                                                <code class="text-[11px] text-primary-600 dark:text-primary-400 font-mono font-bold mt-1">{{ $node->mqtt_topic }}</code>
+                                                @if($node->filter_key)
+                                                    <div class="flex items-center gap-1.5 mt-1">
+                                                        <span class="text-[10px] text-slate-400 italic">Filter:</span>
+                                                        <code class="text-[10px] bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">{{ $node->filter_key }}={{ $node->filter_value }}</code>
+                                                    </div>
+                                                @endif
                                             @endif
                                         </div>
                                     </td>
@@ -126,10 +139,28 @@
                         </button>
                     </div>
 
-                    <form method="POST" action="{{ route('nodes.store') }}" class="flex min-h-0 flex-1 flex-col overflow-hidden">
+                    <form method="POST" action="{{ route('nodes.store') }}" class="flex min-h-0 flex-1 flex-col overflow-hidden" x-data="{ protocol: 'MQTT' }">
                         @csrf
                         <input type="hidden" name="is_active" value="1">
                         <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-8 py-6">
+                        
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Protocol Type</label>
+                            <div class="grid grid-cols-2 gap-4">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="protocol_type" value="MQTT" x-model="protocol" class="peer sr-only">
+                                    <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-center transition-all peer-checked:border-primary-500 peer-checked:bg-primary-50 dark:border-slate-700 dark:bg-slate-800 dark:peer-checked:border-primary-500 dark:peer-checked:bg-primary-500/10">
+                                        <span class="block text-sm font-bold text-slate-700 dark:text-slate-200">MQTT</span>
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="protocol_type" value="MODBUS_TCP" x-model="protocol" class="peer sr-only">
+                                    <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-center transition-all peer-checked:border-indigo-500 peer-checked:bg-indigo-50 dark:border-slate-700 dark:bg-slate-800 dark:peer-checked:border-indigo-500 dark:peer-checked:bg-indigo-500/10">
+                                        <span class="block text-sm font-bold text-slate-700 dark:text-slate-200">Modbus TCP</span>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
                         <div class="grid grid-cols-2 gap-4">
                             <div class="col-span-2">
                                 <label for="name" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Sensor Device Name <span class="text-red-500">*</span></label>
@@ -146,24 +177,48 @@
                             </div>
                         </div>
 
-                        <div>
-                            <label for="mqtt_topic" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">MQTT Topic <span class="text-red-500">*</span></label>
-                            <input id="mqtt_topic" type="text" name="mqtt_topic" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-[13px] font-mono focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white" placeholder="sensor/topic/path">
+                        <!-- MQTT Configuration -->
+                        <div x-show="protocol === 'MQTT'" x-transition class="space-y-4">
+                            <div>
+                                <label for="mqtt_topic" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">MQTT Topic <span class="text-red-500">*</span></label>
+                                <input id="mqtt_topic" type="text" name="mqtt_topic" :required="protocol === 'MQTT'" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-[13px] font-mono focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white" placeholder="sensor/topic/path">
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label for="filter_key" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Filter Key</label>
+                                    <input id="filter_key" type="text" name="filter_key" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-[13px] font-mono focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white" placeholder="e.g. devEUI">
+                                </div>
+                                <div>
+                                    <label for="filter_value" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Filter Value</label>
+                                    <input id="filter_value" type="text" name="filter_value" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-[13px] font-mono focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white" placeholder="e.g. ABC123">
+                                </div>
+                            </div>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-4">
-                            <div>
-                                <label for="filter_key" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Filter Key</label>
-                                <input id="filter_key" type="text" name="filter_key" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-[13px] font-mono focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white" placeholder="e.g. devEUI">
+                        <!-- Modbus Configuration -->
+                        <div x-show="protocol === 'MODBUS_TCP'" x-transition class="space-y-4" style="display: none;">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label for="modbus_ip" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Modbus IP Address <span class="text-red-500">*</span></label>
+                                    <input id="modbus_ip" type="text" name="modbus_ip" :required="protocol === 'MODBUS_TCP'" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-[13px] font-mono focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all outline-none dark:text-white" placeholder="192.168.1.100">
+                                </div>
+                                <div>
+                                    <label for="modbus_port" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Port</label>
+                                    <input id="modbus_port" type="number" name="modbus_port" value="502" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-[13px] font-mono focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all outline-none dark:text-white">
+                                </div>
                             </div>
-                            <div>
-                                <label for="filter_value" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Filter Value</label>
-                                <input id="filter_value" type="text" name="filter_value" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-[13px] font-mono focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white" placeholder="e.g. ABC123">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label for="modbus_unit_id" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Unit ID / Slave ID</label>
+                                    <input id="modbus_unit_id" type="number" name="modbus_unit_id" value="1" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all outline-none dark:text-white">
+                                </div>
+                                <div>
+                                    <label for="modbus_polling_interval" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Polling Interval (ms)</label>
+                                    <input id="modbus_polling_interval" type="number" name="modbus_polling_interval" value="3000" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all outline-none dark:text-white">
+                                </div>
                             </div>
                         </div>
-
-
-
 
                         </div>
 

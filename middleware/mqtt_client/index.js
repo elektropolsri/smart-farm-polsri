@@ -1,10 +1,12 @@
 import mqtt from "mqtt";
 import { io } from "socket.io-client";
-import axios from "axios";
 import dotenv from "dotenv";
 dotenv.config({ path: "../../.env" });
 
 import { logger } from "./utils/logger.js";
+import { createApiClient, createConnectionLogger, createDataSender } from "../shared/api.js";
+import { createAlarmEngine } from "../shared/alarm.js";
+import { applyFormula } from "../shared/formula.js";
 
 let isShuttingDown = false;
 let mqttClient = null;
@@ -16,44 +18,17 @@ let topicDeviceMap = new Map();
 let subscribedTopics = new Set();
 let lastDbLogMap = new Map(); // Track last DB log per sensor to throttle logging
 
-// Alarm system caches
-let alarmRulesMap = new Map(); // deviceId -> { thresholds: [...] }
-let deviceAlarmState = new Map(); // deviceId -> lastAlarmLabel (for state-change detection)
-let deviceCooldowns = new Map(); // deviceId -> earliestNextAllowedTimeMs
-
 // Configuration Constants
 const DB_LOG_INTERVAL =
     (parseInt(process.env.DB_LOG_INTERVAL_SECONDS) || 120) * 1000; // Default 2 minutes
 const HEALTH_CHECK_INTERVAL = 30000;
 
-// ensuring that only authorized mqtt.js services can access specific API endpoints by including an API key with each request.
-const API_KEY = process.env.MQTT_SERVICE_API_KEY;
+// ─── Shared Module Initialization ────────────────────────────────────
 
-const apiRequest = axios.create({
-    baseURL: process.env.APP_URL + "/api",
-    headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        "X-API-Key": API_KEY,
-    },
-});
-
-/**
- * Log a connection event to the database via the Laravel API.
- * Fire-and-forget — failures are logged locally but never block the main flow.
- */
-async function logConnectionEvent(service, event, message, metadata = null) {
-    try {
-        await apiRequest.post("/connection-logs", {
-            service,
-            event,
-            message,
-            metadata,
-        });
-    } catch (err) {
-        logger.warn(`⚠️ Failed to log connection event: ${err.message}`);
-    }
-}
+const apiRequest = createApiClient();
+const logConnectionEvent = createConnectionLogger(apiRequest, logger);
+const sendDataToAPI = createDataSender(apiRequest, logger);
+const alarm = createAlarmEngine(apiRequest, logger);
 
 // MQTT Configuration
 const config = {
@@ -90,12 +65,6 @@ const wsConfig = {
  * - If valuePath is "level_a", return payload.level_a
  * - If valuePath is "sensors.level_a", return payload.sensors.level_a
  */
-/**
- * Extract a value from a payload using a dot-notation path.
- * - If valuePath is null/empty, treat the entire payload as a raw number.
- * - If valuePath is "level_a", return payload.level_a
- * - If valuePath is "sensors.level_a", return payload.sensors.level_a
- */
 function extractValue(payload, valuePath) {
     if (!valuePath) {
         // Raw value — payload might be a number, string-number, or the parsed JSON itself
@@ -112,6 +81,18 @@ function extractValue(payload, valuePath) {
     }, payload);
 
     if (value === undefined || value === null) return null;
+    
+    // Handle cases where the value is an array (e.g., [112])
+    if (Array.isArray(value)) {
+        return typeof value[0] === "number" ? value[0] : parseFloat(value[0]);
+    }
+    
+    // Handle cases where the value is a stringified array or contains brackets (e.g., "[112]")
+    if (typeof value === "string") {
+        const cleanStr = value.replace(/[\[\]"]/g, "");
+        return parseFloat(cleanStr);
+    }
+    
     return typeof value === "number" ? value : parseFloat(value);
 }
 
@@ -150,6 +131,8 @@ async function loadSubscriptions() {
                     value_path: device.value_path,
 
                     unit: device.unit,
+                    value_formula: device.value_formula,
+                    display_decimals: device.display_decimals,
                 })),
             });
 
@@ -190,199 +173,6 @@ async function loadSubscriptions() {
         );
     } catch (error) {
         logger.error("❌ Failed to load subscriptions:", error.message);
-    }
-}
-
-/**
- * Fetch alarm rules from Laravel API and cache them.
- */
-async function loadAlarmRules() {
-    try {
-        logger.info("🔔 Fetching alarm rules from API...");
-        const { data } = await apiRequest.get("/alarm-rules-internal", {
-            timeout: 10000,
-        });
-
-        const newMap = new Map();
-        for (const rule of data) {
-            if (
-                rule.device_id &&
-                rule.thresholds &&
-                rule.thresholds.length > 0
-            ) {
-                newMap.set(rule.device_id, {
-                    thresholds: rule.thresholds,
-                    deviceName:
-                        rule.device?.name || `Device #${rule.device_id}`,
-                    deviceUnit: rule.device?.unit || "",
-                    cooldown_seconds: rule.cooldown_seconds || 0,
-                    message_template: rule.message_template || null,
-                });
-            }
-        }
-
-        alarmRulesMap = newMap;
-        logger.info(`✅ Loaded ${alarmRulesMap.size} alarm rules.`);
-    } catch (error) {
-        logger.error("❌ Failed to load alarm rules:", error.message);
-    }
-}
-
-/**
- * Evaluate alarm level for a device based on its dynamic thresholds.
- * Thresholds are evaluated from highest value to lowest (most dangerous first).
- * Returns the matching threshold object or null.
- */
-function evaluateAlarm(deviceId, value) {
-    const rule = alarmRulesMap.get(deviceId);
-    if (!rule) return null;
-
-    // Sort thresholds by value descending to match highest level first
-    const sorted = [...rule.thresholds].sort(
-        (a, b) => parseFloat(b.value) - parseFloat(a.value),
-    );
-
-    for (const threshold of sorted) {
-        const thresholdValue = parseFloat(threshold.value);
-        let matched = false;
-
-        switch (threshold.operator) {
-            case ">=":
-                matched = value >= thresholdValue;
-                break;
-            case ">":
-                matched = value > thresholdValue;
-                break;
-            case "<=":
-                matched = value <= thresholdValue;
-                break;
-            case "<":
-                matched = value < thresholdValue;
-                break;
-            case "==":
-                matched = value === thresholdValue;
-                break;
-        }
-
-        if (matched) return threshold;
-    }
-
-    // If nothing matched any defined rules (e.g. value drops below all thresholds),
-    // it means it's in a safe state. We return a fallback entry.
-    // Note: This label is internal only — the UI uses `isFallback` flag, not the label name.
-    return {
-        label: "Safe",
-        value: value,
-        operator: "fallback",
-        color: "#22c55e",
-    };
-}
-
-/**
- * Check alarm state change and emit/log if changed.
- * Uses SMART COOLDOWN: escalations (higher threshold value) always fire immediately,
- * de-escalations (lower threshold value or safe fallback) are suppressed during cooldown.
- * Severity is based purely on the numeric threshold value, so label names are irrelevant.
- */
-async function checkAlarm(deviceId, deviceName, value, unit) {
-    const result = evaluateAlarm(deviceId, value);
-    if (!result) return;
-
-    const previousLevel = deviceAlarmState.get(deviceId);
-    const currentLevel = result.label;
-
-    // Only fire on state change
-    if (currentLevel === previousLevel) {
-        logger.info(
-            `ℹ️ [Trace: Alarm] State unchanged for ${deviceName}: remains at '${currentLevel}'`,
-        );
-        return;
-    }
-
-    const rule = alarmRulesMap.get(deviceId);
-
-    // SMART COOLDOWN LOGIC (label-agnostic, purely numeric):
-    // Fallback (safe state) has thresholdValue = 0, defined thresholds use their actual value.
-    const currentThresholdValue =
-        result.operator === "fallback" ? 0 : parseFloat(result.value);
-    const prevState = deviceAlarmState.get(`${deviceId}_thresholdValue`) || 0;
-    const isEscalation = currentThresholdValue > prevState;
-
-    const isSafeState = result.operator === "fallback";
-    const now = Date.now();
-    const cooldownUntil = deviceCooldowns.get(deviceId) || 0;
-
-    // ALARM TRIGGER CONDITIONS:
-    // 1. If it's an escalation (higher threshold) → FIRE (Bypass cooldown)
-    // 2. If it's returning to 'Safe' state → FIRE (Bypass cooldown)
-    // 3. If cooldown has expired → FIRE
-    // Otherwise → SUPPRESS (Still in danger zone but didn't get worse, or just jitter)
-    if (!isEscalation && !isSafeState && now < cooldownUntil) {
-        logger.warn(
-            `⚠️ [Trace: Alarm] Suppressed for ${deviceName}: Cooldown active (wait ${Math.round((cooldownUntil - now) / 1000)}s)`,
-        );
-        return;
-    }
-
-    // Apply / reset cooldown window
-    if (rule && rule.cooldown_seconds > 0) {
-        deviceCooldowns.set(deviceId, now + rule.cooldown_seconds * 1000);
-    }
-
-    deviceAlarmState.set(deviceId, currentLevel);
-    deviceAlarmState.set(`${deviceId}_thresholdValue`, currentThresholdValue);
-
-    // Build dynamic message from user template or use default
-    let message = `${deviceName}: ${value} ${unit} → ${currentLevel}`;
-    if (rule && rule.message_template) {
-        message = rule.message_template
-            .replace(/:device/g, deviceName)
-            .replace(/:value/g, value)
-            .replace(/:unit/g, unit)
-            .replace(/:level/g, currentLevel);
-    }
-
-    if (isSafeState) {
-        logger.info(
-            `✅ SAFE [${deviceName}] value=${value} ${unit} — returned below all thresholds`,
-        );
-    } else {
-        logger.info(`🔔 ALARM [${currentLevel}] ${message}`);
-    }
-
-    // Emit to WebSocket for real-time toast
-    // SOP Requires: 'Return to Safe' MUST be fired immediately so mobile app can clear/update UI.
-    if (socketClient?.connected) {
-        socketClient.emit("alarm_data", {
-            deviceId,
-            deviceName,
-            value,
-            unit,
-            alarmLevel: currentLevel,
-            color: result.color,
-            message,
-            isFallback: isSafeState,
-            timestamp: new Date().toISOString(),
-        });
-    }
-
-    // Safe state: DO NOT log to database (prevent DB spam)
-    // Only actual threshold violations should be recorded.
-    if (isSafeState) {
-        return;
-    }
-
-    // Log to database via API (this triggers the Laravel Observer -> FCM Push)
-    try {
-        await apiRequest.post("/alarm-logs", {
-            device_id: deviceId,
-            alarm_level: currentLevel,
-            value: value,
-            message: message,
-        });
-        logger.info(`💾 Alarm successfully saved to DB for device ${deviceId}`);
-    } catch (error) {
-        logger.error("❌ Failed to log alarm:", error.message);
     }
 }
 
@@ -448,17 +238,18 @@ async function handleMQTTMessage(topic, message) {
 
         // Feature 1: Process Sensors belonging to the filtered Node
         for (const device of node.devices) {
-            const value = extractValue(payload, device.value_path);
+            const rawValue = extractValue(payload, device.value_path);
+            const value = applyFormula(rawValue, device.value_formula);
 
             if (value === null || isNaN(value)) {
                 logger.warn(
-                    `⚠️ [Trace: Parse] Failed to extract numeric value for ${device.name} using path '${device.value_path}'`,
+                    `⚠️ [Trace: Parse] Failed to extract or compute numeric value for ${device.name} using path '${device.value_path}'`,
                 );
                 continue;
             }
 
             // Evaluate current alarm state for this value (for real-time badge display)
-            const alarmResult = evaluateAlarm(device.id, value);
+            const alarmResult = alarm.evaluate(device.id, value);
 
             // Build enriched payload for WebSocket and API
             const enrichedPayload = {
@@ -476,6 +267,7 @@ async function handleMQTTMessage(topic, message) {
                 isFallback: alarmResult
                     ? alarmResult.operator === "fallback"
                     : true,
+                displayDecimals: device.display_decimals,
             };
 
             // Send to API for logging (Throttled per 2 minutes)
@@ -493,7 +285,7 @@ async function handleMQTTMessage(topic, message) {
                 logger.info(
                     `📡 [${node.nodeName}] ${device.name}: ${value} ${device.unit}`,
                 );
-                socketClient.emit("mqtt_data", enrichedPayload);
+                socketClient.emit("driver_data", enrichedPayload);
                 lastMessageTime = Date.now();
             } else {
                 logger.warn(
@@ -502,36 +294,8 @@ async function handleMQTTMessage(topic, message) {
             }
 
             // Feature 2: Alarm Evaluation (state-change only)
-            checkAlarm(device.id, device.name, value, device.unit);
+            alarm.check(device.id, device.name, value, device.unit, socketClient, device.display_decimals);
         }
-    }
-}
-
-async function sendDataToAPI(dataBuffer) {
-    try {
-        const response = await apiRequest.post("/device-readings", dataBuffer);
-
-        if (response.status === 200 || response.status === 201) {
-            logger.info(
-                `💾 Reading successfully saved to DB (Device: ${dataBuffer.device_id}, Value: ${dataBuffer.value})`,
-            );
-            return true;
-        } else {
-            logger.error(`❌ API returned status: ${response.status}`);
-            return false;
-        }
-    } catch (error) {
-        logger.error("❌ Failed to send data to API:", error.message);
-
-        // Log detail error untuk debugging
-        if (error.response) {
-            logger.error(`API Error Status: ${error.response.status}`);
-            logger.error(`API Error Data:`, error.response.data);
-        } else if (error.request) {
-            logger.error("No response received from API");
-        }
-
-        return false;
     }
 }
 
@@ -626,7 +390,7 @@ function initWebSocket() {
     socketClient.on("reload_subscriptions", async () => {
         logger.info("🔄 Received reload_subscriptions signal, refreshing...");
         await loadSubscriptions();
-        await loadAlarmRules();
+        await alarm.loadRules();
     });
 }
 
@@ -700,4 +464,4 @@ initWebSocket();
 startHealthCheck();
 
 // Load alarm rules after a short delay to ensure connections are ready
-setTimeout(() => loadAlarmRules(), 3000);
+setTimeout(() => alarm.loadRules(), 3000);

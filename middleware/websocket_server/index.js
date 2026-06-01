@@ -66,14 +66,14 @@ io.on("connection", (socket) => {
         });
     }
 
-    // Handle MQTT data from bridge
-    socket.on("mqtt_data", (data) => {
+    // Handle sensor data from driver bridges (MQTT, Modbus, etc.)
+    socket.on("driver_data", (data) => {
         messageStats.total++;
         messageStats.lastReceived = new Date().toISOString();
 
         if (!data || typeof data !== "object" || !data.deviceId) {
             logger.warn(
-                `⚠️ [Trace: WebSocket] Dropped invalid mqtt_data payload`,
+                `⚠️ [Trace: WebSocket] Dropped invalid driver_data payload`,
             );
             return;
         }
@@ -87,7 +87,7 @@ io.on("connection", (socket) => {
         socket.broadcast.emit("sensor_data", data);
     });
 
-    // Handle alarm data from mqtt_client bridge
+    // Handle alarm data from driver bridges (MQTT, Modbus, etc.)
     socket.on("alarm_data", (data) => {
         if (!data || typeof data !== "object" || !data.deviceId) {
             logger.warn(

@@ -54,6 +54,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
 Route::middleware('auth.api-key')->group(function () {
     Route::get('/mqtt-subscriptions', [DeviceController::class, 'mqttSubscriptions']);
+    Route::get('/modbus-subscriptions', [DeviceController::class, 'modbusSubscriptions']);
     Route::post('/device-readings', [DeviceReadingController::class, 'store']);
 
     // Alarm Sub-system (mqtt_client)

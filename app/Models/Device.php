@@ -15,6 +15,19 @@ class Device extends Model
         'name',
         'value_path',
         'unit',
+        'value_formula',
+        'display_decimals',
+        'modbus_register_address',
+        'modbus_register_type',
+        'modbus_data_type',
+        'modbus_scale',
+        'is_active',
+    ];
+
+    protected $casts = [
+        'modbus_register_address' => 'integer',
+        'modbus_scale' => 'float',
+        'display_decimals' => 'integer',
     ];
 
     public function node(): BelongsTo

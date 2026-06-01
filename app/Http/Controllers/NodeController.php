@@ -25,20 +25,29 @@ class NodeController extends Controller
         $request->validate([
             'area_id' => 'nullable|exists:areas,id',
             'name' => 'required|string|max:255',
-            'mqtt_topic' => 'required|string|max:255',
+            'protocol_type' => 'required|in:MQTT,MODBUS_TCP',
+            'mqtt_topic' => 'nullable|required_if:protocol_type,MQTT|string|max:255',
             'filter_key' => 'nullable|string|max:255',
             'filter_value' => 'nullable|string|max:255',
+            'modbus_ip' => 'nullable|required_if:protocol_type,MODBUS_TCP|string|max:255',
+            'modbus_port' => 'nullable|integer',
+            'modbus_unit_id' => 'nullable|integer',
+            'modbus_polling_interval' => 'nullable|integer',
             'is_active' => 'boolean',
         ]);
 
         DB::beginTransaction();
         try {
-            Node::create($request->only(['area_id', 'name', 'mqtt_topic', 'filter_key', 'filter_value', 'is_active']));
+            Node::create($request->only([
+                'area_id', 'name', 'protocol_type', 'mqtt_topic', 'filter_key', 'filter_value', 
+                'modbus_ip', 'modbus_port', 'modbus_unit_id', 'modbus_polling_interval', 'is_active'
+            ]));
             DB::commit();
             $this->triggerReload();
             return redirect()->back()->with('success', 'Sensor device created successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Failed to create Node: ' . $e->getMessage());
             return redirect()->back()->withErrors(['error' => 'Failed to create sensor device.'])->withInput();
         }
     }
@@ -72,21 +81,30 @@ class NodeController extends Controller
         $request->validate([
             'area_id' => 'nullable|exists:areas,id',
             'name' => 'required|string|max:255',
-            'mqtt_topic' => 'required|string|max:255',
+            'protocol_type' => 'required|in:MQTT,MODBUS_TCP',
+            'mqtt_topic' => 'nullable|required_if:protocol_type,MQTT|string|max:255',
             'filter_key' => 'nullable|string|max:255',
             'filter_value' => 'nullable|string|max:255',
+            'modbus_ip' => 'nullable|required_if:protocol_type,MODBUS_TCP|string|max:255',
+            'modbus_port' => 'nullable|integer',
+            'modbus_unit_id' => 'nullable|integer',
+            'modbus_polling_interval' => 'nullable|integer',
             'is_active' => 'boolean',
         ]);
 
         DB::beginTransaction();
         try {
             $node = Node::findOrFail($id);
-            $node->update($request->only(['area_id', 'name', 'mqtt_topic', 'filter_key', 'filter_value', 'is_active']));
+            $node->update($request->only([
+                'area_id', 'name', 'protocol_type', 'mqtt_topic', 'filter_key', 'filter_value',
+                'modbus_ip', 'modbus_port', 'modbus_unit_id', 'modbus_polling_interval', 'is_active'
+            ]));
             DB::commit();
             $this->triggerReload();
             return redirect()->route('nodes.index')->with('success', 'Sensor device updated successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Failed to update Node: ' . $e->getMessage());
             return redirect()->back()->withErrors(['error' => 'Failed to update sensor device.'])->withInput();
         }
     }
@@ -102,6 +120,7 @@ class NodeController extends Controller
             return redirect()->back()->with('success', 'Sensor device deleted successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Failed to delete sensor device: ' . $e->getMessage());
             return redirect()->back()->withErrors(['error' => 'Failed to delete sensor device.']);
         }
     }
