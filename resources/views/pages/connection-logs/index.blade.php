@@ -11,6 +11,10 @@
         </style>
     @endpush
 
+    @php
+        $connectionExportColumns = [0, 1, 2, 3, 4];
+    @endphp
+
     <div x-data="{ pageName: `Connection Logs` }">
         <x-breadcrumb />
     </div>
@@ -28,9 +32,6 @@
                 <p class="text-sm text-slate-500 dark:text-slate-400">Monitor MQTT and WebSocket connection health</p>
             </div>
             <div class="flex items-center gap-2">
-                <span class="px-3 py-1 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold">
-                    Total: {{ count($logs) }} records
-                </span>
                 @if ($showingToday)
                     <span class="px-3 py-1 bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300 rounded-lg text-xs font-bold animate-pulse">
                         📅 Today Only
@@ -39,7 +40,7 @@
             </div>
         </div>
 
-        <form id="filterForm" method="GET" action="{{ route('connection-logs.index') }}" class="grid grid-cols-1 md:grid-cols-5 gap-5 items-end">
+        <form id="filterForm" class="grid grid-cols-1 md:grid-cols-5 gap-5 items-end">
             <div class="space-y-2">
                 <label for="serviceFilter" class="block text-sm font-semibold text-slate-700 dark:text-slate-300">Service</label>
                 <select id="serviceFilter" name="service" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white">
@@ -66,13 +67,13 @@
 
             <div class="space-y-2">
                 <label for="startDate" class="block text-sm font-semibold text-slate-700 dark:text-slate-300">Start Date</label>
-                <input type="date" id="startDate" name="start_date" class="datepicker w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white"
+                <input type="text" id="startDate" name="start_date" class="datepicker w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white"
                     value="{{ request('start_date') }}" placeholder="Select start date">
             </div>
 
             <div class="space-y-2">
                 <label for="endDate" class="block text-sm font-semibold text-slate-700 dark:text-slate-300">End Date</label>
-                <input type="date" id="endDate" name="end_date" class="datepicker w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white"
+                <input type="text" id="endDate" name="end_date" class="datepicker w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white"
                     value="{{ request('end_date') }}" placeholder="Select end date">
             </div>
 
@@ -95,12 +96,15 @@
                     <h3 class="text-xl font-bold text-slate-900 dark:text-white">Connection Health Log</h3>
                     <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Track MQTT broker and WebSocket server connectivity events</p>
                 </div>
-                <button onclick="refreshTable()" class="inline-flex items-center px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-sm">
-                    <svg class="w-4 h-4 mr-2 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                    Refresh
-                </button>
+                <div class="flex items-center gap-3">
+                    <div id="exportButtonsContainer" class="flex gap-2"></div>
+                    <button onclick="refreshTable()" class="inline-flex items-center px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-sm">
+                        <svg class="w-4 h-4 mr-2 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        Refresh
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -117,53 +121,6 @@
                         </tr>
                     </thead>
                     <tbody class="space-y-4">
-                        @foreach ($logs as $index => $log)
-                            @php
-                                $eventColors = [
-                                    'connected'    => ['bg' => 'bg-emerald-100 dark:bg-emerald-900/30', 'text' => 'text-emerald-700 dark:text-emerald-300', 'dot' => 'bg-emerald-500'],
-                                    'disconnected' => ['bg' => 'bg-red-100 dark:bg-red-900/30',        'text' => 'text-red-700 dark:text-red-300',        'dot' => 'bg-red-500'],
-                                    'error'        => ['bg' => 'bg-red-100 dark:bg-red-900/30',        'text' => 'text-red-700 dark:text-red-300',        'dot' => 'bg-red-500'],
-                                    'reconnecting' => ['bg' => 'bg-amber-100 dark:bg-amber-900/30',    'text' => 'text-amber-700 dark:text-amber-300',    'dot' => 'bg-amber-500'],
-                                    'offline'      => ['bg' => 'bg-slate-100 dark:bg-slate-800',       'text' => 'text-slate-600 dark:text-slate-400',    'dot' => 'bg-slate-400'],
-                                    'shutdown'     => ['bg' => 'bg-purple-100 dark:bg-purple-900/30',  'text' => 'text-purple-700 dark:text-purple-300',  'dot' => 'bg-purple-500'],
-                                    'started'      => ['bg' => 'bg-blue-100 dark:bg-blue-900/30',      'text' => 'text-blue-700 dark:text-blue-300',      'dot' => 'bg-blue-500'],
-                                ];
-                                $color = $eventColors[$log->event] ?? ['bg' => 'bg-slate-100 dark:bg-slate-800', 'text' => 'text-slate-600 dark:text-slate-400', 'dot' => 'bg-slate-400'];
-
-                                $serviceIcons = [
-                                    'mqtt_client'      => '📡',
-                                    'websocket_server' => '🔌',
-                                ];
-                                $icon = $serviceIcons[$log->service] ?? '⚙️';
-                            @endphp
-                            <tr class="group bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all border border-slate-200 dark:border-slate-700">
-                                <td class="px-4 py-4 text-sm text-slate-500 dark:text-slate-400 text-center rounded-l-xl border-y border-l border-slate-100 dark:border-slate-800 font-medium">
-                                    {{ $index + 1 }}
-                                </td>
-                                <td class="px-4 py-4 border-y border-slate-100 dark:border-slate-800">
-                                    <div class="flex items-center gap-3">
-                                        <div class="w-8 h-8 rounded-lg bg-primary-50 dark:bg-primary-500/10 flex items-center justify-center text-lg">
-                                            {{ $icon }}
-                                        </div>
-                                        <span class="text-sm font-bold text-slate-900 dark:text-white">{{ ucwords(str_replace('_', ' ', $log->service)) }}</span>
-                                    </div>
-                                </td>
-                                <td class="px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800">
-                                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest {{ $color['bg'] }} {{ $color['text'] }}">
-                                        <span class="w-1.5 h-1.5 rounded-full {{ $color['dot'] }}"></span>
-                                        {{ $log->event }}
-                                    </div>
-                                </td>
-                                <td class="px-4 py-4 border-y border-slate-100 dark:border-slate-800">
-                                    <p class="text-sm text-slate-600 dark:text-slate-400 max-w-md truncate font-medium" title="{{ $log->message }}">
-                                        {{ $log->message ?? '—' }}
-                                    </p>
-                                </td>
-                                <td class="px-4 py-4 text-sm text-slate-500 dark:text-slate-400 rounded-r-xl border-y border-r border-slate-100 dark:border-slate-800 font-mono">
-                                    {{ \Carbon\Carbon::parse($log->created_at)->format('d/m/Y H:i:s') }}
-                                </td>
-                            </tr>
-                        @endforeach
                     </tbody>
                 </table>
             </div>
@@ -183,22 +140,84 @@
 
         <script>
             $(document).ready(function() {
+                var oldExportAction = function (self, e, dt, button, config) {
+                    if (button[0].className.indexOf('buttons-excel') >= 0) {
+                        if ($.fn.dataTable.ext.buttons.excelHtml5.available(dt, config)) {
+                            $.fn.dataTable.ext.buttons.excelHtml5.action.call(self, e, dt, button, config);
+                        } else {
+                            $.fn.dataTable.ext.buttons.excelFlash.action.call(self, e, dt, button, config);
+                        }
+                    } else if (button[0].className.indexOf('buttons-print') >= 0) {
+                        $.fn.dataTable.ext.buttons.print.action(e, dt, button, config);
+                    } else if (button[0].className.indexOf('buttons-pdf') >= 0) {
+                        $.fn.dataTable.ext.buttons.pdfHtml5.action.call(self, e, dt, button, config);
+                    } else if (button[0].className.indexOf('buttons-copy') >= 0) {
+                        $.fn.dataTable.ext.buttons.copyHtml5.action.call(self, e, dt, button, config);
+                    }
+                };
+
+                var newExportAction = function (e, dt, button, config) {
+                    var self = this;
+                    var oldStart = dt.settings()[0]._iDisplayStart;
+                    dt.one('preXhr', function (e, s, data) {
+                        data.start = 0;
+                        data.length = -1; // Get all
+                        dt.one('preDraw', function (e, settings) {
+                            oldExportAction(self, e, dt, button, config);
+                            dt.one('preXhr', function (e, s, data) {
+                                settings._iDisplayStart = oldStart;
+                                data.start = oldStart;
+                            });
+                            setTimeout(dt.ajax.reload, 0);
+                            return false;
+                        });
+                    });
+                    dt.ajax.reload();
+                };
+
                 $('#connectionLogsTable').DataTable({
                     processing: true,
+                    serverSide: true,
+                    ajax: {
+                        url: "{{ route('connection-logs.index') }}",
+                        data: function (d) {
+                            d.service = $('#serviceFilter').val();
+                            d.event = $('#eventFilter').val();
+                            d.start_date = $('#startDate').val();
+                            d.end_date = $('#endDate').val();
+                        }
+                    },
+                    columns: [
+                        { data: 'DT_RowIndex', name: 'id', orderable: false, searchable: false },
+                        { data: 'service_html', name: 'service' },
+                        { data: 'event_html', name: 'event' },
+                        { data: 'message_html', name: 'message' },
+                        { data: 'timestamp', name: 'created_at' }
+                    ],
+                    columnDefs: [
+                        { targets: 0, className: 'px-4 py-4 text-sm text-slate-500 dark:text-slate-400 text-center rounded-l-xl border-y border-l border-slate-100 dark:border-slate-800 font-medium' },
+                        { targets: 1, className: 'px-4 py-4 border-y border-slate-100 dark:border-slate-800' },
+                        { targets: 2, className: 'px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800' },
+                        { targets: 3, className: 'px-4 py-4 border-y border-slate-100 dark:border-slate-800' },
+                        { targets: 4, className: 'px-4 py-4 text-sm text-slate-500 dark:text-slate-400 rounded-r-xl border-y border-r border-slate-100 dark:border-slate-800 font-mono' }
+                    ],
                     pageLength: 25,
                     lengthMenu: [[10, 25, 50, -1], [10, 25, 50, "All"]],
                     order: [[4, 'desc']],
-                    dom: '<"flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6"<"flex items-center gap-4"lB><"relative"f>>rtip',
-                    buttons: [{
-                        extend: 'collection',
-                        text: '<span class="flex items-center gap-2">📥 Export</span>',
-                        className: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-4 py-2 rounded-xl text-sm font-bold border border-slate-200 dark:border-slate-700 hover:bg-slate-200 transition-all',
+                    dom: '<"flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6"<"flex items-center gap-3"l><"relative w-full lg:w-auto"f>>rtip',
+                    buttons: {
+                        dom: {
+                            button: {
+                                className: ''
+                            }
+                        },
                         buttons: [
-                            { extend: 'copy', text: '📋 Copy', className: 'dt-button' },
-                            { extend: 'excel', text: '📊 Excel', className: 'dt-button' },
-                            { extend: 'pdf', text: '📄 PDF', className: 'dt-button' }
+                            { extend: 'excel', text: 'Excel', exportOptions: { columns: @json($connectionExportColumns) }, className: 'inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-100 dark:hover:bg-emerald-800 border border-emerald-200 dark:border-emerald-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction },
+                            { extend: 'pdf', text: 'PDF', exportOptions: { columns: @json($connectionExportColumns) }, className: 'inline-flex items-center gap-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-900 dark:text-rose-100 dark:hover:bg-rose-800 border border-rose-200 dark:border-rose-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction },
+                            { extend: 'print', text: 'Print', exportOptions: { columns: @json($connectionExportColumns) }, className: 'inline-flex items-center gap-1.5 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction },
+                            { extend: 'copy', text: 'Copy', exportOptions: { columns: @json($connectionExportColumns) }, className: 'inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-900 dark:text-indigo-100 dark:hover:bg-indigo-800 border border-indigo-200 dark:border-indigo-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction }
                         ]
-                    }],
+                    },
                     language: {
                         search: "",
                         searchPlaceholder: "Search logs...",
@@ -206,12 +225,16 @@
                     },
                     initComplete: function() {
                         $('.dataTables_filter input').addClass('w-64 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 transition-all dark:text-white');
+                        $('#connectionLogsTable').DataTable().buttons().container().appendTo('#exportButtonsContainer');
                     }
                 });
 
                 flatpickr(".datepicker", { dateFormat: "Y-m-d", allowInput: true });
 
                 $('#applyFilter').on('click', function() {
+                    $('#connectionLogsTable').DataTable().ajax.reload();
+                    
+                    // Update URL silently
                     var url = new URL(window.location.href);
                     var serviceFilter = $('#serviceFilter').val();
                     var eventFilter = $('#eventFilter').val();
@@ -230,10 +253,10 @@
                     if (endDate) url.searchParams.set('end_date', endDate);
                     else url.searchParams.delete('end_date');
 
-                    window.location.href = url.toString();
+                    window.history.replaceState({}, '', url);
                 });
 
-                window.refreshTable = function() { location.reload(); };
+                window.refreshTable = function() { $('#connectionLogsTable').DataTable().ajax.reload(); };
             });
         </script>
     @endpush

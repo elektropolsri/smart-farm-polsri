@@ -12,6 +12,10 @@
         </style>
     @endpush
 
+    @php
+        $alarmLogExportColumns = [0, 1, 2, 3, 4, 5];
+    @endphp
+
     <div x-data="{ pageName: `Alarm Logs` }">
         <x-breadcrumb />
     </div>
@@ -29,9 +33,6 @@
                 <p class="text-sm text-slate-500 dark:text-slate-400">Narrow down your alarm history search</p>
             </div>
             <div class="flex items-center gap-2">
-                <span id="totalRecords" class="px-3 py-1 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold">
-                    Total: {{ count($logs) }} records
-                </span>
                 @if ($showingToday ?? false)
                     <span class="px-3 py-1 bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300 rounded-lg text-xs font-bold animate-pulse">
                         📅 Today Only
@@ -40,7 +41,7 @@
             </div>
         </div>
 
-        <form id="filterForm" method="GET" action="{{ route('alarm-logs.index') }}" class="grid grid-cols-1 md:grid-cols-4 gap-5 items-end">
+        <form id="filterForm" class="grid grid-cols-1 md:grid-cols-4 gap-5 items-end">
             <div class="space-y-2">
                 <label for="deviceFilter" class="block text-sm font-semibold text-slate-700 dark:text-slate-300">Sensor</label>
                 <select id="deviceFilter" name="device_id" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none">
@@ -55,13 +56,13 @@
 
             <div class="space-y-2">
                 <label for="startDate" class="block text-sm font-semibold text-slate-700 dark:text-slate-300">Start Date</label>
-                <input type="date" id="startDate" name="start_date" class="datepicker w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none"
+                <input type="text" id="startDate" name="start_date" class="datepicker w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none"
                     value="{{ request('start_date') }}" placeholder="Select start date">
             </div>
 
             <div class="space-y-2">
                 <label for="endDate" class="block text-sm font-semibold text-slate-700 dark:text-slate-300">End Date</label>
-                <input type="date" id="endDate" name="end_date" class="datepicker w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none"
+                <input type="text" id="endDate" name="end_date" class="datepicker w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none"
                     value="{{ request('end_date') }}" placeholder="Select end date">
             </div>
 
@@ -86,12 +87,15 @@
                     <h3 class="text-xl font-bold text-slate-900 dark:text-white">Alarm History</h3>
                     <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Detailed log of all sensor threshold violations</p>
                 </div>
-                <button onclick="refreshTable()" class="inline-flex items-center px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-sm">
-                    <svg class="w-4 h-4 mr-2 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                    Refresh Data
-                </button>
+                <div class="flex items-center gap-3">
+                    <div id="exportButtonsContainer" class="flex gap-2"></div>
+                    <button onclick="refreshTable()" class="inline-flex items-center px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-sm">
+                        <svg class="w-4 h-4 mr-2 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        Refresh Data
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -109,61 +113,6 @@
                         </tr>
                     </thead>
                     <tbody class="space-y-4">
-                        @foreach ($logs as $index => $log)
-                            <tr class="group bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all border border-slate-200 dark:border-slate-700">
-                                <td class="px-4 py-4 text-sm text-slate-500 dark:text-slate-400 text-center rounded-l-xl border-y border-l border-slate-100 dark:border-slate-800">
-                                    {{ $index + 1 }}
-                                </td>
-                                <td class="px-4 py-4 border-y border-slate-100 dark:border-slate-800">
-                                    <div class="flex items-center gap-3">
-                                        <div class="w-8 h-8 rounded-lg bg-primary-50 dark:bg-primary-500/10 flex items-center justify-center text-primary-500">
-                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
-                                            </svg>
-                                        </div>
-                                        <span class="text-sm font-bold text-slate-900 dark:text-white">{{ $log->device->name ?? 'Deleted Sensor' }}</span>
-                                    </div>
-                                </td>
-                                <td class="px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800">
-                                    @php
-                                        $level = $log->alarm_level;
-                                        $isSafe = strtolower($level) === 'safe';
-                                        $color = '#64748b'; // default slate-500
-                                        if ($isSafe) {
-                                            $color = '#22c55e';
-                                        } else {
-                                            $rule = $log->device?->alarmRule;
-                                            if ($rule && $rule->thresholds) {
-                                                $thresholds = is_string($rule->thresholds) ? json_decode($rule->thresholds, true) : $rule->thresholds;
-                                                foreach ($thresholds as $t) {
-                                                    if (($t['label'] ?? '') === $level) {
-                                                        $color = $t['color'] ?? '#64748b';
-                                                        break;
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    @endphp
-                                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border"
-                                         style="color: {{ $color }}; background-color: {{ $color }}15; border-color: {{ $color }}30;">
-                                        <span class="w-1.5 h-1.5 rounded-full" style="background-color: {{ $color }}; box-shadow: 0 0 8px {{ $color }}60;"></span>
-                                        {{ $level }}
-                                    </div>
-                                </td>
-                                <td class="px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800">
-                                    <span class="text-sm font-black text-slate-900 dark:text-white">{{ $log->value }}</span>
-                                    <span class="text-[10px] text-slate-400 font-medium ml-0.5">{{ $log->device->unit ?? '' }}</span>
-                                </td>
-                                <td class="px-4 py-4 border-y border-slate-100 dark:border-slate-800">
-                                    <p class="text-sm text-slate-600 dark:text-slate-400 max-w-xs truncate font-medium" title="{{ $log->message }}">
-                                        {{ $log->message ?? '—' }}
-                                    </p>
-                                </td>
-                                <td class="px-4 py-4 text-sm text-slate-500 dark:text-slate-400 rounded-r-xl border-y border-r border-slate-100 dark:border-slate-800 font-mono">
-                                    {{ \Carbon\Carbon::parse($log->created_at)->format('d/m/Y H:i:s') }}
-                                </td>
-                            </tr>
-                        @endforeach
                     </tbody>
                 </table>
             </div>
@@ -183,23 +132,85 @@
 
         <script>
             $(document).ready(function() {
+                var oldExportAction = function (self, e, dt, button, config) {
+                    if (button[0].className.indexOf('buttons-excel') >= 0) {
+                        if ($.fn.dataTable.ext.buttons.excelHtml5.available(dt, config)) {
+                            $.fn.dataTable.ext.buttons.excelHtml5.action.call(self, e, dt, button, config);
+                        } else {
+                            $.fn.dataTable.ext.buttons.excelFlash.action.call(self, e, dt, button, config);
+                        }
+                    } else if (button[0].className.indexOf('buttons-print') >= 0) {
+                        $.fn.dataTable.ext.buttons.print.action(e, dt, button, config);
+                    } else if (button[0].className.indexOf('buttons-pdf') >= 0) {
+                        $.fn.dataTable.ext.buttons.pdfHtml5.action.call(self, e, dt, button, config);
+                    } else if (button[0].className.indexOf('buttons-copy') >= 0) {
+                        $.fn.dataTable.ext.buttons.copyHtml5.action.call(self, e, dt, button, config);
+                    }
+                };
+
+                var newExportAction = function (e, dt, button, config) {
+                    var self = this;
+                    var oldStart = dt.settings()[0]._iDisplayStart;
+                    dt.one('preXhr', function (e, s, data) {
+                        data.start = 0;
+                        data.length = -1; // Get all
+                        dt.one('preDraw', function (e, settings) {
+                            oldExportAction(self, e, dt, button, config);
+                            dt.one('preXhr', function (e, s, data) {
+                                settings._iDisplayStart = oldStart;
+                                data.start = oldStart;
+                            });
+                            setTimeout(dt.ajax.reload, 0);
+                            return false;
+                        });
+                    });
+                    dt.ajax.reload();
+                };
+
                 var table = $('#alarmLogsTable').DataTable({
                     processing: true,
+                    serverSide: true,
+                    ajax: {
+                        url: "{{ route('alarm-logs.index') }}",
+                        data: function (d) {
+                            d.device_id = $('#deviceFilter').val();
+                            d.start_date = $('#startDate').val();
+                            d.end_date = $('#endDate').val();
+                        }
+                    },
+                    columns: [
+                        { data: 'DT_RowIndex', name: 'id', orderable: false, searchable: false },
+                        { data: 'sensor_html', name: 'device.name' },
+                        { data: 'alarm_level_html', name: 'alarm_level' },
+                        { data: 'value_html', name: 'value' },
+                        { data: 'message_html', name: 'message' },
+                        { data: 'timestamp', name: 'created_at' }
+                    ],
+                    columnDefs: [
+                        { targets: 0, className: 'px-4 py-4 text-sm text-slate-500 dark:text-slate-400 text-center rounded-l-xl border-y border-l border-slate-100 dark:border-slate-800' },
+                        { targets: 1, className: 'px-4 py-4 border-y border-slate-100 dark:border-slate-800' },
+                        { targets: 2, className: 'px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800' },
+                        { targets: 3, className: 'px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800' },
+                        { targets: 4, className: 'px-4 py-4 border-y border-slate-100 dark:border-slate-800' },
+                        { targets: 5, className: 'px-4 py-4 text-sm text-slate-500 dark:text-slate-400 rounded-r-xl border-y border-r border-slate-100 dark:border-slate-800 font-mono' }
+                    ],
                     pageLength: 10,
                     lengthMenu: [[10, 25, 50, -1], [10, 25, 50, "All"]],
                     order: [[5, 'desc']],
-                    dom: '<"flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6"<"flex items-center gap-4"lB><"relative"f>>rtip',
-                    buttons: [{
-                        extend: 'collection',
-                        text: '<span class="flex items-center gap-2">📥 Export Data</span>',
-                        className: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-4 py-2 rounded-xl text-sm font-bold border border-slate-200 dark:border-slate-700 hover:bg-slate-200 transition-all',
+                    dom: '<"flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6"<"flex items-center gap-3"l><"relative w-full lg:w-auto"f>>rtip',
+                    buttons: {
+                        dom: {
+                            button: {
+                                className: ''
+                            }
+                        },
                         buttons: [
-                            { extend: 'copy', text: '📋 Copy', className: 'dt-button' },
-                            { extend: 'excel', text: '📊 Excel', className: 'dt-button' },
-                            { extend: 'pdf', text: '📄 PDF', className: 'dt-button' },
-                            { extend: 'print', text: '🖨️ Print', className: 'dt-button' }
+                            { extend: 'excel', text: 'Excel', exportOptions: { columns: @json($alarmLogExportColumns) }, className: 'inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-100 dark:hover:bg-emerald-800 border border-emerald-200 dark:border-emerald-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction },
+                            { extend: 'pdf', text: 'PDF', exportOptions: { columns: @json($alarmLogExportColumns) }, className: 'inline-flex items-center gap-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-900 dark:text-rose-100 dark:hover:bg-rose-800 border border-rose-200 dark:border-rose-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction },
+                            { extend: 'print', text: 'Print', exportOptions: { columns: @json($alarmLogExportColumns) }, className: 'inline-flex items-center gap-1.5 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction },
+                            { extend: 'copy', text: 'Copy', exportOptions: { columns: @json($alarmLogExportColumns) }, className: 'inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-900 dark:text-indigo-100 dark:hover:bg-indigo-800 border border-indigo-200 dark:border-indigo-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction }
                         ]
-                    }],
+                    },
                     language: {
                         search: "",
                         searchPlaceholder: "Search records...",
@@ -208,12 +219,16 @@
                     initComplete: function() {
                         // Style search input
                         $('.dataTables_filter input').addClass('w-64 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 transition-all');
+                        $('#alarmLogsTable').DataTable().buttons().container().appendTo('#exportButtonsContainer');
                     }
                 });
 
                 flatpickr(".datepicker", { dateFormat: "Y-m-d", allowInput: true });
 
                 $('#applyFilter').on('click', function() {
+                    $('#alarmLogsTable').DataTable().ajax.reload();
+                    
+                    // Update URL silently
                     var url = new URL(window.location.href);
                     var deviceFilter = $('#deviceFilter').val();
                     var startDate = $('#startDate').val();
@@ -228,10 +243,10 @@
                     if (endDate) url.searchParams.set('end_date', endDate);
                     else url.searchParams.delete('end_date');
 
-                    window.location.href = url.toString();
+                    window.history.replaceState({}, '', url);
                 });
 
-                window.refreshTable = function() { location.reload(); };
+                window.refreshTable = function() { $('#alarmLogsTable').DataTable().ajax.reload(); };
             });
         </script>
     @endpush

@@ -1,7 +1,6 @@
 <x-app-layout>
     @push('styles')
         <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-        <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.dataTables.min.css">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
         <style>
             .dataTables_wrapper .dataTables_scrollBody::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -28,7 +27,7 @@
             </div>
             <div class="flex items-center gap-2">
                 <span id="totalRecords" class="px-3 py-1 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold">
-                    Total: {{ count($logs) }} records
+                    Total: <span id="dtTotalRecords">0</span> records
                 </span>
                 @if ($showingToday ?? false)
                     <span class="px-3 py-1 bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300 rounded-lg text-xs font-bold animate-pulse">
@@ -82,12 +81,16 @@
                     <h3 class="text-xl font-bold text-slate-900 dark:text-white">Device Sensor Packets</h3>
                     <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Real-time incoming data stream from all connected sensors</p>
                 </div>
-                <button onclick="refreshTable()" class="inline-flex items-center px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-sm">
-                    <svg class="w-4 h-4 mr-2 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                    Refresh
-                </button>
+                <div class="flex flex-wrap items-center gap-3">
+                    <div id="exportButtonsContainer" class="flex gap-2"></div>
+
+                    <button onclick="refreshTable()" class="inline-flex items-center px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-sm">
+                        <svg class="w-4 h-4 mr-2 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        Refresh
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -98,33 +101,12 @@
                         <tr class="text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider font-bold">
                             <th class="px-4 py-3 text-center w-12">#</th>
                             <th class="px-4 py-3 text-left">Device Name</th>
-
                             <th class="px-4 py-3 text-center">Value</th>
                             <th class="px-4 py-3 text-center">Unit</th>
                             <th class="px-4 py-3 text-left">Received at</th>
                         </tr>
                     </thead>
                     <tbody class="space-y-4">
-                        @foreach ($logs as $index => $log)
-                            <tr class="group bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all border border-slate-200 dark:border-slate-700">
-                                <td class="px-4 py-4 text-sm text-slate-500 dark:text-slate-400 text-center rounded-l-xl border-y border-l border-slate-100 dark:border-slate-800 font-medium">
-                                    {{ $index + 1 }}
-                                </td>
-                                <td class="px-4 py-4 border-y border-slate-100 dark:border-slate-800">
-                                    <span class="text-sm font-bold text-slate-900 dark:text-white">{{ $log->device->name ?? 'Deleted Device' }}</span>
-                                </td>
-
-                                <td class="px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800">
-                                    <span class="text-sm font-black text-slate-900 dark:text-white">{{ $log->value }}</span>
-                                </td>
-                                <td class="px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800">
-                                    <span class="text-xs text-slate-400 font-medium">{{ $log->device->unit ?? 'mm' }}</span>
-                                </td>
-                                <td class="px-4 py-4 text-sm text-slate-500 dark:text-slate-400 rounded-r-xl border-y border-r border-slate-100 dark:border-slate-800 font-mono">
-                                    {{ \Carbon\Carbon::parse($log->received_at)->format('d/m/Y H:i:s') }}
-                                </td>
-                            </tr>
-                        @endforeach
                     </tbody>
                 </table>
             </div>
@@ -144,36 +126,105 @@
 
         <script>
             $(document).ready(function() {
+                var oldExportAction = function (self, e, dt, button, config) {
+                    if (button[0].className.indexOf('buttons-excel') >= 0) {
+                        if ($.fn.dataTable.ext.buttons.excelHtml5.available(dt, config)) {
+                            $.fn.dataTable.ext.buttons.excelHtml5.action.call(self, e, dt, button, config);
+                        } else {
+                            $.fn.dataTable.ext.buttons.excelFlash.action.call(self, e, dt, button, config);
+                        }
+                    } else if (button[0].className.indexOf('buttons-print') >= 0) {
+                        $.fn.dataTable.ext.buttons.print.action(e, dt, button, config);
+                    } else if (button[0].className.indexOf('buttons-pdf') >= 0) {
+                        $.fn.dataTable.ext.buttons.pdfHtml5.action.call(self, e, dt, button, config);
+                    } else if (button[0].className.indexOf('buttons-copy') >= 0) {
+                        $.fn.dataTable.ext.buttons.copyHtml5.action.call(self, e, dt, button, config);
+                    }
+                };
+
+                var newExportAction = function (e, dt, button, config) {
+                    var self = this;
+                    var oldStart = dt.settings()[0]._iDisplayStart;
+                    dt.one('preXhr', function (e, s, data) {
+                        data.start = 0;
+                        data.length = -1; // Get all
+                        dt.one('preDraw', function (e, settings) {
+                            oldExportAction(self, e, dt, button, config);
+                            dt.one('preXhr', function (e, s, data) {
+                                settings._iDisplayStart = oldStart;
+                                data.start = oldStart;
+                            });
+                            setTimeout(dt.ajax.reload, 0);
+                            return false;
+                        });
+                    });
+                    dt.ajax.reload();
+                };
+
                 $('#logsTable').DataTable({
                     processing: true,
+                    serverSide: true,
+                    ajax: {
+                        url: "{{ route('logs.index') }}",
+                        data: function (d) {
+                            d.device_id = $('#deviceFilter').val();
+                            d.start_date = $('#startDate').val();
+                            d.end_date = $('#endDate').val();
+                        }
+                    },
+                    columns: [
+                        { data: 'DT_RowIndex', name: 'id', orderable: false, searchable: false },
+                        { data: 'device_name', name: 'device.name' },
+                        { data: 'value', name: 'value' },
+                        { data: 'unit', name: 'device.unit', orderable: false, searchable: false },
+                        { data: 'received_at', name: 'received_at' }
+                    ],
+                    columnDefs: [
+                        { targets: 0, className: 'px-4 py-4 text-sm text-slate-500 dark:text-slate-400 text-center rounded-l-xl border-y border-l border-slate-100 dark:border-slate-800 font-medium' },
+                        { targets: 1, className: 'px-4 py-4 border-y border-slate-100 dark:border-slate-800' },
+                        { targets: 2, className: 'px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800' },
+                        { targets: 3, className: 'px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800' },
+                        { targets: 4, className: 'px-4 py-4 text-sm text-slate-500 dark:text-slate-400 rounded-r-xl border-y border-r border-slate-100 dark:border-slate-800 font-mono' }
+                    ],
                     pageLength: 10,
                     lengthMenu: [[10, 25, 50, -1], [10, 25, 50, "All"]],
                     order: [[4, 'desc']],
-                    dom: '<"flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6"<"flex items-center gap-4"lB><"relative"f>>rtip',
-                    buttons: [{
-                        extend: 'collection',
-                        text: '<span class="flex items-center gap-2">📥 Export</span>',
-                        className: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-4 py-2 rounded-xl text-sm font-bold border border-slate-200 dark:border-slate-700 hover:bg-slate-200 transition-all',
+                    dom: '<"flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6"<"flex items-center gap-3"l><"relative w-full lg:w-auto"f>>rtip',
+                    buttons: {
+                        dom: {
+                            button: {
+                                className: ''
+                            }
+                        },
                         buttons: [
-                            { extend: 'copy', text: '📋 Copy', className: 'dt-button' },
-                            { extend: 'excel', text: '📊 Excel', className: 'dt-button' },
-                            { extend: 'pdf', text: '📄 PDF', className: 'dt-button' },
-                            { extend: 'print', text: '🖨️ Print', className: 'dt-button' }
+                            { extend: 'excel', text: 'Excel', className: 'inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-100 dark:hover:bg-emerald-800 border border-emerald-200 dark:border-emerald-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction },
+                            { extend: 'pdf', text: 'PDF', className: 'inline-flex items-center gap-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-900 dark:text-rose-100 dark:hover:bg-rose-800 border border-rose-200 dark:border-rose-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction },
+                            { extend: 'print', text: 'Print', className: 'inline-flex items-center gap-1.5 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction },
+                            { extend: 'copy', text: 'Copy', className: 'inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-900 dark:text-indigo-100 dark:hover:bg-indigo-800 border border-indigo-200 dark:border-indigo-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction }
                         ]
-                    }],
+                    },
                     language: {
                         search: "",
                         searchPlaceholder: "Search readings...",
                         lengthMenu: "Show _MENU_"
                     },
-                    initComplete: function() {
+                    initComplete: function(settings, json) {
                         $('.dataTables_filter input').addClass('w-64 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 transition-all dark:text-white');
+
+                        // Move export buttons to the header card next to refresh
+                        $('#logsTable').DataTable().buttons().container().appendTo('#exportButtonsContainer');
+                    },
+                    drawCallback: function(settings) {
+                        $('#dtTotalRecords').text(settings.fnRecordsDisplay());
                     }
                 });
 
                 flatpickr(".datepicker", { dateFormat: "Y-m-d", allowInput: true });
 
                 $('#applyFilter').on('click', function() {
+                    $('#logsTable').DataTable().ajax.reload();
+
+                    // Update URL silently
                     var url = new URL(window.location.href);
                     var deviceFilter = $('#deviceFilter').val();
                     var startDate = $('#startDate').val();
@@ -188,10 +239,10 @@
                     if (endDate) url.searchParams.set('end_date', endDate);
                     else url.searchParams.delete('end_date');
 
-                    window.location.href = url.toString();
+                    window.history.replaceState({}, '', url);
                 });
 
-                window.refreshTable = function() { location.reload(); };
+                window.refreshTable = function() { $('#logsTable').DataTable().ajax.reload(); };
             });
         </script>
     @endpush

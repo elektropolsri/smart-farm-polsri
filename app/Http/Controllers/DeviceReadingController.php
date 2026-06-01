@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Yajra\DataTables\Facades\DataTables;
 
 class DeviceReadingController extends Controller
 {
@@ -41,30 +42,34 @@ class DeviceReadingController extends Controller
             $showingToday = false;
         }
 
-        $logs = $query->orderBy('received_at', 'desc')->get();
-        $devices = Device::orderBy('name')->get(['id', 'name']);
         if ($request->ajax()) {
-            try {
-                $html = view('partials.logs-table-rows', compact('logs'))->render();
-
-                return response()->json([
-                    'success' => true,
-                    'html' => $html,
-                    'count' => $logs->count(),
-                    'message' => 'Filters applied successfully'
-                ]);
-            } catch (\Exception $e) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Error applying filters: ' . $e->getMessage()
-                ], 500);
-            }
+            return DataTables::of($query)
+                ->addIndexColumn()
+                ->setRowId('id')
+                ->setRowClass('group bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all border border-slate-200 dark:border-slate-700')
+                ->addColumn('device_name', function($log) {
+                    $name = $log->device->name ?? 'Deleted Device';
+                    return '<span class="text-sm font-bold text-slate-900 dark:text-white">' . $name . '</span>';
+                })
+                ->addColumn('value', function($log) {
+                    return '<span class="text-sm font-black text-slate-900 dark:text-white">' . $log->value . '</span>';
+                })
+                ->addColumn('unit', function($log) {
+                    $unit = $log->device->unit ?? '';
+                    return '<span class="text-xs text-slate-400 font-medium">' . $unit . '</span>';
+                })
+                ->editColumn('received_at', function($log) {
+                    $date = Carbon::parse($log->received_at)->format('d/m/Y H:i:s');
+                    return '<span class="font-mono text-sm text-slate-500 dark:text-slate-400">' . $date . '</span>';
+                })
+                ->rawColumns(['device_name', 'value', 'unit', 'received_at'])
+                ->make(true);
         }
 
-        return view('pages.logs.index', compact('logs', 'devices', 'showingToday'));
+        $devices = Device::orderBy('name')->get(['id', 'name']);
+
+        return view('pages.logs.index', compact('devices', 'showingToday'));
     }
-
-
 
     public function filter(Request $request)
     {
@@ -105,7 +110,7 @@ class DeviceReadingController extends Controller
                     'device_name' => $log->device->name ?? 'Deleted Device',
 
                     'value' => $log->value,
-                    'unit' => $log->device->unit ?? 'mm',
+                    'unit' => $log->device->unit ?? '',
                     'received_at' => Carbon::parse($log->received_at)->format('d/m/Y H:i:s'),
                     'received_at_raw' => $log->received_at
                 ];

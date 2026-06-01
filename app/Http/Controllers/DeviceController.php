@@ -14,8 +14,62 @@ class DeviceController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
+        if ($request->ajax()) {
+            $query = Device::with('node');
+            return \Yajra\DataTables\Facades\DataTables::of($query)
+                ->addIndexColumn()
+                ->setRowId('id')
+                ->setRowClass('group bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all border border-slate-200 dark:border-slate-700')
+                ->addColumn('sensor_info', function($device) {
+                    $html = '<div class="flex flex-col">
+                        <span class="text-sm font-bold text-slate-900 dark:text-white">' . $device->name . '</span>';
+                    
+                    if($device->node && $device->node->protocol_type === 'MODBUS_TCP') {
+                        $html .= '<code class="text-[10px] text-indigo-500 font-mono mt-0.5">Reg: ' . $device->modbus_register_address . ' (' . $device->modbus_register_type . ')</code>
+                        <div class="text-[10px] text-slate-500 mt-0.5">Type: ' . $device->modbus_data_type . ' | Scale: ' . $device->modbus_scale . '</div>';
+                    } else {
+                        $valuePath = $device->value_path ?? 'RAW';
+                        $html .= '<code class="text-[10px] text-primary-500 font-mono mt-0.5">' . $valuePath . '</code>';
+                    }
+                    
+                    $html .= '</div>';
+                    return $html;
+                })
+                ->addColumn('sensor_device', function($device) {
+                    $nodeName = $device->node ? $device->node->name : '—';
+                    return '<span class="text-sm text-slate-600 dark:text-slate-300">' . $nodeName . '</span>';
+                })
+                ->addColumn('unit', function($device) {
+                    return '<span class="text-sm font-black text-slate-700 dark:text-slate-200">' . $device->unit . '</span>';
+                })
+                ->addColumn('action', function($device) {
+                    $html = '<div class="flex items-center justify-center space-x-2">';
+                    if ($device->node_id) {
+                        $nodeShowUrl = route('nodes.show', $device->node_id);
+                        $html .= '
+                            <a href="'.$nodeShowUrl.'" class="p-2 text-slate-400 hover:text-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-lg transition-all" title="View Parent Sensor Device">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12H9m12 0c-2.485 4-6 6-9 6s-6.515-2-9-6c2.485-4 6-6 9-6s6.515 2 9 6z" /></svg>
+                            </a>
+                        ';
+                    }
+                    
+                    $editUrl = route('devices.edit', $device->id);
+                    $html .= '
+                        <a href="'.$editUrl.'" class="p-2 text-slate-400 hover:text-primary-500 hover:bg-primary-50 dark:hover:bg-primary-500/10 rounded-lg transition-all" title="Edit Sensor">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                        </a>
+                        <button @click="deleteModal = true; deviceId = '.$device->id.'" class="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-all" title="Delete Sensor">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                        </button>
+                    </div>';
+                    return $html;
+                })
+                ->rawColumns(['sensor_info', 'sensor_device', 'unit', 'action'])
+                ->make(true);
+        }
+
         // Load node for display
         $devices = Device::with('node')->orderBy('created_at', 'desc')->get();
         // For the dropdown in create/edit modal

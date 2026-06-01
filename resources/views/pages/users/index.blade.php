@@ -4,6 +4,10 @@
         <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.dataTables.min.css">
     @endpush
 
+    @php
+        $userExportColumns = [0, 1, 2, 3];
+    @endphp
+
     <div x-data="{ pageName: `User Management` }">
         <x-breadcrumb />
     </div>
@@ -31,7 +35,8 @@
                         <h3 class="text-xl font-bold text-slate-900 dark:text-white">Authorized Users</h3>
                         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Manage system access and administrative privileges</p>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-3">
+                        <div id="exportButtonsContainer" class="flex gap-2"></div>
                         <button onclick="refreshTable()" class="inline-flex items-center px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-sm">
                             <svg class="w-4 h-4 mr-2 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -61,45 +66,6 @@
                             </tr>
                         </thead>
                         <tbody class="space-y-4">
-                            @foreach ($users as $index => $user)
-                                <tr class="group bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all border border-slate-200 dark:border-slate-700">
-                                    <td class="px-4 py-4 text-sm text-slate-500 dark:text-slate-400 text-center rounded-l-xl border-y border-l border-slate-100 dark:border-slate-800 font-medium">
-                                        {{ $index + 1 }}
-                                    </td>
-                                    <td class="px-4 py-4 border-y border-slate-100 dark:border-slate-800">
-                                        <div class="flex items-center gap-3">
-                                            <div class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 font-bold text-xs">
-                                                {{ strtoupper(substr($user->name, 0, 2)) }}
-                                            </div>
-                                            <div class="flex flex-col">
-                                                <span class="text-sm font-bold text-slate-900 dark:text-white">{{ $user->name }}</span>
-                                                <span class="text-[10px] text-slate-400 font-mono">@ {{ $user->username }}</span>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td class="px-4 py-4 border-y border-slate-100 dark:border-slate-800">
-                                        <span class="text-sm text-slate-600 dark:text-slate-300 font-medium">{{ $user->email }}</span>
-                                    </td>
-                                    <td class="px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800">
-                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest
-                                            {{ $user->role === 'admin' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 border border-amber-200/50' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200/50' }}">
-                                            {{ $user->role === 'admin' ? '👑 Admin' : '👤 User' }}
-                                        </span>
-                                    </td>
-                                    <td class="px-4 py-4 text-center rounded-r-xl border-y border-r border-slate-100 dark:border-slate-800">
-                                        <div class="flex items-center justify-center space-x-2">
-                                            <a href="{{ route('users.edit', $user->id) }}" class="p-2 text-slate-400 hover:text-primary-500 hover:bg-primary-50 dark:hover:bg-primary-500/10 rounded-lg transition-all" title="Edit User">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-                                            </a>
-                                            @if (auth()->user()->id !== $user->id)
-                                                <button @click="deleteModal = true; userId = {{ $user->id }}" class="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-all" title="Delete User">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                                                </button>
-                                            @endif
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforeach
                         </tbody>
                     </table>
                 </div>
@@ -202,21 +168,75 @@
 
         <script>
             $(document).ready(function() {
+                var oldExportAction = function (self, e, dt, button, config) {
+                    if (button[0].className.indexOf('buttons-excel') >= 0) {
+                        if ($.fn.dataTable.ext.buttons.excelHtml5.available(dt, config)) {
+                            $.fn.dataTable.ext.buttons.excelHtml5.action.call(self, e, dt, button, config);
+                        } else {
+                            $.fn.dataTable.ext.buttons.excelFlash.action.call(self, e, dt, button, config);
+                        }
+                    } else if (button[0].className.indexOf('buttons-print') >= 0) {
+                        $.fn.dataTable.ext.buttons.print.action(e, dt, button, config);
+                    } else if (button[0].className.indexOf('buttons-pdf') >= 0) {
+                        $.fn.dataTable.ext.buttons.pdfHtml5.action.call(self, e, dt, button, config);
+                    } else if (button[0].className.indexOf('buttons-copy') >= 0) {
+                        $.fn.dataTable.ext.buttons.copyHtml5.action.call(self, e, dt, button, config);
+                    }
+                };
+
+                var newExportAction = function (e, dt, button, config) {
+                    var self = this;
+                    var oldStart = dt.settings()[0]._iDisplayStart;
+                    dt.one('preXhr', function (e, s, data) {
+                        data.start = 0;
+                        data.length = -1; // Get all
+                        dt.one('preDraw', function (e, settings) {
+                            oldExportAction(self, e, dt, button, config);
+                            dt.one('preXhr', function (e, s, data) {
+                                settings._iDisplayStart = oldStart;
+                                data.start = oldStart;
+                            });
+                            setTimeout(dt.ajax.reload, 0);
+                            return false;
+                        });
+                    });
+                    dt.ajax.reload();
+                };
+
                 $('#usersTable').DataTable({
                     processing: true,
+                    serverSide: true,
+                    ajax: "{{ route('users.index') }}",
+                    columns: [
+                        { data: 'DT_RowIndex', name: 'id', orderable: false, searchable: false },
+                        { data: 'identity_html', name: 'name' },
+                        { data: 'contact_info_html', name: 'email' },
+                        { data: 'role_html', name: 'role' },
+                        { data: 'action_html', name: 'action', orderable: false, searchable: false }
+                    ],
+                    columnDefs: [
+                        { targets: 0, className: 'px-4 py-4 text-sm text-slate-500 dark:text-slate-400 text-center rounded-l-xl border-y border-l border-slate-100 dark:border-slate-800 font-medium' },
+                        { targets: 1, className: 'px-4 py-4 border-y border-slate-100 dark:border-slate-800' },
+                        { targets: 2, className: 'px-4 py-4 border-y border-slate-100 dark:border-slate-800' },
+                        { targets: 3, className: 'px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800' },
+                        { targets: 4, className: 'px-4 py-4 text-center rounded-r-xl border-y border-r border-slate-100 dark:border-slate-800' }
+                    ],
                     pageLength: 10,
                     lengthMenu: [[10, 25, 50, -1], [10, 25, 50, "All"]],
-                    dom: '<"flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6"<"flex items-center gap-4"lB><"relative"f>>rtip',
-                    buttons: [{
-                        extend: 'collection',
-                        text: '<span class="flex items-center gap-2">📥 Export</span>',
-                        className: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-4 py-2 rounded-xl text-sm font-bold border border-slate-200 dark:border-slate-700 hover:bg-slate-200 transition-all',
+                    dom: '<"flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6"<"flex items-center gap-3"l><"relative w-full lg:w-auto"f>>rtip',
+                    buttons: {
+                        dom: {
+                            button: {
+                                className: ''
+                            }
+                        },
                         buttons: [
-                            { extend: 'copy', text: '📋 Copy', exportOptions: { columns: [1, 2, 3, 4] } },
-                            { extend: 'excel', text: '📊 Excel', exportOptions: { columns: [1, 2, 3, 4] } },
-                            { extend: 'pdf', text: '📄 PDF', exportOptions: { columns: [1, 2, 3, 4] } }
+                            { extend: 'excel', text: 'Excel', exportOptions: { columns: @json($userExportColumns) }, className: 'inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-100 dark:hover:bg-emerald-800 border border-emerald-200 dark:border-emerald-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction },
+                            { extend: 'pdf', text: 'PDF', exportOptions: { columns: @json($userExportColumns) }, className: 'inline-flex items-center gap-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-900 dark:text-rose-100 dark:hover:bg-rose-800 border border-rose-200 dark:border-rose-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction },
+                            { extend: 'print', text: 'Print', exportOptions: { columns: @json($userExportColumns) }, className: 'inline-flex items-center gap-1.5 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction },
+                            { extend: 'copy', text: 'Copy', exportOptions: { columns: @json($userExportColumns) }, className: 'inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-900 dark:text-indigo-100 dark:hover:bg-indigo-800 border border-indigo-200 dark:border-indigo-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction }
                         ]
-                    }],
+                    },
                     language: {
                         search: "",
                         searchPlaceholder: "Search users...",
@@ -224,9 +244,10 @@
                     },
                     initComplete: function() {
                         $('.dataTables_filter input').addClass('w-64 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 transition-all dark:text-white');
+                        $('#usersTable').DataTable().buttons().container().appendTo('#exportButtonsContainer');
                     }
                 });
-                window.refreshTable = function() { location.reload(); }
+                window.refreshTable = function() { $('#usersTable').DataTable().ajax.reload(); }
             });
         </script>
     @endpush
