@@ -94,7 +94,7 @@
                     <span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400">{{ $cards->count() }}</span>
                 </div>
                 @endif
-                
+
                 <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                     @foreach ($cards as $card)
                         @if ($card['is_standalone'])
