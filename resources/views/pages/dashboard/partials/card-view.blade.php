@@ -35,7 +35,6 @@
 <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
     <div>
         <h2 class="text-2xl font-black tracking-tight text-slate-900 dark:text-white">Dashboard</h2>
-        <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Real-time sensor monitoring overview</p>
     </div>
     <div class="flex items-center gap-3">
         <span id="realtimeStatus"
