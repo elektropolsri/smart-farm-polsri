@@ -68,9 +68,16 @@ io.use(async (socket, next) => {
 
         // 2. Client Authentication (Mobile via JWT, Web via Session Cookie)
         if (token || cookie) {
-            const headers = { Accept: "application/json" };
+            const headers = { 
+                Accept: "application/json",
+                Referer: process.env.APP_URL,
+                Origin: process.env.APP_URL
+            };
             if (token) headers.Authorization = `Bearer ${token}`;
-            if (cookie) headers.Cookie = cookie;
+            if (cookie) {
+                headers.Cookie = cookie;
+                logger.debug(`[Auth] Proxying cookie: ${cookie.substring(0, 50)}...`);
+            }
 
             const response = await axios.get(process.env.APP_URL + "/api/auth/user", {
                 headers,

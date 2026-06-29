@@ -4,6 +4,7 @@
     "type": "module",
     "description": "Shared modules for IoT middleware drivers (MQTT, Modbus, etc.)",
     "dependencies": {
-        "axios": "^1.15.2"
+        "axios": "^1.15.2",
+        "mathjs": "^15.2.0"
     }
 }

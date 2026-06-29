@@ -53,6 +53,8 @@ class RoleAndPermissionSeeder extends Seeder
             'view-connection-logs',
             'manage-users',
             'manage-roles',
+            'view-mqtt-brokers',
+            'manage-mqtt-brokers',
         ];
 
         foreach ($permissions as $permission) {
@@ -81,6 +83,8 @@ class RoleAndPermissionSeeder extends Seeder
             'export-logs',
             'view-trending',
             'view-connection-logs',
+            'view-mqtt-brokers',
+            'manage-mqtt-brokers',
         ]);
 
         $operator = Role::firstOrCreate(['name' => 'Operator']);
@@ -96,6 +100,7 @@ class RoleAndPermissionSeeder extends Seeder
             'view-logs',
             'export-logs',
             'view-trending',
+            'view-mqtt-brokers',
         ]);
 
         $viewer = Role::firstOrCreate(['name' => 'Viewer']);
@@ -108,6 +113,7 @@ class RoleAndPermissionSeeder extends Seeder
             'view-alarm-logs',
             'view-logs',
             'view-trending',
+            'view-mqtt-brokers',
         ]);
 
         // 3. Migrate existing users to new roles based on 'admin' column (if it exists)

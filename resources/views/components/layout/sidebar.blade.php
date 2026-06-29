@@ -22,7 +22,7 @@
             request()->routeIs(['trending.*', 'logs.*']) ? 'Monitoring' : (
             request()->routeIs(['areas.*', 'nodes.*', 'devices.*']) ? 'Infrastructure' : (
             request()->routeIs(['alarm-rules.*', 'alarm-logs.*']) ? 'Alarms' : (
-            request()->routeIs(['users.*', 'roles.*', 'connection-logs.*']) ? 'System' : ''
+            request()->routeIs(['users.*', 'roles.*', 'connection-logs.*', 'mqtt-brokers.*']) ? 'System' : ''
             )))
         }}' }">
             <!-- Menu Group -->
@@ -217,10 +217,10 @@
                     @endcanany
 
                     <!-- ══════ Group: System ══════ -->
-                    @canany(['manage-users', 'manage-roles', 'view-connection-logs'])
+                    @canany(['manage-users', 'manage-roles', 'view-connection-logs', 'view-mqtt-brokers'])
                     <li>
                         <a href="#" @click.prevent="selected = selected === 'System' ? '' : 'System'"
-                            class="menu-item group {{ request()->routeIs(['users.*', 'roles.*', 'connection-logs.*']) ? 'menu-item-active' : 'menu-item-inactive' }}">
+                            class="menu-item group {{ request()->routeIs(['users.*', 'roles.*', 'connection-logs.*', 'mqtt-brokers.*']) ? 'menu-item-active' : 'menu-item-inactive' }}">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
                                 <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
                             </svg>
@@ -258,6 +258,18 @@
                                             : 'text-gray-600 dark:text-gray-400 hover:text-primary-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-primary-400' }}">
                                     <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('roles.*') ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
                                     Role Management
+                                </a>
+                            </li>
+                            @endcan
+                            @can('view-mqtt-brokers')
+                            <li>
+                                <a href="{{ route('mqtt-brokers.index') }}"
+                                    class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
+                                        {{ request()->routeIs('mqtt-brokers.*')
+                                            ? 'text-primary-500 font-semibold bg-primary-50 dark:bg-primary-500/10 dark:text-primary-400'
+                                            : 'text-gray-600 dark:text-gray-400 hover:text-primary-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-primary-400' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('mqtt-brokers.*') ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
+                                    MQTT Brokers
                                 </a>
                             </li>
                             @endcan

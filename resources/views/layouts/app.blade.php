@@ -197,7 +197,16 @@
 
     <script>
         // Global Socket.IO Initialization
-        window.socket = io("{{ env('WEBSOCKET_SERVER_URL', 'http://localhost:3002') }}", {
+        const wsHost = window.location.hostname;
+        const wsProtocol = window.location.protocol;
+        let wsUrl = `{{ env('WEBSOCKET_SERVER_URL', '') }}` || `${wsProtocol}//${wsHost}:3002`;
+        
+        // Auto-replace localhost if accessing via network IP
+        if (wsUrl.includes('localhost') && wsHost !== 'localhost') {
+            wsUrl = wsUrl.replace('localhost', wsHost);
+        }
+        
+        window.socket = io(wsUrl, {
             transports: ['websocket', 'polling'],
             reconnectionAttempts: Infinity,
             reconnectionDelay: 1000,

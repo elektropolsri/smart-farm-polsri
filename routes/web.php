@@ -32,6 +32,10 @@ Route::middleware('auth')->group(function () {
         Route::get('nodes/{node}', [\App\Http\Controllers\NodeController::class, 'show'])->name('nodes.show');
     });
 
+    Route::middleware('permission:view-mqtt-brokers')->group(function () {
+        Route::get('mqtt-brokers', [\App\Http\Controllers\MqttBrokerController::class, 'index'])->name('mqtt-brokers.index');
+    });
+
     // Device Read
     Route::middleware('permission:view-parameters')->group(function () {
         Route::get('devices', [DeviceController::class, 'index'])->name('devices.index');
@@ -56,6 +60,12 @@ Route::middleware('auth')->group(function () {
         Route::get('nodes/{node}/edit', [\App\Http\Controllers\NodeController::class, 'edit'])->name('nodes.edit');
         Route::put('nodes/{node}', [\App\Http\Controllers\NodeController::class, 'update'])->name('nodes.update');
         Route::delete('nodes/{node}', [\App\Http\Controllers\NodeController::class, 'destroy'])->name('nodes.destroy');
+    });
+
+    Route::middleware('permission:manage-mqtt-brokers')->group(function () {
+        Route::post('mqtt-brokers', [\App\Http\Controllers\MqttBrokerController::class, 'store'])->name('mqtt-brokers.store');
+        Route::put('mqtt-brokers/{mqtt_broker}', [\App\Http\Controllers\MqttBrokerController::class, 'update'])->name('mqtt-brokers.update');
+        Route::delete('mqtt-brokers/{mqtt_broker}', [\App\Http\Controllers\MqttBrokerController::class, 'destroy'])->name('mqtt-brokers.destroy');
     });
 
     // Device mutations

@@ -83,6 +83,20 @@
                     <x-input-error :messages="$errors->get('mqtt_topic')" class="mt-2" />
                 </div>
 
+                <div class="md:col-span-2">
+                    <x-input-label for="mqtt_broker_id" :value="__('MQTT Broker')" />
+                    <select id="mqtt_broker_id" name="mqtt_broker_id" class="block mt-1 w-full rounded-md border-gray-300 outline-none dark:bg-gray-800 dark:border-gray-700 dark:text-white dark:focus:ring-primary-500 dark:focus:border-primary-500 shadow-sm focus:ring-primary-500 focus:border-primary-500 focus:ring focus:ring-opacity-50">
+                        <option value="">-- Use Default Broker (.env) --</option>
+                        @foreach ($mqttBrokers as $broker)
+                            <option value="{{ $broker->id }}" {{ old('mqtt_broker_id', $node->mqtt_broker_id) == $broker->id ? 'selected' : '' }}>
+                                {{ $broker->name }} ({{ $broker->host }}:{{ $broker->port }})
+                            </option>
+                        @endforeach
+                    </select>
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Leave empty to use the system's main broker configured in .env</p>
+                    <x-input-error :messages="$errors->get('mqtt_broker_id')" class="mt-2" />
+                </div>
+
                 <div>
                     <x-input-label for="filter_key" :value="__('Filter Key (Opt)')" />
                     <x-text-input id="filter_key" class="block mt-1 w-full font-mono text-sm" type="text" name="filter_key"

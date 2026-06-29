@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Area;
+use App\Models\MqttBroker;
 use App\Models\Node;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -89,8 +90,9 @@ class NodeController extends Controller
 
         $nodes = Node::with(['area', 'devices'])->orderBy('created_at', 'desc')->get();
         $areas = Area::orderBy('name')->get();
+        $mqttBrokers = MqttBroker::where('is_active', true)->orderBy('name')->get();
 
-        return view('pages.nodes.index', compact('nodes', 'areas'));
+        return view('pages.nodes.index', compact('nodes', 'areas', 'mqttBrokers'));
     }
 
     public function store(Request $request)
@@ -100,6 +102,7 @@ class NodeController extends Controller
             'area_id' => 'nullable|exists:areas,id',
             'name' => 'required|string|max:255',
             'protocol_type' => 'required|in:MQTT,MODBUS_TCP',
+            'mqtt_broker_id' => 'nullable|exists:mqtt_brokers,id',
             'mqtt_topic' => 'nullable|required_if:protocol_type,MQTT|string|max:255',
             'filter_key' => 'nullable|string|max:255',
             'filter_value' => 'nullable|string|max:255',
@@ -113,7 +116,7 @@ class NodeController extends Controller
         DB::beginTransaction();
         try {
             Node::create($request->only([
-                'area_id', 'name', 'protocol_type', 'mqtt_topic', 'filter_key', 'filter_value',
+                'area_id', 'mqtt_broker_id', 'name', 'protocol_type', 'mqtt_topic', 'filter_key', 'filter_value',
                 'modbus_ip', 'modbus_port', 'modbus_unit_id', 'modbus_polling_interval', 'is_active'
             ]));
             DB::commit();
@@ -130,8 +133,9 @@ class NodeController extends Controller
     {
         $node = Node::findOrFail($id);
         $areas = Area::orderBy('name')->get();
+        $mqttBrokers = MqttBroker::where('is_active', true)->orderBy('name')->get();
 
-        return view('pages.nodes.edit', compact('node', 'areas'));
+        return view('pages.nodes.edit', compact('node', 'areas', 'mqttBrokers'));
     }
 
     public function show(string $id)
@@ -156,6 +160,7 @@ class NodeController extends Controller
             'area_id' => 'nullable|exists:areas,id',
             'name' => 'required|string|max:255',
             'protocol_type' => 'required|in:MQTT,MODBUS_TCP',
+            'mqtt_broker_id' => 'nullable|exists:mqtt_brokers,id',
             'mqtt_topic' => 'nullable|required_if:protocol_type,MQTT|string|max:255',
             'filter_key' => 'nullable|string|max:255',
             'filter_value' => 'nullable|string|max:255',
@@ -170,7 +175,7 @@ class NodeController extends Controller
         try {
             $node = Node::findOrFail($id);
             $node->update($request->only([
-                'area_id', 'name', 'protocol_type', 'mqtt_topic', 'filter_key', 'filter_value',
+                'area_id', 'mqtt_broker_id', 'name', 'protocol_type', 'mqtt_topic', 'filter_key', 'filter_value',
                 'modbus_ip', 'modbus_port', 'modbus_unit_id', 'modbus_polling_interval', 'is_active'
             ]));
             DB::commit();

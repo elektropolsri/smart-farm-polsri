@@ -203,17 +203,53 @@ class DeviceController extends Controller
      */
     public function mqttSubscriptions()
     {
-        $nodes = Node::with('devices')
-            ->where('is_active', true)
-            ->whereNotNull('mqtt_topic')
-            ->orderBy('mqtt_topic')
-            ->get(['id', 'area_id', 'name', 'mqtt_topic', 'filter_key', 'filter_value']);
+        $brokers = \App\Models\MqttBroker::where('is_active', true)
+            ->with(['nodes' => function($q) {
+                $q->where('is_active', true)
+                  ->whereNotNull('mqtt_topic')
+                  ->with('devices');
+            }])
+            ->get();
 
-        $topics = $nodes->pluck('mqtt_topic')->unique()->values();
+        $formattedBrokers = $brokers->map(function ($broker) {
+            $nodes = $broker->nodes;
+            $topics = $nodes->pluck('mqtt_topic')->unique()->values();
 
+            return [
+                'id' => $broker->id,
+                'name' => $broker->name,
+                'host' => $broker->host,
+                'port' => $broker->port,
+                'username' => $broker->username,
+                'password' => $broker->password,
+                'topics' => $topics,
+                'nodes' => $nodes->map(function ($node) {
+                    return [
+                        'id' => $node->id,
+                        'name' => $node->name,
+                        'mqtt_topic' => $node->mqtt_topic,
+                        'filter_key' => $node->filter_key,
+                        'filter_value' => $node->filter_value,
+                        'devices' => $node->devices->map(function ($device) {
+                            return [
+                                'id' => $device->id,
+                                'name' => $device->name,
+                                'value_path' => $device->value_path,
+                                'unit' => $device->unit,
+                                'value_formula' => $device->value_formula,
+                                'display_decimals' => $device->display_decimals,
+                            ];
+                        })
+                    ];
+                })
+            ];
+        });
+
+        // Ensure backward compatibility: if a driver still expects top-level nodes/topics, 
+        // we can provide the first broker's or all nodes flattened (optional).
+        // But since we are rewriting the driver, we will just return the array of brokers.
         return response()->json([
-            'topics' => $topics,
-            'nodes'  => $nodes,
+            'brokers' => $formattedBrokers,
         ]);
     }
 
