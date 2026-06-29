@@ -22,7 +22,7 @@
             request()->routeIs(['trending.*', 'logs.*']) ? 'Monitoring' : (
             request()->routeIs(['areas.*', 'nodes.*', 'devices.*']) ? 'Infrastructure' : (
             request()->routeIs(['alarm-rules.*', 'alarm-logs.*']) ? 'Alarms' : (
-            request()->routeIs(['users.*', 'connection-logs.*']) ? 'System' : ''
+            request()->routeIs(['users.*', 'roles.*', 'connection-logs.*']) ? 'System' : ''
             )))
         }}' }">
             <!-- Menu Group -->

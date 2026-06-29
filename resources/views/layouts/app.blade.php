@@ -156,8 +156,12 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body x-data="{ page: 'ecommerce', 'loaded': true, 'darkMode': false, 'stickyMenu': false, 'sidebarToggle': false, 'scrollTop': false }" x-init="darkMode = JSON.parse(localStorage.getItem('darkMode'));
-$watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(value)))" :class="{ 'dark bg-gray-900': darkMode === true }"
+<body x-data="{ page: 'ecommerce', 'loaded': true, 'darkMode': false, 'stickyMenu': false, 'sidebarToggle': false, 'scrollTop': false }" x-init="
+    darkMode = JSON.parse(localStorage.getItem('darkMode'));
+    sidebarToggle = JSON.parse(localStorage.getItem('sidebarToggle'));
+    $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(value)));
+    $watch('sidebarToggle', value => localStorage.setItem('sidebarToggle', JSON.stringify(value)))
+" :class="{ 'dark bg-gray-900': darkMode === true }"
     class="antialiased">
 
     <x-preloader />
