@@ -8,10 +8,10 @@
             'view-dashboard' => 'Melihat ringkasan data di dashboard',
             'view-areas' => 'Melihat daftar Area / Gedung / Pabrik',
             'manage-areas' => 'Menambah, mengubah, dan menghapus Area',
-            'view-sensors' => 'Melihat daftar Sensor (Nodes)',
-            'manage-sensors' => 'Menambah, mengubah, dan menghapus Sensor (Nodes)',
-            'view-parameters' => 'Melihat daftar Parameter Pembacaan (Devices)',
-            'manage-parameters' => 'Mendaftarkan dan menghapus Parameter (Devices)',
+            'view-sensors' => 'Melihat daftar Sensor',
+            'manage-sensors' => 'Menambah, mengubah, dan menghapus Sensor',
+            'view-parameters' => 'Melihat daftar Parameter Pembacaan',
+            'manage-parameters' => 'Mendaftarkan dan menghapus Parameter',
             'view-alarm-rules' => 'Melihat daftar aturan ambang batas (Threshold)',
             'manage-alarm-rules' => 'Membuat aturan ambang batas (Threshold)',
             'view-alarm-logs' => 'Melihat riwayat alarm/peringatan dari sensor',
@@ -55,13 +55,13 @@
                         @foreach($permissions as $permission)
                         <label class="group relative flex items-start gap-3 p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer transition-all">
                             <div class="flex items-center h-5">
-                                <input type="checkbox" name="permissions[]" value="{{ $permission->name }}" class="w-4 h-4 text-primary-600 bg-slate-100 border-slate-300 rounded focus:ring-primary-500 dark:focus:ring-primary-600 dark:ring-offset-slate-800 focus:ring-2 dark:bg-slate-700 dark:border-slate-600" 
+                                <input type="checkbox" name="permissions[]" value="{{ $permission->name }}" class="w-4 h-4 text-primary-600 bg-slate-100 border-slate-300 rounded focus:ring-primary-500 dark:focus:ring-primary-600 dark:ring-offset-slate-800 focus:ring-2 dark:bg-slate-700 dark:border-slate-600"
                                 {{ in_array($permission->name, old('permissions', $rolePermissions)) ? 'checked' : '' }}>
                             </div>
                             <div class="flex-1 min-w-0">
                                 <span class="block text-sm font-medium text-slate-900 dark:text-white">{{ $permission->name }}</span>
                             </div>
-                            
+
                             {{-- Tooltip --}}
                             <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-max max-w-[200px] whitespace-normal px-3 py-2 bg-slate-900 dark:bg-slate-700 text-white text-xs font-semibold rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10 text-center shadow-xl pointer-events-none">
                                 {{ $permissionDescriptions[$permission->name] ?? 'Izin akses ke modul ini' }}

@@ -59,8 +59,8 @@
 
                     <!-- ══════ Group: Monitoring ══════ -->
                     @canany(['view-trending', 'view-logs'])
-                    <li x-data="{ open: selected === 'Monitoring' }">
-                        <a href="#" @click.prevent="open = !open; selected = open ? 'Monitoring' : ''"
+                    <li>
+                        <a href="#" @click.prevent="selected = selected === 'Monitoring' ? '' : 'Monitoring'"
                             class="menu-item group {{ request()->routeIs(['trending.*', 'logs.*']) ? 'menu-item-active' : 'menu-item-inactive' }}">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
                                 <path d="M11 7h2v10h-2zm4-3h2v14h-2zm-8 6h2v8H7z"/>
@@ -68,14 +68,14 @@
                             <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
                                 Monitoring
                             </span>
-                            <svg :class="open ? 'rotate-180' : ''"
+                            <svg :class="selected === 'Monitoring' ? 'rotate-180' : ''"
                                 class="ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
                                 :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'"
                                 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                 <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
                             </svg>
                         </a>
-                        <ul x-show="open" x-collapse
+                        <ul x-show="selected === 'Monitoring'" x-collapse
                             class="mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-4 dark:border-gray-700"
                             :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'">
                             @can('view-trending')
@@ -108,8 +108,8 @@
 
                     <!-- ══════ Group: Infrastructure ══════ -->
                     @canany(['view-areas', 'view-sensors', 'view-parameters'])
-                    <li x-data="{ open: selected === 'Infrastructure' }">
-                        <a href="#" @click.prevent="open = !open; selected = open ? 'Infrastructure' : ''"
+                    <li>
+                        <a href="#" @click.prevent="selected = selected === 'Infrastructure' ? '' : 'Infrastructure'"
                             class="menu-item group {{ request()->routeIs(['areas.*', 'nodes.*', 'devices.*']) ? 'menu-item-active' : 'menu-item-inactive' }}">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
                                 <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71L12 2z"/>
@@ -117,14 +117,14 @@
                             <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
                                 Sensors & Infra
                             </span>
-                            <svg :class="open ? 'rotate-180' : ''"
+                            <svg :class="selected === 'Infrastructure' ? 'rotate-180' : ''"
                                 class="ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
                                 :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'"
                                 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                 <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
                             </svg>
                         </a>
-                        <ul x-show="open" x-collapse
+                        <ul x-show="selected === 'Infrastructure'" x-collapse
                             class="mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-4 dark:border-gray-700"
                             :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'">
                             @can('view-areas')
@@ -169,23 +169,23 @@
 
                     <!-- ══════ Group: Alarms ══════ -->
                     @canany(['view-alarm-rules', 'view-alarm-logs'])
-                    <li x-data="{ open: selected === 'Alarms' }">
-                        <a href="#" @click.prevent="open = !open; selected = open ? 'Alarms' : ''"
+                    <li>
+                        <a href="#" @click.prevent="selected = selected === 'Alarms' ? '' : 'Alarms'"
                             class="menu-item group {{ request()->routeIs(['alarm-rules.*', 'alarm-logs.*']) ? 'menu-item-active' : 'menu-item-inactive' }}">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
-                                <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>
+                                <path d="M12 2a7 7 0 00-7 7v4.5l-2 3.5v1h18v-1l-2-3.5V9a7 7 0 00-7-7zm0 18a2 2 0 01-2-2h4a2 2 0 01-2 2z"/>
                             </svg>
                             <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
-                                Alarm System
+                                Alarms
                             </span>
-                            <svg :class="open ? 'rotate-180' : ''"
+                            <svg :class="selected === 'Alarms' ? 'rotate-180' : ''"
                                 class="ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
                                 :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'"
                                 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                 <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
                             </svg>
                         </a>
-                        <ul x-show="open" x-collapse
+                        <ul x-show="selected === 'Alarms'" x-collapse
                             class="mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-4 dark:border-gray-700"
                             :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'">
                             @can('view-alarm-rules')
@@ -218,23 +218,23 @@
 
                     <!-- ══════ Group: System ══════ -->
                     @canany(['manage-users', 'manage-roles', 'view-connection-logs'])
-                    <li x-data="{ open: selected === 'System' }">
-                        <a href="#" @click.prevent="open = !open; selected = open ? 'System' : ''"
-                            class="menu-item group {{ request()->routeIs(['users.*', 'connection-logs.*']) ? 'menu-item-active' : 'menu-item-inactive' }}">
+                    <li>
+                        <a href="#" @click.prevent="selected = selected === 'System' ? '' : 'System'"
+                            class="menu-item group {{ request()->routeIs(['users.*', 'roles.*', 'connection-logs.*']) ? 'menu-item-active' : 'menu-item-inactive' }}">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
-                                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
                             </svg>
                             <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
-                                Administration
+                                System
                             </span>
-                            <svg :class="open ? 'rotate-180' : ''"
+                            <svg :class="selected === 'System' ? 'rotate-180' : ''"
                                 class="ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
                                 :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'"
                                 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                 <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
                             </svg>
                         </a>
-                        <ul x-show="open" x-collapse
+                        <ul x-show="selected === 'System'" x-collapse
                             class="mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-4 dark:border-gray-700"
                             :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'">
                             @can('manage-users')
