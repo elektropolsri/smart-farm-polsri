@@ -13,6 +13,7 @@ class Node extends Model
 
     protected $fillable = [
         'area_id',
+        'mqtt_broker_id',
         'name',
         'protocol_type',
         'mqtt_topic',
@@ -47,6 +48,11 @@ class Node extends Model
     public function area(): BelongsTo
     {
         return $this->belongsTo(Area::class);
+    }
+
+    public function mqttBroker(): BelongsTo
+    {
+        return $this->belongsTo(MqttBroker::class);
     }
 
     public function devices(): HasMany

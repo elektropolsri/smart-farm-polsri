@@ -13,15 +13,19 @@ return new class extends Migration
     {
         // 1. Drop foreign key constraint on areas (if exists, checking to be safe)
         if (Schema::hasColumn('areas', 'terminal_id')) {
-            Schema::table('areas', function (Blueprint $table) {
-                // Drop foreign key if it's named 'areas_terminal_id_foreign'
-                $table->dropForeign(['terminal_id']);
-                $table->dropColumn('terminal_id');
-            });
+            if (DB::getDriverName() !== 'sqlite') {
+                Schema::table('areas', function (Blueprint $table) {
+                    $table->dropUnique('areas_terminal_id_name_unique');
+                    $table->dropForeign(['terminal_id']);
+                    $table->dropColumn('terminal_id');
+                });
+            }
         }
 
         // 2. Drop terminals table
-        Schema::dropIfExists('terminals');
+        if (DB::getDriverName() !== 'sqlite') {
+            Schema::dropIfExists('terminals');
+        }
 
         // 3. Make area_id nullable on devices
         Schema::table('devices', function (Blueprint $table) {

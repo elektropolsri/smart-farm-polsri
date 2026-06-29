@@ -1,0 +1,21 @@
+# AI Development & Testing Guidelines
+
+You are an AI assistant working on the demo-template-iot project. 
+When interacting with this codebase, you MUST adhere to the following Test-Driven Development (TDD) rules:
+
+## 1. Mandatory Testing
+Whenever you write a new feature, modify existing business logic, fix a bug, or alter an endpoint, you MUST:
+- Create or update the relevant automated tests (using Pest or PHPUnit for backend, and Jest/React Testing Library for mobile if applicable).
+- Ensure edge cases and authorization rules (RBAC) are thoroughly tested.
+
+## 2. Automatic Execution
+You must NEVER consider a task "Done" until you have automatically run the tests in the container.
+- For backend tests, ALWAYS execute: `docker compose -f docker-compose.dev.yml exec app php artisan test`
+- If you run tests for a specific feature, use the filter flag: `php artisan test --filter NameOfTest`
+
+## 3. Zero-Tolerance for Failing Tests
+- If the tests fail, you must autonomously debug and fix your implementation or the test itself until the terminal outputs a 100% PASS (Green).
+- Do not ask the user for permission to fix failing tests; do it proactively.
+
+## 4. No Regressions
+When modifying shared services or infrastructure, run the entire test suite (`php artisan test`) to ensure no existing functionality breaks (Regression Testing).

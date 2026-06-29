@@ -25,7 +25,7 @@
 
     <div x-data="{ createModal: {{ $errors->any() || session('show_create_modal') ? 'true' : 'false' }}, deleteModal: false, nodeId: null }"
         x-init="$watch('createModal', value => window.setModalPageScrollLock(value || deleteModal)); $watch('deleteModal', value => window.setModalPageScrollLock(createModal || value))">
-        
+
         <!-- Table Section (Premium Tailwind) -->
         <div class="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-xl overflow-hidden">
             <div class="px-6 py-6 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20">
@@ -43,12 +43,14 @@
                                 </svg>
                                 Refresh
                             </button>
-                            <button @click="createModal = true" class="inline-flex items-center px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-primary-500/20 transition-all hover:-translate-y-0.5 active:translate-y-0">
+                            @can('manage-sensors')
+                            <button @click="createModal = true" class="group flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-primary-500/20 transition-all hover:bg-primary-600 hover:shadow-primary-500/40">
                                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                                 </svg>
-                                New Sensor Device
+                                Add Sensor
                             </button>
+                            @endcan
                         </div>
                     </div>
                 </div>
@@ -78,7 +80,7 @@
         <template x-if="createModal">
             <div class="pointer-events-auto absolute inset-0 flex items-center justify-center p-4 sm:p-6 lg:p-10">
                 <div @click="createModal = false" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"></div>
-                
+
                 <!-- Keep the dialog centered while long forms scroll inside the modal body only. -->
                 <div class="relative flex min-h-0 max-h-[calc(100vh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-2xl transition-all" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100">
                     <div class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-8 py-6 dark:border-slate-800 dark:bg-slate-900">
@@ -92,7 +94,7 @@
                         @csrf
                         <input type="hidden" name="is_active" value="1">
                         <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-8 py-6">
-                        
+
                         <div>
                             <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Protocol Type</label>
                             <div class="grid grid-cols-2 gap-4">
@@ -128,6 +130,19 @@
 
                         <!-- MQTT Configuration -->
                         <div x-show="protocol === 'MQTT'" x-transition class="space-y-4">
+                            <div>
+                                <label for="mqtt_broker_id" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">MQTT Broker</label>
+                                <select id="mqtt_broker_id" name="mqtt_broker_id" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white">
+                                    <option value="">-- Use Default Broker (.env) --</option>
+                                    @foreach ($mqttBrokers as $broker)
+                                        <option value="{{ $broker->id }}" {{ old('mqtt_broker_id') == $broker->id ? 'selected' : '' }}>
+                                            {{ $broker->name }} ({{ $broker->host }}:{{ $broker->port }})
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <p class="mt-1 text-xs text-slate-400">Leave empty to use the system's main broker configured in .env</p>
+                            </div>
+
                             <div>
                                 <label for="mqtt_topic" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">MQTT Topic <span class="text-red-500">*</span></label>
                                 <input id="mqtt_topic" type="text" name="mqtt_topic" :required="protocol === 'MQTT'" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-[13px] font-mono focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white" placeholder="sensor/topic/path">
@@ -186,12 +201,12 @@
         <template x-if="deleteModal">
             <div class="pointer-events-auto absolute inset-0 flex items-center justify-center p-4">
                 <div @click="deleteModal = false" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"></div>
-                
+
                 <div class="relative w-full max-w-sm transform overflow-hidden rounded-2xl bg-white dark:bg-slate-900 p-8 shadow-2xl transition-all">
                     <div class="w-16 h-16 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mx-auto mb-6 text-red-600 dark:text-red-400">
                         <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                     </div>
-                    
+
                     <h2 class="text-xl font-bold text-slate-900 dark:text-white text-center mb-2">Delete Sensor Device?</h2>
                     <p class="text-slate-500 dark:text-slate-400 text-center text-sm mb-8">All parameters linked to this sensor device will be unlinked. This action is permanent.</p>
 

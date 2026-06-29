@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
@@ -40,11 +41,15 @@ class UserController extends Controller
                     return '<span class="text-sm text-slate-600 dark:text-slate-300 font-medium">' . htmlspecialchars($user->email) . '</span>';
                 })
                 ->addColumn('role_html', function($user) {
-                    $class = $user->role === 'admin' 
-                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 border border-amber-200/50' 
-                        : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200/50';
-                    $text = $user->role === 'admin' ? '👑 Admin' : '👤 User';
-                    return '<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ' . $class . '">' . $text . '</span>';
+                    $roleName = $user->getRoleNames()->first() ?? 'No Role';
+                    $colorMap = [
+                        'Super Admin' => 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 border border-amber-200/50',
+                        'Engineer'    => 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200 border border-blue-200/50',
+                        'Operator'    => 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200 border border-green-200/50',
+                        'Viewer'      => 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200/50',
+                    ];
+                    $class = $colorMap[$roleName] ?? 'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200 border border-purple-200/50';
+                    return '<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ' . $class . '">' . htmlspecialchars($roleName) . '</span>';
                 })
                 ->addColumn('action_html', function($user) {
                     $editUrl = route('users.edit', $user->id);
@@ -64,8 +69,8 @@ class UserController extends Controller
                 ->rawColumns(['identity_html', 'contact_info_html', 'role_html', 'action_html'])
                 ->make(true);
         }
-
-        return view('pages.users.index');
+        $roles = Role::orderBy('name')->pluck('name', 'id');
+        return view('pages.users.index', compact('roles'));
     }
 
     /**
@@ -83,13 +88,14 @@ class UserController extends Controller
     {
         DB::beginTransaction();
         try {
-            User::create([
+            $user = User::create([
                 'name' => $request->name,
                 'email' => $request->email,
                 'username' => $request->username,
-                'role' => $request->role,
                 'password' => Hash::make($request->password),
             ]);
+
+            $user->syncRoles([$request->role]);
 
             DB::commit();
 
@@ -116,7 +122,9 @@ class UserController extends Controller
      */
     public function edit(User $user)
     {
-        return view('pages.users.edit', compact('user'));
+        $roles = Role::orderBy('name')->pluck('name', 'id');
+        $userRole = $user->getRoleNames()->first();
+        return view('pages.users.edit', compact('user', 'roles', 'userRole'));
     }
 
     /**
@@ -130,7 +138,6 @@ class UserController extends Controller
                 'name' => $request->name,
                 'email' => $request->email,
                 'username' => $request->username,
-                'role' => $request->role,
             ];
 
             // Hanya update password jika ada input baru
@@ -139,6 +146,7 @@ class UserController extends Controller
             }
 
             $user->update($data);
+            $user->syncRoles([$request->role]);
 
             DB::commit();
             return redirect()->route('users.index')->with('success', 'User updated successfully.');

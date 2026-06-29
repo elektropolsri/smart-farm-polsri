@@ -156,8 +156,12 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body x-data="{ page: 'ecommerce', 'loaded': true, 'darkMode': false, 'stickyMenu': false, 'sidebarToggle': false, 'scrollTop': false }" x-init="darkMode = JSON.parse(localStorage.getItem('darkMode'));
-$watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(value)))" :class="{ 'dark bg-gray-900': darkMode === true }"
+<body x-data="{ page: 'ecommerce', 'loaded': true, 'darkMode': false, 'stickyMenu': false, 'sidebarToggle': false, 'scrollTop': false }" x-init="
+    darkMode = JSON.parse(localStorage.getItem('darkMode'));
+    sidebarToggle = JSON.parse(localStorage.getItem('sidebarToggle'));
+    $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(value)));
+    $watch('sidebarToggle', value => localStorage.setItem('sidebarToggle', JSON.stringify(value)))
+" :class="{ 'dark bg-gray-900': darkMode === true }"
     class="antialiased">
 
     <x-preloader />
@@ -193,12 +197,22 @@ $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(valu
 
     <script>
         // Global Socket.IO Initialization
-        window.socket = io("{{ env('WEBSOCKET_SERVER_URL', 'http://localhost:3002') }}", {
+        const wsHost = window.location.hostname;
+        const wsProtocol = window.location.protocol;
+        let wsUrl = `{{ env('WEBSOCKET_SERVER_URL', '') }}` || `${wsProtocol}//${wsHost}:3002`;
+        
+        // Auto-replace localhost if accessing via network IP
+        if (wsUrl.includes('localhost') && wsHost !== 'localhost') {
+            wsUrl = wsUrl.replace('localhost', wsHost);
+        }
+        
+        window.socket = io(wsUrl, {
             transports: ['websocket', 'polling'],
             reconnectionAttempts: Infinity,
             reconnectionDelay: 1000,
             reconnectionDelayMax: 5000,
             timeout: 20000,
+            withCredentials: true,
         });
 
         window.socket.on('connect', () => console.log('Global Socket connected'));

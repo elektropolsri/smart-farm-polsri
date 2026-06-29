@@ -9,26 +9,100 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\DeviceReadingController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RoleController;
 use App\Http\Controllers\TerminalController;
 use App\Http\Controllers\TrendingController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
-    Route::get('/logs', [DeviceReadingController::class, 'index'])->name('logs.index');
-    Route::post('/logs/filter', [DeviceReadingController::class, 'filter'])->name('logs.filter');
-    Route::get('/trending', [TrendingController::class, 'index'])->name('trending.index');
-    Route::resource('areas', AreaController::class)->only(['index', 'store', 'edit', 'update', 'destroy']);
-    Route::get('/nodes/{node}', [\App\Http\Controllers\NodeController::class, 'show'])->name('nodes.show');
-    Route::resource('nodes', \App\Http\Controllers\NodeController::class)->only(['index', 'store', 'edit', 'update', 'destroy']);
-    Route::resource('devices', DeviceController::class)->only(['index', 'store', 'edit', 'update', 'destroy']);
-    Route::resource('alarm-rules', AlarmRuleController::class)->only(['index', 'store', 'edit', 'update', 'destroy']);
+    // Dashboard access
+    Route::middleware('permission:view-dashboard')->group(function () {
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
+    });
+
+    // Area Read
+    Route::middleware('permission:view-areas')->group(function () {
+        Route::get('areas', [AreaController::class, 'index'])->name('areas.index');
+    });
+
+    // Node Read
+    Route::middleware('permission:view-sensors')->group(function () {
+        Route::get('nodes', [\App\Http\Controllers\NodeController::class, 'index'])->name('nodes.index');
+        Route::get('nodes/{node}', [\App\Http\Controllers\NodeController::class, 'show'])->name('nodes.show');
+    });
+
+    Route::middleware('permission:view-mqtt-brokers')->group(function () {
+        Route::get('mqtt-brokers', [\App\Http\Controllers\MqttBrokerController::class, 'index'])->name('mqtt-brokers.index');
+    });
+
+    // Device Read
+    Route::middleware('permission:view-parameters')->group(function () {
+        Route::get('devices', [DeviceController::class, 'index'])->name('devices.index');
+    });
+
+    // Alarm Rules Read
+    Route::middleware('permission:view-alarm-rules')->group(function () {
+        Route::get('alarm-rules', [AlarmRuleController::class, 'index'])->name('alarm-rules.index');
+    });
+
+    // Area mutations
+    Route::middleware('permission:manage-areas')->group(function () {
+        Route::post('areas', [AreaController::class, 'store'])->name('areas.store');
+        Route::get('areas/{area}/edit', [AreaController::class, 'edit'])->name('areas.edit');
+        Route::put('areas/{area}', [AreaController::class, 'update'])->name('areas.update');
+        Route::delete('areas/{area}', [AreaController::class, 'destroy'])->name('areas.destroy');
+    });
+
+    // Node mutations
+    Route::middleware('permission:manage-sensors')->group(function () {
+        Route::post('nodes', [\App\Http\Controllers\NodeController::class, 'store'])->name('nodes.store');
+        Route::get('nodes/{node}/edit', [\App\Http\Controllers\NodeController::class, 'edit'])->name('nodes.edit');
+        Route::put('nodes/{node}', [\App\Http\Controllers\NodeController::class, 'update'])->name('nodes.update');
+        Route::delete('nodes/{node}', [\App\Http\Controllers\NodeController::class, 'destroy'])->name('nodes.destroy');
+    });
+
+    Route::middleware('permission:manage-mqtt-brokers')->group(function () {
+        Route::post('mqtt-brokers', [\App\Http\Controllers\MqttBrokerController::class, 'store'])->name('mqtt-brokers.store');
+        Route::put('mqtt-brokers/{mqtt_broker}', [\App\Http\Controllers\MqttBrokerController::class, 'update'])->name('mqtt-brokers.update');
+        Route::delete('mqtt-brokers/{mqtt_broker}', [\App\Http\Controllers\MqttBrokerController::class, 'destroy'])->name('mqtt-brokers.destroy');
+    });
+
+    // Device mutations
+    Route::middleware('permission:manage-parameters')->group(function () {
+        Route::post('devices', [DeviceController::class, 'store'])->name('devices.store');
+        Route::get('devices/{device}/edit', [DeviceController::class, 'edit'])->name('devices.edit');
+        Route::put('devices/{device}', [DeviceController::class, 'update'])->name('devices.update');
+        Route::delete('devices/{device}', [DeviceController::class, 'destroy'])->name('devices.destroy');
+    });
+
+    // Alarm Rules mutations
+    Route::middleware('permission:manage-alarm-rules')->group(function () {
+        Route::post('alarm-rules', [AlarmRuleController::class, 'store'])->name('alarm-rules.store');
+        Route::get('alarm-rules/{alarm_rule}/edit', [AlarmRuleController::class, 'edit'])->name('alarm-rules.edit');
+        Route::put('alarm-rules/{alarm_rule}', [AlarmRuleController::class, 'update'])->name('alarm-rules.update');
+        Route::delete('alarm-rules/{alarm_rule}', [AlarmRuleController::class, 'destroy'])->name('alarm-rules.destroy');
+    });
+
+    // Logs & History
+    Route::middleware('permission:view-logs')->group(function () {
+        Route::get('/logs', [DeviceReadingController::class, 'index'])->name('logs.index');
+        Route::post('/logs/filter', [DeviceReadingController::class, 'filter'])->name('logs.filter');
+    });
+
+    Route::get('/trending', [TrendingController::class, 'index'])->name('trending.index')->middleware('permission:view-trending');
+    Route::get('/alarm-logs', [AlarmLogController::class, 'index'])->name('alarm-logs.index')->middleware('permission:view-alarm-logs');
+    Route::get('/connection-logs', [ConnectionLogController::class, 'index'])->name('connection-logs.index')->middleware('permission:view-connection-logs');
   
-    Route::get('/alarm-logs', [AlarmLogController::class, 'index'])->name('alarm-logs.index');
-    Route::get('/connection-logs', [ConnectionLogController::class, 'index'])->name('connection-logs.index');
-  
-    Route::resource('users', UserController::class)->only(['index', 'store', 'edit', 'update',  'destroy']);
+    // User Management
+    Route::middleware('permission:manage-users')->group(function () {
+        Route::resource('users', UserController::class)->only(['index', 'store', 'edit', 'update',  'destroy']);
+    });
+
+    // Role Management
+    Route::middleware('permission:manage-roles')->group(function () {
+        Route::resource('roles', RoleController::class)->only(['index', 'store', 'edit', 'update', 'destroy']);
+    });
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

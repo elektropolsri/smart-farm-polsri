@@ -44,12 +44,14 @@
                                 </svg>
                                 Refresh
                             </button>
+                            @can('manage-alarm-rules')
                             <button @click="createModal = true" class="inline-flex items-center px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-primary-500/20 transition-all hover:-translate-y-0.5 active:translate-y-0">
                                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                                 </svg>
                                 Create Rule
                             </button>
+                            @endcan
                         </div>
                     </div>
                 </div>
