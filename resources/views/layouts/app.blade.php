@@ -199,6 +199,7 @@ $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(valu
             reconnectionDelay: 1000,
             reconnectionDelayMax: 5000,
             timeout: 20000,
+            withCredentials: true,
         });
 
         window.socket.on('connect', () => console.log('Global Socket connected'));

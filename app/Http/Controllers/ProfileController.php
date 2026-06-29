@@ -46,6 +46,10 @@ class ProfileController extends Controller
             'password' => ['required', 'current_password'],
         ]);
 
+        if ($request->user()->hasRole('Super Admin')) {
+            return back()->withErrors(['password' => 'Super Admin accounts cannot be deleted for security reasons.']);
+        }
+
         $user = $request->user();
 
         Auth::logout();

@@ -53,7 +53,7 @@ class NodeController extends Controller
                     $color = $node->is_active ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200' : 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200';
                     $dotColor = $node->is_active ? 'bg-emerald-500 animate-pulse' : 'bg-red-500';
                     $text = $node->is_active ? 'Online' : 'Offline';
-                    
+
                     return '
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ' . $color . '">
                             <span class="w-1.5 h-1.5 rounded-full ' . $dotColor . '"></span>
@@ -64,19 +64,24 @@ class NodeController extends Controller
                 ->addColumn('action', function($node) {
                     $showUrl = route('nodes.show', $node->id);
                     $editUrl = route('nodes.edit', $node->id);
-                    return '
+                    $html = '
                         <div class="flex items-center justify-center space-x-2">
                             <a href="'.$showUrl.'" class="p-2 text-slate-400 hover:text-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-lg transition-all" title="View Sensor Device Detail">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12H9m12 0c-2.485 4-6 6-9 6s-6.515-2-9-6c2.485-4 6-6 9-6s6.515 2 9 6z" /></svg>
-                            </a>
+                            </a>';
+
+                    if (auth()->user() && auth()->user()->can('manage-sensors')) {
+                        $html .= '
                             <a href="'.$editUrl.'" class="p-2 text-slate-400 hover:text-primary-500 hover:bg-primary-50 dark:hover:bg-primary-500/10 rounded-lg transition-all" title="Edit Sensor Device">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                             </a>
                             <button @click="deleteModal = true; nodeId = '.$node->id.'" class="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-all" title="Delete Sensor Device">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                            </button>
-                        </div>
-                    ';
+                            </button>';
+                    }
+
+                    $html .= '</div>';
+                    return $html;
                 })
                 ->rawColumns(['node_details', 'protocol_config', 'status', 'action'])
                 ->make(true);
@@ -108,7 +113,7 @@ class NodeController extends Controller
         DB::beginTransaction();
         try {
             Node::create($request->only([
-                'area_id', 'name', 'protocol_type', 'mqtt_topic', 'filter_key', 'filter_value', 
+                'area_id', 'name', 'protocol_type', 'mqtt_topic', 'filter_key', 'filter_value',
                 'modbus_ip', 'modbus_port', 'modbus_unit_id', 'modbus_polling_interval', 'is_active'
             ]));
             DB::commit();

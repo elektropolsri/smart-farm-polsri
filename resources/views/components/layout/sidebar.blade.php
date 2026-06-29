@@ -18,12 +18,12 @@
 
     <div class="no-scrollbar flex flex-col overflow-y-auto duration-300 ease-linear">
         <!-- Sidebar Menu -->
-        <nav x-data="{ selected: '{{ 
+        <nav x-data="{ selected: '{{
             request()->routeIs(['trending.*', 'logs.*']) ? 'Monitoring' : (
             request()->routeIs(['areas.*', 'nodes.*', 'devices.*']) ? 'Infrastructure' : (
             request()->routeIs(['alarm-rules.*', 'alarm-logs.*']) ? 'Alarms' : (
             request()->routeIs(['users.*', 'connection-logs.*']) ? 'System' : ''
-            ))) 
+            )))
         }}' }">
             <!-- Menu Group -->
             <div>
@@ -58,6 +58,7 @@
                     </li>
 
                     <!-- ══════ Group: Monitoring ══════ -->
+                    @canany(['view-trending', 'view-logs'])
                     <li x-data="{ open: selected === 'Monitoring' }">
                         <a href="#" @click.prevent="open = !open; selected = open ? 'Monitoring' : ''"
                             class="menu-item group {{ request()->routeIs(['trending.*', 'logs.*']) ? 'menu-item-active' : 'menu-item-inactive' }}">
@@ -77,6 +78,7 @@
                         <ul x-show="open" x-collapse
                             class="mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-4 dark:border-gray-700"
                             :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'">
+                            @can('view-trending')
                             <li>
                                 <a href="{{ route('trending.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
@@ -87,6 +89,8 @@
                                     Trending
                                 </a>
                             </li>
+                            @endcan
+                            @can('view-logs')
                             <li>
                                 <a href="{{ route('logs.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
@@ -97,10 +101,13 @@
                                     Sensor Logs
                                 </a>
                             </li>
+                            @endcan
                         </ul>
                     </li>
+                    @endcanany
 
                     <!-- ══════ Group: Infrastructure ══════ -->
+                    @canany(['view-areas', 'view-sensors', 'view-parameters'])
                     <li x-data="{ open: selected === 'Infrastructure' }">
                         <a href="#" @click.prevent="open = !open; selected = open ? 'Infrastructure' : ''"
                             class="menu-item group {{ request()->routeIs(['areas.*', 'nodes.*', 'devices.*']) ? 'menu-item-active' : 'menu-item-inactive' }}">
@@ -108,7 +115,7 @@
                                 <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71L12 2z"/>
                             </svg>
                             <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
-                                Devices & Infra
+                                Sensors & Infra
                             </span>
                             <svg :class="open ? 'rotate-180' : ''"
                                 class="ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
@@ -120,6 +127,7 @@
                         <ul x-show="open" x-collapse
                             class="mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-4 dark:border-gray-700"
                             :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'">
+                            @can('view-areas')
                             <li>
                                 <a href="{{ route('areas.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
@@ -130,6 +138,8 @@
                                     Areas
                                 </a>
                             </li>
+                            @endcan
+                            @can('view-sensors')
                             <li>
                                 <a href="{{ route('nodes.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
@@ -137,9 +147,11 @@
                                             ? 'text-primary-500 font-semibold bg-primary-50 dark:bg-primary-500/10 dark:text-primary-400'
                                             : 'text-gray-600 dark:text-gray-400 hover:text-primary-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-primary-400' }}">
                                     <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('nodes.*') ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
-                                    Sensor Devices
+                                    Sensors
                                 </a>
                             </li>
+                            @endcan
+                            @can('view-parameters')
                             <li>
                                 <a href="{{ route('devices.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
@@ -150,10 +162,13 @@
                                     Parameters
                                 </a>
                             </li>
+                            @endcan
                         </ul>
                     </li>
+                    @endcanany
 
                     <!-- ══════ Group: Alarms ══════ -->
+                    @canany(['view-alarm-rules', 'view-alarm-logs'])
                     <li x-data="{ open: selected === 'Alarms' }">
                         <a href="#" @click.prevent="open = !open; selected = open ? 'Alarms' : ''"
                             class="menu-item group {{ request()->routeIs(['alarm-rules.*', 'alarm-logs.*']) ? 'menu-item-active' : 'menu-item-inactive' }}">
@@ -173,6 +188,7 @@
                         <ul x-show="open" x-collapse
                             class="mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-4 dark:border-gray-700"
                             :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'">
+                            @can('view-alarm-rules')
                             <li>
                                 <a href="{{ route('alarm-rules.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
@@ -183,6 +199,8 @@
                                     Rules Config
                                 </a>
                             </li>
+                            @endcan
+                            @can('view-alarm-logs')
                             <li>
                                 <a href="{{ route('alarm-logs.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
@@ -193,10 +211,13 @@
                                     Alarm History
                                 </a>
                             </li>
+                            @endcan
                         </ul>
                     </li>
+                    @endcanany
 
                     <!-- ══════ Group: System ══════ -->
+                    @canany(['manage-users', 'manage-roles', 'view-connection-logs'])
                     <li x-data="{ open: selected === 'System' }">
                         <a href="#" @click.prevent="open = !open; selected = open ? 'System' : ''"
                             class="menu-item group {{ request()->routeIs(['users.*', 'connection-logs.*']) ? 'menu-item-active' : 'menu-item-inactive' }}">
@@ -216,6 +237,7 @@
                         <ul x-show="open" x-collapse
                             class="mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-4 dark:border-gray-700"
                             :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'">
+                            @can('manage-users')
                             <li>
                                 <a href="{{ route('users.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
@@ -226,6 +248,20 @@
                                     User Management
                                 </a>
                             </li>
+                            @endcan
+                            @can('manage-roles')
+                            <li>
+                                <a href="{{ route('roles.index') }}"
+                                    class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
+                                        {{ request()->routeIs('roles.*')
+                                            ? 'text-primary-500 font-semibold bg-primary-50 dark:bg-primary-500/10 dark:text-primary-400'
+                                            : 'text-gray-600 dark:text-gray-400 hover:text-primary-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-primary-400' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('roles.*') ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
+                                    Role Management
+                                </a>
+                            </li>
+                            @endcan
+                            @can('view-connection-logs')
                             <li>
                                 <a href="{{ route('connection-logs.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
@@ -236,8 +272,10 @@
                                     Connection Logs
                                 </a>
                             </li>
+                            @endcan
                         </ul>
                     </li>
+                    @endcanany
                 </ul>
             </div>
         </nav>

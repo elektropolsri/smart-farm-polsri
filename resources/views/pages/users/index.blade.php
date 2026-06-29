@@ -114,8 +114,10 @@
                         <div>
                             <label for="role" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Access Role</label>
                             <select id="role" name="role" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary-500 transition-all outline-none dark:text-white">
-                                <option value="user">👤 Standard User</option>
-                                <option value="admin">👑 System Administrator</option>
+                                <option value="">-- Select Role --</option>
+                                @foreach($roles as $id => $roleName)
+                                    <option value="{{ $roleName }}">{{ $roleName }}</option>
+                                @endforeach
                             </select>
                         </div>
 
