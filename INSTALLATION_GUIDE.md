@@ -4,6 +4,13 @@ Proyek ini membutuhkan ekosistem campuran antara **PHP (Laravel)** sebagai _core
 
 ---
 
+## 📑 Daftar Isi
+- [Opsi 1: Menggunakan Docker Compose (Rekomendasi)](#-opsi-1-menggunakan-docker-compose-sangat-direkomendasikan)
+- [Opsi 2: Menggunakan Laragon/XAMPP (Windows)](#-opsi-2-menggunakan-laragon-windows)
+- [Panduan Troubleshooting (Penting!)](#%EF%B8%8F-panduan-troubleshooting)
+
+---
+
 ## 🐋 Opsi 1: Menggunakan Docker Compose (Sangat Direkomendasikan)
 
 Cara ini paling aman karena versi PHP, ekstensi, dan PostgreSQL sudah diisolasi di dalam kontainer.
@@ -27,45 +34,40 @@ Cara ini paling aman karena versi PHP, ekstensi, dan PostgreSQL sudah diisolasi 
 
 ### 2. Membangun & Menjalankan Kontainer
 
-Jalankan perintah berikut di terminal (berada di root proyek):
+Jalankan perintah berikut di terminal (berada di root proyek) untuk mem-build dan menyalakan kontainer:
 
 ```bash
-docker compose -f docker-compose.dev.yml up -d
+docker compose -f docker-compose.dev.yml up -d --build
 ```
 
-Tunggu hingga kontainer `app` (PHP-FPM), `nginx`, `postgres`, dsb. berjalan sukses.
+Tunggu hingga kontainer `app` (PHP-FPM), `nginx`, dan `postgres` berstatus "healthy".
 
-### 3. Setup Backend Laravel
+### 3. Setup Backend Laravel & Frontend Vite
 
-Masuk ke dalam kontainer `app`:
+**⚠️ PENTING (Jebakan Volume Mount):**
+Karena `docker-compose.dev.yml` me-_mount_ folder laptop Anda ke dalam kontainer (`.:/var/www`), maka hasil `composer install` saat proses build akan tertimpa oleh folder lokal Anda yang masih kosong. Oleh karena itu, instalasi harus dilakukan **setelah** kontainer menyala.
+
+Jalankan perintah berikut untuk mengeksekusi instalasi di dalam kontainer `app`. Kita bisa menggunakan *helper script* `./dev` yang sudah disediakan agar perintahnya lebih pendek (dan otomatis menggunakan user `www-data` agar file tidak menjadi milik `root`):
 
 ```bash
-docker compose -f docker-compose.dev.yml exec app bash
+# 1. Install dependensi PHP
+./dev composer install
+
+# 2. Setup Laravel Key & Database
+./dev php artisan key:generate
+./dev php artisan migrate --seed
+./dev php artisan storage:link
+
+# 3. Install dependensi Frontend 
+./dev npm install
+
+# 4. Jalankan Vite Server (Biarkan terminal ini terbuka)
+./dev npm run dev -- --host
 ```
 
-Di dalam kontainer, jalankan:
+### 4. Menjalankan Middleware Node.js (Host Mesin)
 
-```bash
-composer install
-php artisan key:generate
-php artisan migrate --seed
-php artisan storage:link
-```
-
-_(Ketik `exit` untuk keluar dari kontainer jika sudah selesai)_
-
-### 4. Setup Node.js (Frontend & Middleware)
-
-Buka terminal baru di _host_ mesin Anda (Pastikan Node.js v18/v20+ terinstal).
-**A. Frontend (Vite):**
-
-```bash
-npm install
-npm run build   # atau npm run dev untuk live reload
-```
-
-**B. Middleware (WebSocket & MQTT):**
-Buka 2 tab terminal baru untuk masing-masing _service_:
+Untuk _middleware_ (Node.js), sebaiknya dijalankan di _host_ komputer Anda. Pastikan Node.js v18/v20+ terinstal. Buka terminal baru:
 
 - **Terminal 1 (WebSocket):**
     ```bash
@@ -151,3 +153,47 @@ Proyek ini membutuhkan 2 jembatan (bridge) Node.js yang harus terus berjalan di 
 
 Buka aplikasi di browser menggunakan URL Laragon Anda (misal: `http://demo-iot.test`).
 Login menggunakan akun yang otomatis dibuat dari `--seed` (contoh: `superadmin@example.com` / `password`).
+
+---
+
+## 🛠️ Panduan Troubleshooting
+
+Jika Anda mengalami masalah (layar putih, data tidak masuk, atau error 500), berikut adalah cara mendiagnosisnya:
+
+### 1. Troubleshooting Backend / Web (Laravel & Docker)
+
+- **Melihat Error Log Laravel:**
+  Jika terjadi Error 500, cek file log Laravel untuk mengetahui penyebab utamanya:
+  ```bash
+  # Pantau log secara realtime (jalankan di host linux Anda):
+  tail -f storage/logs/laravel.log
+  ```
+- **Melihat Status Container Docker:**
+  Pastikan semua container berstatus `Up` (terutama `postgres` dan `app`):
+  ```bash
+  docker compose -f docker-compose.dev.yml ps
+  ```
+- **Melihat Log dari Container (Nginx / PHP-FPM):**
+  Jika web tidak bisa diakses sama sekali (contoh: *502 Bad Gateway*):
+  ```bash
+  docker compose -f docker-compose.dev.yml logs -f app
+  docker compose -f docker-compose.dev.yml logs -f nginx
+  ```
+- **Masalah Cache / Konfigurasi Tidak Berubah:**
+  Jika Anda mengubah file `.env` namun aplikasi seolah tidak merespon perubahan tersebut, bersihkan cache:
+  ```bash
+  ./dev php artisan optimize:clear
+  ```
+
+### 2. Troubleshooting Middleware (WebSocket, MQTT, Modbus)
+
+Middleware Node.js adalah jantung aliran data *real-time* di aplikasi IoT ini. Jika data sensor tidak muncul di Dashboard, cek hal-hal berikut:
+
+- **Apakah WebSocket Berjalan?**
+  Pastikan terminal yang menjalankan `node index.js` di folder `websocket_server` tidak _crash_ atau error. Perhatikan log yang muncul. Jika error `Connection Refused` muncul di aplikasi web, periksa pengaturan port dan URL `WEBSOCKET_SERVER_URL` di file `.env`.
+- **Apakah Driver (MQTT/Modbus) Menerima Data?**
+  Cek terminal yang menjalankan `mqtt_client` atau `modbus_client`. Anda seharusnya melihat log (teks) setiap kali ada data masuk dari alat fisik.
+  - Jika **tidak ada log sama sekali**, berarti alat fisik/sensor belum terhubung dengan baik atau konfigurasi IP/Topik salah.
+  - Jika **ada log data masuk, tapi tidak muncul di web**, periksa komunikasi antara Driver dengan WebSocket (pastikan `WEBSOCKET_INTERNAL_URL` di `.env` bisa diakses oleh Driver).
+- **Wajib Restart Saat Edit Kode JS:**
+  Tidak seperti PHP, jika Anda mengubah kode pada file `.js` di dalam folder middleware, Anda wajib **mematikan (Ctrl+C)** lalu **menyalakan ulang** (`node index.js`) agar modifikasi kode tersebut terbaca oleh sistem.

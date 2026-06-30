@@ -1,0 +1,13 @@
+#!/bin/bash
+
+# Pastikan ada argumen yang diberikan
+if [ $# -eq 0 ]; then
+    echo "Penggunaan: ./dev [perintah]"
+    echo "Contoh: ./dev php artisan migrate"
+    echo "Contoh: ./dev composer install"
+    echo "Contoh: ./dev npm run dev"
+    exit 1
+fi
+
+# Jalankan perintah di dalam container app sebagai user www-data
+docker compose -f docker-compose.dev.yml exec -u www-data app "$@"
