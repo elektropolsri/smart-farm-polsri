@@ -91,7 +91,8 @@ class DeviceController extends Controller
             'display_decimals' => 'nullable|integer|min:0|max:10',
             'modbus_register_address' => 'nullable|integer',
             'modbus_register_type' => 'nullable|in:HOLDING_REGISTER,INPUT_REGISTER',
-            'modbus_data_type' => 'nullable|in:INT16,FLOAT32',
+            'modbus_data_type' => 'nullable|in:INT16,UINT16,FLOAT32',
+            'modbus_byte_order' => 'nullable|in:ABCD,DCBA,CDAB,BADC',
             'modbus_scale' => 'nullable|numeric',
             'is_active'  => 'boolean',
         ]);
@@ -108,6 +109,7 @@ class DeviceController extends Controller
                 'modbus_register_address' => $request->input('modbus_register_address'),
                 'modbus_register_type' => $request->input('modbus_register_type'),
                 'modbus_data_type' => $request->input('modbus_data_type'),
+                'modbus_byte_order' => $request->input('modbus_byte_order'),
                 'modbus_scale' => $request->input('modbus_scale'),
             ]);
 
@@ -142,7 +144,8 @@ class DeviceController extends Controller
             'display_decimals' => 'nullable|integer|min:0|max:10',
             'modbus_register_address' => 'nullable|integer',
             'modbus_register_type' => 'nullable|in:HOLDING_REGISTER,INPUT_REGISTER',
-            'modbus_data_type' => 'nullable|in:INT16,FLOAT32',
+            'modbus_data_type' => 'nullable|in:INT16,UINT16,FLOAT32',
+            'modbus_byte_order' => 'nullable|in:ABCD,DCBA,CDAB,BADC',
             'modbus_scale' => 'nullable|numeric',
             'is_active'  => 'boolean',
         ]);
@@ -161,6 +164,7 @@ class DeviceController extends Controller
                 'modbus_register_address' => $request->input('modbus_register_address'),
                 'modbus_register_type' => $request->input('modbus_register_type'),
                 'modbus_data_type' => $request->input('modbus_data_type'),
+                'modbus_byte_order' => $request->input('modbus_byte_order'),
                 'modbus_scale' => $request->input('modbus_scale'),
             ]);
 
@@ -261,9 +265,7 @@ class DeviceController extends Controller
      */
     public function modbusSubscriptions()
     {
-        $nodes = Node::with(['devices' => function ($q) {
-                $q->where('is_active', true);
-            }])
+        $nodes = Node::with('devices')
             ->where('is_active', true)
             ->where('protocol_type', 'MODBUS_TCP')
             ->whereNotNull('modbus_ip')

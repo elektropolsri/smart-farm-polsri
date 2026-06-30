@@ -1,5 +1,5 @@
 <aside :class="sidebarToggle ? 'translate-x-0 lg:w-[90px] hover:lg:w-[250px]' : '-translate-x-full'"
-    class="group/sidebar fixed left-0 top-0 z-9999 flex h-screen w-[250px] flex-col overflow-y-hidden border-r border-gray-200 bg-white px-5 duration-300 ease-linear dark:border-gray-800 dark:bg-black lg:static lg:translate-x-0">
+    class="group/sidebar fixed left-0 top-0 z-9999 flex h-screen w-[250px] flex-col overflow-y-hidden border-r border-gray-200 bg-white px-5 transition-all duration-300 ease-in-out dark:border-gray-800 dark:bg-black lg:static lg:translate-x-0">
     <!-- SIDEBAR HEADER -->
     <div :class="sidebarToggle ? 'justify-center group-hover/sidebar:lg:justify-between' : 'justify-between'"
         class="flex items-center gap-2 pb-7 pt-8 transition-all duration-300">
@@ -68,9 +68,8 @@
                             <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
                                 Monitoring
                             </span>
-                            <svg :class="selected === 'Monitoring' ? 'rotate-180' : ''"
+                            <svg :class="[selected === 'Monitoring' ? 'rotate-180' : '', sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block']"
                                 class="ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
-                                :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'"
                                 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                 <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
                             </svg>
@@ -117,9 +116,8 @@
                             <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
                                 Sensors & Infra
                             </span>
-                            <svg :class="selected === 'Infrastructure' ? 'rotate-180' : ''"
+                            <svg :class="[selected === 'Infrastructure' ? 'rotate-180' : '', sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block']"
                                 class="ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
-                                :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'"
                                 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                 <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
                             </svg>
@@ -178,9 +176,8 @@
                             <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
                                 Alarms
                             </span>
-                            <svg :class="selected === 'Alarms' ? 'rotate-180' : ''"
+                            <svg :class="[selected === 'Alarms' ? 'rotate-180' : '', sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block']"
                                 class="ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
-                                :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'"
                                 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                 <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
                             </svg>
@@ -227,9 +224,8 @@
                             <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
                                 System
                             </span>
-                            <svg :class="selected === 'System' ? 'rotate-180' : ''"
+                            <svg :class="[selected === 'System' ? 'rotate-180' : '', sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block']"
                                 class="ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
-                                :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'"
                                 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                 <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
                             </svg>

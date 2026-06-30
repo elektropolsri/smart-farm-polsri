@@ -20,6 +20,7 @@ class Device extends Model
         'modbus_register_address',
         'modbus_register_type',
         'modbus_data_type',
+        'modbus_byte_order',
         'modbus_scale',
         'is_active',
     ];

@@ -116,6 +116,7 @@
                                     @endforeach
                                 },
                                 selectedNodeId: '{{ old('node_id') }}',
+                                modbusDataType: '{{ old('modbus_data_type', 'INT16') }}',
                                 get selectedProtocol() {
                                     return this.selectedNodeId ? this.nodeProtocols[this.selectedNodeId] : 'MQTT';
                                 }
@@ -188,14 +189,27 @@
                                         <div class="grid grid-cols-2 gap-4">
                                             <div>
                                                 <label for="modbus_data_type" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Data Type</label>
-                                                <select id="modbus_data_type" name="modbus_data_type" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
-                                                    <option value="INT16">INT16 (1 Reg)</option>
+                                                <select id="modbus_data_type" name="modbus_data_type" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" x-model="modbusDataType">
+                                                    <option value="INT16">INT16 — Signed (1 Reg)</option>
+                                                    <option value="UINT16">UINT16 — Unsigned (1 Reg)</option>
                                                     <option value="FLOAT32">FLOAT32 (2 Regs)</option>
                                                 </select>
                                             </div>
                                             <div>
                                                 <label for="modbus_scale" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Scale Factor</label>
                                                 <input id="modbus_scale" type="number" step="0.01" name="modbus_scale" value="1" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
+                                            </div>
+                                        </div>
+                                        <div x-show="modbusDataType === 'FLOAT32'" x-transition class="grid grid-cols-1 gap-4" style="display: none;">
+                                            <div>
+                                                <label for="modbus_byte_order" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Byte Order (Endianness)</label>
+                                                <select id="modbus_byte_order" name="modbus_byte_order" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
+                                                    <option value="ABCD">ABCD — Big-Endian (Default)</option>
+                                                    <option value="DCBA">DCBA — Little-Endian</option>
+                                                    <option value="CDAB">CDAB — Mid-Big (Word Swap)</option>
+                                                    <option value="BADC">BADC — Mid-Little (Byte Swap)</option>
+                                                </select>
+                                                <p class="mt-1.5 text-[10px] italic text-slate-400">Sesuaikan dengan datasheet PLC/Sensor Anda. Default ABCD cocok untuk kebanyakan merek.</p>
                                             </div>
                                         </div>
                                     </div>
