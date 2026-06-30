@@ -20,6 +20,7 @@
                     @endforeach
                 },
                 selectedNodeId: '{{ old('node_id', $device->node_id) }}',
+                modbusDataType: '{{ old('modbus_data_type', $device->modbus_data_type ?? 'INT16') }}',
                 get selectedProtocol() {
                     return this.selectedNodeId ? this.nodeProtocols[this.selectedNodeId] : 'MQTT';
                 }
@@ -88,8 +89,9 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
                         <x-input-label for="modbus_data_type" :value="__('Data Type')" required class="text-xs" />
-                        <select id="modbus_data_type" name="modbus_data_type" class="block mt-1 w-full rounded-md border-gray-300 dark:bg-gray-800 dark:border-gray-700 dark:text-white shadow-sm text-sm">
-                            <option value="INT16" {{ old('modbus_data_type', $device->modbus_data_type) == 'INT16' ? 'selected' : '' }}>INT16 (1 Reg)</option>
+                        <select id="modbus_data_type" name="modbus_data_type" x-model="modbusDataType" class="block mt-1 w-full rounded-md border-gray-300 dark:bg-gray-800 dark:border-gray-700 dark:text-white shadow-sm text-sm">
+                            <option value="INT16" {{ old('modbus_data_type', $device->modbus_data_type) == 'INT16' ? 'selected' : '' }}>INT16 — Signed (1 Reg)</option>
+                            <option value="UINT16" {{ old('modbus_data_type', $device->modbus_data_type) == 'UINT16' ? 'selected' : '' }}>UINT16 — Unsigned (1 Reg)</option>
                             <option value="FLOAT32" {{ old('modbus_data_type', $device->modbus_data_type) == 'FLOAT32' ? 'selected' : '' }}>FLOAT32 (2 Regs)</option>
                         </select>
                     </div>
@@ -99,7 +101,18 @@
                             :value="old('modbus_scale', $device->modbus_scale ?? 1)" />
                     </div>
                 </div>
-            </div>
+                <div x-show="modbusDataType === 'FLOAT32'" x-transition class="grid grid-cols-1 gap-4" style="display: none;">
+                    <div>
+                        <x-input-label for="modbus_byte_order" :value="__('Byte Order (Endianness)')" class="text-xs" />
+                        <select id="modbus_byte_order" name="modbus_byte_order" class="block mt-1 w-full rounded-md border-gray-300 dark:bg-gray-800 dark:border-gray-700 dark:text-white shadow-sm text-sm">
+                            <option value="ABCD" {{ old('modbus_byte_order', $device->modbus_byte_order) == 'ABCD' ? 'selected' : '' }}>ABCD — Big-Endian (Default)</option>
+                            <option value="DCBA" {{ old('modbus_byte_order', $device->modbus_byte_order) == 'DCBA' ? 'selected' : '' }}>DCBA — Little-Endian</option>
+                            <option value="CDAB" {{ old('modbus_byte_order', $device->modbus_byte_order) == 'CDAB' ? 'selected' : '' }}>CDAB — Mid-Big (Word Swap)</option>
+                            <option value="BADC" {{ old('modbus_byte_order', $device->modbus_byte_order) == 'BADC' ? 'selected' : '' }}>BADC — Mid-Little (Byte Swap)</option>
+                        </select>
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Sesuaikan dengan datasheet PLC/Sensor Anda. Default ABCD cocok untuk kebanyakan merek.</p>
+                    </div>
+                </div>
 
             <!-- Value Processing -->
             <div class="space-y-4 border-t border-gray-200 dark:border-gray-700 pt-4 mt-6"

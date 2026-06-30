@@ -52,27 +52,67 @@ const wsConfig = {
 
 /**
  * Apply scale/data-type conversion to raw Modbus register value.
- * Supports INT16 (single register) and FLOAT32 (two registers, Big-Endian).
+ * Supports INT16, UINT16 (single register) and FLOAT32 (two registers, configurable byte order).
+ *
+ * Byte Order Options for FLOAT32:
+ *   ABCD = Big-Endian (default, most common)
+ *   DCBA = Little-Endian
+ *   CDAB = Mid-Big / Word Swap
+ *   BADC = Mid-Little / Byte Swap
  */
-function convertRegisterValue(rawRegisters, startIndex, dataType, scale) {
+function convertRegisterValue(rawRegisters, startIndex, dataType, scale, byteOrder) {
     let rawValue;
 
     switch (dataType) {
         case "FLOAT32": {
-            // Combine two 16-bit registers into a 32-bit float (Big-Endian)
+            const regHi = rawRegisters[startIndex];
+            const regLo = rawRegisters[startIndex + 1];
             const buf = Buffer.alloc(4);
-            buf.writeUInt16BE(rawRegisters[startIndex], 0);
-            buf.writeUInt16BE(rawRegisters[startIndex + 1], 2);
-            rawValue = buf.readFloatBE(0);
+
+            switch (byteOrder || "ABCD") {
+                case "ABCD": // Big-Endian (default)
+                    buf.writeUInt16BE(regHi, 0);
+                    buf.writeUInt16BE(regLo, 2);
+                    rawValue = buf.readFloatBE(0);
+                    break;
+                case "DCBA": // Little-Endian
+                    buf.writeUInt16BE(regHi, 0);
+                    buf.writeUInt16BE(regLo, 2);
+                    rawValue = buf.readFloatLE(0);
+                    break;
+                case "CDAB": // Mid-Big / Word Swap
+                    buf.writeUInt16BE(regLo, 0);
+                    buf.writeUInt16BE(regHi, 2);
+                    rawValue = buf.readFloatBE(0);
+                    break;
+                case "BADC": // Mid-Little / Byte Swap
+                    buf.writeUInt16BE(regLo, 0);
+                    buf.writeUInt16BE(regHi, 2);
+                    rawValue = buf.readFloatLE(0);
+                    break;
+                default:
+                    buf.writeUInt16BE(regHi, 0);
+                    buf.writeUInt16BE(regLo, 2);
+                    rawValue = buf.readFloatBE(0);
+            }
             break;
         }
+        case "UINT16":
+            // Unsigned 16-bit: range 0 – 65535
+            rawValue = rawRegisters[startIndex] & 0xFFFF;
+            break;
         case "INT16":
         default:
-            rawValue = rawRegisters[startIndex];
+            // Signed 16-bit: range -32768 – 32767
+            rawValue = rawRegisters[startIndex] > 32767
+                ? rawRegisters[startIndex] - 65536
+                : rawRegisters[startIndex];
             break;
     }
 
-    return rawValue * (scale || 1);
+    const scaledValue = rawValue * (scale || 1);
+    // Hapus sisa pecahan aneh Javascript (contoh: 11.7000000001 menjadi 11.7)
+    return parseFloat(scaledValue.toFixed(4));
 }
 
 // ─── Modbus Polling Core ─────────────────────────────────────────────
@@ -113,6 +153,7 @@ async function loadModbusConfig() {
                     registerAddress: device.modbus_register_address ?? 0,
                     registerType: device.modbus_register_type || "HOLDING_REGISTER",
                     dataType: device.modbus_data_type || "INT16",
+                    byteOrder: device.modbus_byte_order || "ABCD",
                     scale: device.modbus_scale ?? 1,
                     value_formula: device.value_formula,
                     display_decimals: device.display_decimals,
@@ -259,7 +300,7 @@ async function pollNode(nodeId) {
                 data = await client.readHoldingRegisters(device.registerAddress, registerCount);
             }
 
-            const rawValue = convertRegisterValue(data.data, 0, device.dataType, device.scale);
+            const rawValue = convertRegisterValue(data.data, 0, device.dataType, device.scale, device.byteOrder);
             const value = applyFormula(rawValue, device.value_formula);
 
             if (value === null || isNaN(value)) {
