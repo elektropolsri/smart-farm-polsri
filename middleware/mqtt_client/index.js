@@ -1,74 +1,37 @@
 import mqtt from "mqtt";
 import { io } from "socket.io-client";
-import axios from "axios";
 import dotenv from "dotenv";
 dotenv.config({ path: "../../.env" });
 
 import { logger } from "./utils/logger.js";
+import {
+    createApiClient,
+    createConnectionLogger,
+    createDataSender,
+} from "../shared/api.js";
+import { createAlarmEngine } from "../shared/alarm.js";
+import { applyFormula } from "../shared/formula.js";
 
 let isShuttingDown = false;
-let mqttClient = null;
+let mqttClients = new Map(); // brokerId -> mqttClient
 let socketClient = null;
 let lastMessageTime = null;
 
-// Device mapping cache: topic -> [{ id, name, value_path, unit }]
-let topicDeviceMap = new Map();
+// Device mapping cache: brokerId_topic -> [{ id, name, value_path, unit }]
+let topicNodeMap = new Map();
 let subscribedTopics = new Set();
 let lastDbLogMap = new Map(); // Track last DB log per sensor to throttle logging
-
-// Alarm system caches
-let alarmRulesMap = new Map(); // deviceId -> { thresholds: [...] }
-let deviceAlarmState = new Map(); // deviceId -> lastAlarmLabel (for state-change detection)
-let deviceCooldowns = new Map(); // deviceId -> earliestNextAllowedTimeMs
 
 // Configuration Constants
 const DB_LOG_INTERVAL =
     (parseInt(process.env.DB_LOG_INTERVAL_SECONDS) || 120) * 1000; // Default 2 minutes
-const HEALTH_CHECK_INTERVAL = 30000;
 
-// ensuring that only authorized mqtt.js services can access specific API endpoints by including an API key with each request.
-const API_KEY = process.env.MQTT_SERVICE_API_KEY;
+// ─── Shared Module Initialization ────────────────────────────────────
 
-const apiRequest = axios.create({
-    baseURL: process.env.APP_URL + "/api",
-    headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        "X-API-Key": API_KEY,
-    },
-});
-
-/**
- * Log a connection event to the database via the Laravel API.
- * Fire-and-forget — failures are logged locally but never block the main flow.
- */
-async function logConnectionEvent(service, event, message, metadata = null) {
-    try {
-        await apiRequest.post("/connection-logs", {
-            service,
-            event,
-            message,
-            metadata,
-        });
-    } catch (err) {
-        logger.warn(`⚠️ Failed to log connection event: ${err.message}`);
-    }
-}
-
-// MQTT Configuration
-const config = {
-    host: process.env.MQTT_HOST || "public.grootech.id",
-    port: process.env.MQTT_PORT || "1883",
-    clientId: `demo_template_${Math.random().toString(16).slice(3)}`,
-    options: {
-        clean: true,
-        connectTimeout: 10000,
-        username: process.env.MQTT_USERNAME,
-        password: process.env.MQTT_PASSWORD,
-        reconnectPeriod: 1000,
-        keepalive: 30,
-    },
-};
+const apiRequest = createApiClient();
+const logConnectionEvent = createConnectionLogger(apiRequest, logger);
+const sendDataToAPI = createDataSender(apiRequest, logger);
+const alarm = createAlarmEngine(apiRequest, logger);
 
 const wsConfig = {
     url:
@@ -81,38 +44,75 @@ const wsConfig = {
         reconnectionDelay: 1000,
         reconnectionDelayMax: 10000,
         timeout: 20000,
+        auth: {
+            apiKey: process.env.MQTT_SERVICE_API_KEY,
+        },
     },
 };
 
 /**
  * Extract a value from a payload using a dot-notation path.
- * - If valuePath is null/empty, treat the entire payload as a raw number.
- * - If valuePath is "level_a", return payload.level_a
- * - If valuePath is "sensors.level_a", return payload.sensors.level_a
- */
-/**
- * Extract a value from a payload using a dot-notation path.
- * - If valuePath is null/empty, treat the entire payload as a raw number.
- * - If valuePath is "level_a", return payload.level_a
- * - If valuePath is "sensors.level_a", return payload.sensors.level_a
  */
 function extractValue(payload, valuePath) {
     if (!valuePath) {
-        // Raw value — payload might be a number, string-number, or the parsed JSON itself
         if (typeof payload === "number") return payload;
         if (typeof payload === "string") return parseFloat(payload);
-        // If it's an object but no path, can't extract
         return null;
     }
 
-    // Traverse nested path
     const value = valuePath.split(".").reduce((obj, key) => {
         if (obj === null || obj === undefined) return undefined;
         return obj[key];
     }, payload);
 
     if (value === undefined || value === null) return null;
+
+    if (Array.isArray(value)) {
+        return typeof value[0] === "number" ? value[0] : parseFloat(value[0]);
+    }
+
+    if (typeof value === "string") {
+        const cleanStr = value.replace(/[\[\]"]/g, "");
+        return parseFloat(cleanStr);
+    }
+
     return typeof value === "number" ? value : parseFloat(value);
+}
+
+/**
+ * Setup MQTT Client Events for a specific broker
+ */
+function setupClientEvents(client, broker) {
+    client.on("connect", async () => {
+        logger.info(
+            `✅ MQTT Connected to ${broker.name} (${broker.host}:${broker.port})`,
+        );
+
+        // Resubscribe to all topics for this broker
+        for (const key of subscribedTopics) {
+            const [bIdStr, ...topicParts] = key.split("_");
+            if (parseInt(bIdStr) === broker.id) {
+                const topic = topicParts.join("_");
+                client.subscribe(topic, { qos: 1 });
+            }
+        }
+    });
+
+    client.on("error", (error) => {
+        logger.error(`❌ MQTT Error (${broker.name}):`, error.message);
+    });
+
+    client.on("reconnect", () => {
+        logger.info(`🔄 MQTT Reconnecting (${broker.name})...`);
+    });
+
+    client.on("offline", () => {
+        logger.info(`📴 MQTT Offline (${broker.name})`);
+    });
+
+    client.on("message", (topic, message) =>
+        handleMQTTMessage(broker.id, topic, message),
+    );
 }
 
 /**
@@ -125,301 +125,144 @@ async function loadSubscriptions() {
             timeout: 10000,
         });
 
-        const { topics, nodes } = data;
+        const { brokers } = data;
 
-        // Build topic -> nodes map
-        const newMap = new Map();
+        const newTopicNodeMap = new Map();
+        const newSubscribedTopics = new Set();
+        const activeBrokerIds = new Set();
         let totalDevicesLoaded = 0;
 
-        for (const node of nodes) {
-            const topic = node.mqtt_topic;
-            if (!topic) continue;
+        for (const broker of brokers) {
+            activeBrokerIds.add(broker.id);
 
-            if (!newMap.has(topic)) {
-                newMap.set(topic, []);
-            }
-
-            newMap.get(topic).push({
-                nodeId: node.id,
-                nodeName: node.name,
-                filterKey: node.filter_key,
-                filterValue: node.filter_value,
-                devices: node.devices.map((device) => ({
-                    id: device.id,
-                    name: device.name,
-                    value_path: device.value_path,
-
-                    unit: device.unit,
-                })),
-            });
-
-            totalDevicesLoaded += node.devices.length;
-        }
-
-        // Unsubscribe from old topics that are no longer needed
-        const newTopics = new Set(topics);
-        for (const oldTopic of subscribedTopics) {
-            if (!newTopics.has(oldTopic) && mqttClient?.connected) {
-                mqttClient.unsubscribe(oldTopic, () => {
-                    logger.info(`🔕 Unsubscribed from: ${oldTopic}`);
+            // 1. Connect new brokers if not already connected
+            let client = mqttClients.get(broker.id);
+            if (!client) {
+                logger.info(
+                    `🔌 Initializing new broker connection: ${broker.name}`,
+                );
+                const connectUrl = `mqtt://${broker.host}:${broker.port}`;
+                client = mqtt.connect(connectUrl, {
+                    clientId: `demo_template_b${broker.id}_${Math.random().toString(16).slice(3)}`,
+                    clean: true,
+                    connectTimeout: 10000,
+                    username: broker.username || undefined,
+                    password: broker.password || undefined,
+                    reconnectPeriod: 1000,
+                    keepalive: 30,
                 });
+
+                setupClientEvents(client, broker);
+                mqttClients.set(broker.id, client);
+            }
+
+            // 2. Build topic-to-node maps for this broker
+            for (const node of broker.nodes) {
+                const topic = node.mqtt_topic;
+                if (!topic) continue;
+
+                const key = `${broker.id}_${topic}`;
+                if (!newTopicNodeMap.has(key)) {
+                    newTopicNodeMap.set(key, []);
+                }
+
+                newTopicNodeMap.get(key).push({
+                    nodeId: node.id,
+                    nodeName: node.name,
+                    filterKey: node.filter_key,
+                    filterValue: node.filter_value,
+                    devices: node.devices,
+                });
+
+                totalDevicesLoaded += node.devices.length;
+                newSubscribedTopics.add(key);
+
+                // Subscribe immediately if client is already connected
+                if (!subscribedTopics.has(key) && client.connected) {
+                    client.subscribe(topic, { qos: 1 }, (err) => {
+                        if (err) {
+                            logger.error(
+                                `❌ Subscribe error on ${broker.name} for ${topic}:`,
+                                err.message,
+                            );
+                        } else {
+                            logger.info(
+                                `📨 Subscribed to: ${topic} on ${broker.name}`,
+                            );
+                        }
+                    });
+                }
             }
         }
 
-        // Subscribe to new topics
-        for (const topic of topics) {
-            if (!subscribedTopics.has(topic) && mqttClient?.connected) {
-                mqttClient.subscribe(topic, { qos: 1 }, (err) => {
-                    if (err) {
-                        logger.error(
-                            `❌ Subscribe error for ${topic}:`,
-                            err.message,
+        // 3. Unsubscribe from old topics no longer mapped to a broker
+        for (const oldKey of subscribedTopics) {
+            if (!newSubscribedTopics.has(oldKey)) {
+                const [brokerIdStr, ...topicParts] = oldKey.split("_");
+                const brokerId = parseInt(brokerIdStr);
+                const topic = topicParts.join("_");
+                const client = mqttClients.get(brokerId);
+
+                if (client && client.connected) {
+                    client.unsubscribe(topic, () => {
+                        logger.info(
+                            `🔕 Unsubscribed from: ${topic} on broker ${brokerId}`,
                         );
-                    } else {
-                        logger.info(`📨 Subscribed to: ${topic}`);
-                    }
-                });
+                    });
+                }
             }
         }
 
-        topicDeviceMap = newMap; // It's actually a 'topicNodeMap' now, but keeping variable name for simplicity
-        subscribedTopics = newTopics;
+        // 4. Disconnect and cleanup brokers that were deleted or deactivated
+        for (const [brokerId, client] of mqttClients.entries()) {
+            if (!activeBrokerIds.has(brokerId)) {
+                logger.info(`🛑 Disconnecting removed broker ID: ${brokerId}`);
+                client.end(false);
+                mqttClients.delete(brokerId);
+            }
+        }
+
+        topicNodeMap = newTopicNodeMap;
+        subscribedTopics = newSubscribedTopics;
 
         logger.info(
-            `✅ Loaded ${nodes.length} nodes with ${totalDevicesLoaded} sensors across ${topics.length} topics.`,
+            `✅ Loaded ${brokers.length} brokers with ${totalDevicesLoaded} sensors across ${subscribedTopics.size} topics.`,
         );
     } catch (error) {
         logger.error("❌ Failed to load subscriptions:", error.message);
     }
 }
 
-/**
- * Fetch alarm rules from Laravel API and cache them.
- */
-async function loadAlarmRules() {
-    try {
-        logger.info("🔔 Fetching alarm rules from API...");
-        const { data } = await apiRequest.get("/alarm-rules-internal", {
-            timeout: 10000,
-        });
-
-        const newMap = new Map();
-        for (const rule of data) {
-            if (
-                rule.device_id &&
-                rule.thresholds &&
-                rule.thresholds.length > 0
-            ) {
-                newMap.set(rule.device_id, {
-                    thresholds: rule.thresholds,
-                    deviceName:
-                        rule.device?.name || `Device #${rule.device_id}`,
-                    deviceUnit: rule.device?.unit || "",
-                    cooldown_seconds: rule.cooldown_seconds || 0,
-                    message_template: rule.message_template || null,
-                });
-            }
-        }
-
-        alarmRulesMap = newMap;
-        logger.info(`✅ Loaded ${alarmRulesMap.size} alarm rules.`);
-    } catch (error) {
-        logger.error("❌ Failed to load alarm rules:", error.message);
-    }
-}
-
-/**
- * Evaluate alarm level for a device based on its dynamic thresholds.
- * Thresholds are evaluated from highest value to lowest (most dangerous first).
- * Returns the matching threshold object or null.
- */
-function evaluateAlarm(deviceId, value) {
-    const rule = alarmRulesMap.get(deviceId);
-    if (!rule) return null;
-
-    // Sort thresholds by value descending to match highest level first
-    const sorted = [...rule.thresholds].sort(
-        (a, b) => parseFloat(b.value) - parseFloat(a.value),
-    );
-
-    for (const threshold of sorted) {
-        const thresholdValue = parseFloat(threshold.value);
-        let matched = false;
-
-        switch (threshold.operator) {
-            case ">=":
-                matched = value >= thresholdValue;
-                break;
-            case ">":
-                matched = value > thresholdValue;
-                break;
-            case "<=":
-                matched = value <= thresholdValue;
-                break;
-            case "<":
-                matched = value < thresholdValue;
-                break;
-            case "==":
-                matched = value === thresholdValue;
-                break;
-        }
-
-        if (matched) return threshold;
-    }
-
-    // If nothing matched any defined rules (e.g. value drops below all thresholds),
-    // it means it's in a safe state. We return a fallback entry.
-    // Note: This label is internal only — the UI uses `isFallback` flag, not the label name.
-    return {
-        label: "Safe",
-        value: value,
-        operator: "fallback",
-        color: "#22c55e",
-    };
-}
-
-/**
- * Check alarm state change and emit/log if changed.
- * Uses SMART COOLDOWN: escalations (higher threshold value) always fire immediately,
- * de-escalations (lower threshold value or safe fallback) are suppressed during cooldown.
- * Severity is based purely on the numeric threshold value, so label names are irrelevant.
- */
-async function checkAlarm(deviceId, deviceName, value, unit) {
-    const result = evaluateAlarm(deviceId, value);
-    if (!result) return;
-
-    const previousLevel = deviceAlarmState.get(deviceId);
-    const currentLevel = result.label;
-
-    // Only fire on state change
-    if (currentLevel === previousLevel) {
-        logger.info(
-            `ℹ️ [Trace: Alarm] State unchanged for ${deviceName}: remains at '${currentLevel}'`,
-        );
-        return;
-    }
-
-    const rule = alarmRulesMap.get(deviceId);
-
-    // SMART COOLDOWN LOGIC (label-agnostic, purely numeric):
-    // Fallback (safe state) has thresholdValue = 0, defined thresholds use their actual value.
-    const currentThresholdValue =
-        result.operator === "fallback" ? 0 : parseFloat(result.value);
-    const prevState = deviceAlarmState.get(`${deviceId}_thresholdValue`) || 0;
-    const isEscalation = currentThresholdValue > prevState;
-
-    const isSafeState = result.operator === "fallback";
-    const now = Date.now();
-    const cooldownUntil = deviceCooldowns.get(deviceId) || 0;
-
-    // ALARM TRIGGER CONDITIONS:
-    // 1. If it's an escalation (higher threshold) → FIRE (Bypass cooldown)
-    // 2. If it's returning to 'Safe' state → FIRE (Bypass cooldown)
-    // 3. If cooldown has expired → FIRE
-    // Otherwise → SUPPRESS (Still in danger zone but didn't get worse, or just jitter)
-    if (!isEscalation && !isSafeState && now < cooldownUntil) {
-        logger.warn(
-            `⚠️ [Trace: Alarm] Suppressed for ${deviceName}: Cooldown active (wait ${Math.round((cooldownUntil - now) / 1000)}s)`,
-        );
-        return;
-    }
-
-    // Apply / reset cooldown window
-    if (rule && rule.cooldown_seconds > 0) {
-        deviceCooldowns.set(deviceId, now + rule.cooldown_seconds * 1000);
-    }
-
-    deviceAlarmState.set(deviceId, currentLevel);
-    deviceAlarmState.set(`${deviceId}_thresholdValue`, currentThresholdValue);
-
-    // Build dynamic message from user template or use default
-    let message = `${deviceName}: ${value} ${unit} → ${currentLevel}`;
-    if (rule && rule.message_template) {
-        message = rule.message_template
-            .replace(/:device/g, deviceName)
-            .replace(/:value/g, value)
-            .replace(/:unit/g, unit)
-            .replace(/:level/g, currentLevel);
-    }
-
-    if (isSafeState) {
-        logger.info(
-            `✅ SAFE [${deviceName}] value=${value} ${unit} — returned below all thresholds`,
-        );
-    } else {
-        logger.info(`🔔 ALARM [${currentLevel}] ${message}`);
-    }
-
-    // Emit to WebSocket for real-time toast
-    // SOP Requires: 'Return to Safe' MUST be fired immediately so mobile app can clear/update UI.
-    if (socketClient?.connected) {
-        socketClient.emit("alarm_data", {
-            deviceId,
-            deviceName,
-            value,
-            unit,
-            alarmLevel: currentLevel,
-            color: result.color,
-            message,
-            isFallback: isSafeState,
-            timestamp: new Date().toISOString(),
-        });
-    }
-
-    // Safe state: DO NOT log to database (prevent DB spam)
-    // Only actual threshold violations should be recorded.
-    if (isSafeState) {
-        return;
-    }
-
-    // Log to database via API (this triggers the Laravel Observer -> FCM Push)
-    try {
-        await apiRequest.post("/alarm-logs", {
-            device_id: deviceId,
-            alarm_level: currentLevel,
-            value: value,
-            message: message,
-        });
-        logger.info(`💾 Alarm successfully saved to DB for device ${deviceId}`);
-    } catch (error) {
-        logger.error("❌ Failed to log alarm:", error.message);
-    }
-}
-
-async function handleMQTTMessage(topic, message) {
+async function handleMQTTMessage(brokerId, topic, message) {
     if (isShuttingDown) return;
 
-    const nodes = topicDeviceMap.get(topic);
+    const key = `${brokerId}_${topic}`;
+    const nodes = topicNodeMap.get(key);
+
     if (!nodes || nodes.length === 0) {
-        logger.warn(`⚠️ No nodes mapped to topic: ${topic}`);
+        logger.warn(
+            `⚠️ No nodes mapped to topic: ${topic} on Broker ${brokerId}`,
+        );
         return;
     }
 
-    // Try to parse as JSON first, fallback to raw string
     let payload;
     const raw = message.toString().trim();
 
     try {
         payload = JSON.parse(raw);
     } catch {
-        // Not JSON — treat as raw value
         payload = raw;
     }
 
     const timestamp = new Date().toISOString();
 
     for (const node of nodes) {
-        // Validation 1: Check Filter Key/Value
         if (node.filterKey && node.filterValue) {
-            // Only object payloads can be filtered
             if (typeof payload !== "object" || payload === null) {
-                logger.warn(
-                    `⚠️ [Trace: Filter] Payload not an object, skipping Node ${node.nodeName}`,
-                );
-                continue; // Skip node since payload cannot satisfy filter
+                continue;
             }
 
-            // Extract the value at the filterKey path explicitly without Float parsing
             const extractedFilterValue = node.filterKey
                 .split(".")
                 .reduce((obj, key) => {
@@ -427,40 +270,28 @@ async function handleMQTTMessage(topic, message) {
                     return obj[key];
                 }, payload);
 
-            // Validate value using loose equal string casting
             if (
                 extractedFilterValue === undefined ||
                 extractedFilterValue === null
             ) {
-                logger.warn(
-                    `⚠️ [Trace: Filter] Key '${node.filterKey}' not found in payload, skipping Node ${node.nodeName}`,
-                );
-                continue; // Skip node since filter key is missing in payload
-            }
-
-            if (String(extractedFilterValue) !== String(node.filterValue)) {
-                logger.warn(
-                    `⚠️ [Trace: Filter] Mismatch for Node ${node.nodeName}: ${extractedFilterValue} != ${node.filterValue}`,
-                );
-                continue; // Skip node, filter didn't match
-            }
-        }
-
-        // Feature 1: Process Sensors belonging to the filtered Node
-        for (const device of node.devices) {
-            const value = extractValue(payload, device.value_path);
-
-            if (value === null || isNaN(value)) {
-                logger.warn(
-                    `⚠️ [Trace: Parse] Failed to extract numeric value for ${device.name} using path '${device.value_path}'`,
-                );
                 continue;
             }
 
-            // Evaluate current alarm state for this value (for real-time badge display)
-            const alarmResult = evaluateAlarm(device.id, value);
+            if (String(extractedFilterValue) !== String(node.filterValue)) {
+                continue;
+            }
+        }
 
-            // Build enriched payload for WebSocket and API
+        for (const device of node.devices) {
+            const rawValue = extractValue(payload, device.value_path);
+            const value = applyFormula(rawValue, device.value_formula);
+
+            if (value === null || isNaN(value)) {
+                continue;
+            }
+
+            const alarmResult = alarm.evaluate(device.id, value);
+
             const enrichedPayload = {
                 nodeId: node.nodeId,
                 nodeName: node.nodeName,
@@ -468,17 +299,15 @@ async function handleMQTTMessage(topic, message) {
                 deviceName: device.name,
                 value: value,
                 unit: device.unit,
-
                 receivedAt: timestamp,
-                // Real-time alarm info for badge (always present, not gated by cooldown)
                 alarmLevel: alarmResult ? alarmResult.label : null,
                 alarmColor: alarmResult ? alarmResult.color : null,
                 isFallback: alarmResult
                     ? alarmResult.operator === "fallback"
                     : true,
+                displayDecimals: device.display_decimals,
             };
 
-            // Send to API for logging (Throttled per 2 minutes)
             const now = Date.now();
             const lastLog = lastDbLogMap.get(device.id) || 0;
 
@@ -487,97 +316,24 @@ async function handleMQTTMessage(topic, message) {
                 lastDbLogMap.set(device.id, now);
             }
 
-            // Forward to WebSocket
             if (socketClient?.connected) {
-                // Tampilkan log ke terminal agar transparan bahwa data ini berhasil diolah
                 logger.info(
                     `📡 [${node.nodeName}] ${device.name}: ${value} ${device.unit}`,
                 );
-                socketClient.emit("mqtt_data", enrichedPayload);
+                socketClient.emit("driver_data", enrichedPayload);
                 lastMessageTime = Date.now();
-            } else {
-                logger.warn(
-                    `⚠️ WebSocket disconnected, dropped message for sensor ${device.name}`,
-                );
             }
 
-            // Feature 2: Alarm Evaluation (state-change only)
-            checkAlarm(device.id, device.name, value, device.unit);
-        }
-    }
-}
-
-async function sendDataToAPI(dataBuffer) {
-    try {
-        const response = await apiRequest.post("/device-readings", dataBuffer);
-
-        if (response.status === 200 || response.status === 201) {
-            logger.info(
-                `💾 Reading successfully saved to DB (Device: ${dataBuffer.device_id}, Value: ${dataBuffer.value})`,
+            alarm.check(
+                device.id,
+                device.name,
+                value,
+                device.unit,
+                socketClient,
+                device.display_decimals,
             );
-            return true;
-        } else {
-            logger.error(`❌ API returned status: ${response.status}`);
-            return false;
         }
-    } catch (error) {
-        logger.error("❌ Failed to send data to API:", error.message);
-
-        // Log detail error untuk debugging
-        if (error.response) {
-            logger.error(`API Error Status: ${error.response.status}`);
-            logger.error(`API Error Data:`, error.response.data);
-        } else if (error.request) {
-            logger.error("No response received from API");
-        }
-
-        return false;
     }
-}
-
-// MQTT connection setup
-function initMQTT() {
-    const connectUrl = `mqtt://${config.host}:${config.port}`;
-
-    mqttClient = mqtt.connect(connectUrl, {
-        clientId: config.clientId,
-        ...config.options,
-    });
-
-    mqttClient.on("connect", async () => {
-        logger.info(`✅ MQTT Connected to ${connectUrl}`);
-        logger.info(`📡 Client ID: ${config.clientId}`);
-        await logConnectionEvent(
-            "mqtt",
-            "connected",
-            `Connected to ${connectUrl}`,
-            { clientId: config.clientId },
-        );
-
-        // Load subscriptions dynamically from API
-        await loadSubscriptions();
-    });
-
-    mqttClient.on("error", (error) => {
-        logger.error("❌ MQTT Error:", error.message);
-        logConnectionEvent("mqtt", "error", error.message);
-    });
-
-    mqttClient.on("reconnect", () => {
-        logger.info("🔄 MQTT Reconnecting...");
-        logConnectionEvent(
-            "mqtt",
-            "reconnecting",
-            "Attempting to reconnect to MQTT broker",
-        );
-    });
-
-    mqttClient.on("offline", () => {
-        logger.info("📴 MQTT Offline");
-        logConnectionEvent("mqtt", "offline", "MQTT client went offline");
-    });
-
-    mqttClient.on("message", handleMQTTMessage);
 }
 
 // WebSocket connection setup
@@ -597,55 +353,39 @@ function initWebSocket() {
 
     socketClient.on("connect_error", (error) => {
         logger.error("❌ WebSocket Error:", error.message);
-        logConnectionEvent(
-            "mqtt",
-            "error",
-            `WebSocket connection error: ${error.message}`,
-        );
     });
 
     socketClient.on("disconnect", (reason) => {
         logger.info(`📴 WebSocket Disconnected: ${reason}`);
-        logConnectionEvent(
-            "mqtt",
-            "disconnected",
-            `WebSocket disconnected: ${reason}`,
-        );
     });
 
     socketClient.on("reconnect", (attemptNumber) => {
         logger.info(`🔄 WebSocket Reconnected after ${attemptNumber} attempts`);
-        logConnectionEvent(
-            "mqtt",
-            "connected",
-            `WebSocket reconnected after ${attemptNumber} attempts`,
-        );
     });
 
-    // Hot reload: When admin adds/edits/deletes a device, reload subscriptions + alarm rules
     socketClient.on("reload_subscriptions", async () => {
         logger.info("🔄 Received reload_subscriptions signal, refreshing...");
         await loadSubscriptions();
-        await loadAlarmRules();
+        await alarm.loadRules();
     });
 }
 
 // Health monitoring
 function startHealthCheck() {
     setInterval(() => {
-        const mqttStatus = mqttClient?.connected ? "✅" : "❌";
         const wsStatus = socketClient?.connected ? "✅" : "❌";
         const lastMsg = lastMessageTime
             ? `${Math.round((Date.now() - lastMessageTime) / 1000)}s ago`
             : "Never";
         const topicCount = subscribedTopics.size;
-        const deviceCount = Array.from(topicDeviceMap.values()).reduce(
+        const deviceCount = Array.from(topicNodeMap.values()).reduce(
             (sum, devices) => sum + devices.length,
             0,
         );
+        const activeBrokersCount = mqttClients.size;
 
         logger.info(
-            `🏥 Status: MQTT ${mqttStatus} | WS ${wsStatus} | Topics: ${topicCount} | Devices: ${deviceCount} | Last: ${lastMsg}`,
+            `🏥 Status: Brokers [${activeBrokersCount}] | WS ${wsStatus} | Topics: ${topicCount} | Devices: ${deviceCount} | Last Data: ${lastMsg}`,
         );
     }, 30000);
 }
@@ -661,14 +401,12 @@ async function shutdown() {
         "Service shutting down gracefully",
     );
 
-    // Close MQTT
-    if (mqttClient) {
-        mqttClient.end(false, () => {
-            logger.info("✅ MQTT closed");
+    for (const [brokerId, client] of mqttClients.entries()) {
+        client.end(false, () => {
+            logger.info(`✅ MQTT broker ${brokerId} closed`);
         });
     }
 
-    // Close WebSocket
     if (socketClient) {
         socketClient.disconnect();
         logger.info("✅ WebSocket closed");
@@ -693,11 +431,10 @@ process.on("unhandledRejection", (reason) => {
 });
 
 // Start everything
-logger.info("🚀 Starting MQTT-WebSocket Bridge (Dynamic Mode)...");
+logger.info("🚀 Starting MQTT-WebSocket Multi-Broker Bridge...");
 logConnectionEvent("mqtt", "started", "MQTT-WebSocket Bridge service starting");
-initMQTT();
 initWebSocket();
+loadSubscriptions();
 startHealthCheck();
 
-// Load alarm rules after a short delay to ensure connections are ready
-setTimeout(() => loadAlarmRules(), 3000);
+setTimeout(() => alarm.loadRules(), 3000);

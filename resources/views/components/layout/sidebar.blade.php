@@ -1,5 +1,5 @@
 <aside :class="sidebarToggle ? 'translate-x-0 lg:w-[90px] hover:lg:w-[250px]' : '-translate-x-full'"
-    class="group/sidebar fixed left-0 top-0 z-9999 flex h-screen w-[250px] flex-col overflow-y-hidden border-r border-gray-200 bg-white px-5 duration-300 ease-linear dark:border-gray-800 dark:bg-black lg:static lg:translate-x-0">
+    class="group/sidebar fixed left-0 top-0 z-9999 flex h-screen w-[250px] flex-col overflow-y-hidden border-r border-gray-200 bg-white px-5 transition-all duration-300 ease-in-out dark:border-gray-800 dark:bg-black lg:static lg:translate-x-0">
     <!-- SIDEBAR HEADER -->
     <div :class="sidebarToggle ? 'justify-center group-hover/sidebar:lg:justify-between' : 'justify-between'"
         class="flex items-center gap-2 pb-7 pt-8 transition-all duration-300">
@@ -18,12 +18,12 @@
 
     <div class="no-scrollbar flex flex-col overflow-y-auto duration-300 ease-linear">
         <!-- Sidebar Menu -->
-        <nav x-data="{ selected: '{{ 
+        <nav x-data="{ selected: '{{
             request()->routeIs(['trending.*', 'logs.*']) ? 'Monitoring' : (
             request()->routeIs(['areas.*', 'nodes.*', 'devices.*']) ? 'Infrastructure' : (
             request()->routeIs(['alarm-rules.*', 'alarm-logs.*']) ? 'Alarms' : (
-            request()->routeIs(['users.*', 'connection-logs.*']) ? 'System' : ''
-            ))) 
+            request()->routeIs(['users.*', 'roles.*', 'connection-logs.*', 'mqtt-brokers.*', 'activity-logs.*']) ? 'System' : ''
+            )))
         }}' }">
             <!-- Menu Group -->
             <div>
@@ -58,8 +58,9 @@
                     </li>
 
                     <!-- ══════ Group: Monitoring ══════ -->
-                    <li x-data="{ open: selected === 'Monitoring' }">
-                        <a href="#" @click.prevent="open = !open; selected = open ? 'Monitoring' : ''"
+                    @canany(['view-trending', 'view-logs'])
+                    <li>
+                        <a href="#" @click.prevent="selected = selected === 'Monitoring' ? '' : 'Monitoring'"
                             class="menu-item group {{ request()->routeIs(['trending.*', 'logs.*']) ? 'menu-item-active' : 'menu-item-inactive' }}">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
                                 <path d="M11 7h2v10h-2zm4-3h2v14h-2zm-8 6h2v8H7z"/>
@@ -67,16 +68,16 @@
                             <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
                                 Monitoring
                             </span>
-                            <svg :class="open ? 'rotate-180' : ''"
+                            <svg :class="[selected === 'Monitoring' ? 'rotate-180' : '', sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block']"
                                 class="ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
-                                :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'"
                                 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                 <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
                             </svg>
                         </a>
-                        <ul x-show="open" x-collapse
+                        <ul x-show="selected === 'Monitoring'" x-collapse
                             class="mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-4 dark:border-gray-700"
                             :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'">
+                            @can('view-trending')
                             <li>
                                 <a href="{{ route('trending.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
@@ -87,6 +88,8 @@
                                     Trending
                                 </a>
                             </li>
+                            @endcan
+                            @can('view-logs')
                             <li>
                                 <a href="{{ route('logs.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
@@ -97,29 +100,32 @@
                                     Sensor Logs
                                 </a>
                             </li>
+                            @endcan
                         </ul>
                     </li>
+                    @endcanany
 
                     <!-- ══════ Group: Infrastructure ══════ -->
-                    <li x-data="{ open: selected === 'Infrastructure' }">
-                        <a href="#" @click.prevent="open = !open; selected = open ? 'Infrastructure' : ''"
+                    @canany(['view-areas', 'view-sensors', 'view-parameters'])
+                    <li>
+                        <a href="#" @click.prevent="selected = selected === 'Infrastructure' ? '' : 'Infrastructure'"
                             class="menu-item group {{ request()->routeIs(['areas.*', 'nodes.*', 'devices.*']) ? 'menu-item-active' : 'menu-item-inactive' }}">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
                                 <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71L12 2z"/>
                             </svg>
                             <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
-                                Devices & Infra
+                                Sensors & Infra
                             </span>
-                            <svg :class="open ? 'rotate-180' : ''"
+                            <svg :class="[selected === 'Infrastructure' ? 'rotate-180' : '', sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block']"
                                 class="ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
-                                :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'"
                                 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                 <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
                             </svg>
                         </a>
-                        <ul x-show="open" x-collapse
+                        <ul x-show="selected === 'Infrastructure'" x-collapse
                             class="mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-4 dark:border-gray-700"
                             :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'">
+                            @can('view-areas')
                             <li>
                                 <a href="{{ route('areas.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
@@ -130,6 +136,8 @@
                                     Areas
                                 </a>
                             </li>
+                            @endcan
+                            @can('view-sensors')
                             <li>
                                 <a href="{{ route('nodes.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
@@ -137,9 +145,11 @@
                                             ? 'text-primary-500 font-semibold bg-primary-50 dark:bg-primary-500/10 dark:text-primary-400'
                                             : 'text-gray-600 dark:text-gray-400 hover:text-primary-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-primary-400' }}">
                                     <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('nodes.*') ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
-                                    Sensor Devices
+                                    Sensors
                                 </a>
                             </li>
+                            @endcan
+                            @can('view-parameters')
                             <li>
                                 <a href="{{ route('devices.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
@@ -150,29 +160,32 @@
                                     Parameters
                                 </a>
                             </li>
+                            @endcan
                         </ul>
                     </li>
+                    @endcanany
 
                     <!-- ══════ Group: Alarms ══════ -->
-                    <li x-data="{ open: selected === 'Alarms' }">
-                        <a href="#" @click.prevent="open = !open; selected = open ? 'Alarms' : ''"
+                    @canany(['view-alarm-rules', 'view-alarm-logs'])
+                    <li>
+                        <a href="#" @click.prevent="selected = selected === 'Alarms' ? '' : 'Alarms'"
                             class="menu-item group {{ request()->routeIs(['alarm-rules.*', 'alarm-logs.*']) ? 'menu-item-active' : 'menu-item-inactive' }}">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
-                                <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>
+                                <path d="M12 2a7 7 0 00-7 7v4.5l-2 3.5v1h18v-1l-2-3.5V9a7 7 0 00-7-7zm0 18a2 2 0 01-2-2h4a2 2 0 01-2 2z"/>
                             </svg>
                             <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
-                                Alarm System
+                                Alarms
                             </span>
-                            <svg :class="open ? 'rotate-180' : ''"
+                            <svg :class="[selected === 'Alarms' ? 'rotate-180' : '', sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block']"
                                 class="ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
-                                :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'"
                                 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                 <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
                             </svg>
                         </a>
-                        <ul x-show="open" x-collapse
+                        <ul x-show="selected === 'Alarms'" x-collapse
                             class="mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-4 dark:border-gray-700"
                             :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'">
+                            @can('view-alarm-rules')
                             <li>
                                 <a href="{{ route('alarm-rules.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
@@ -183,6 +196,8 @@
                                     Rules Config
                                 </a>
                             </li>
+                            @endcan
+                            @can('view-alarm-logs')
                             <li>
                                 <a href="{{ route('alarm-logs.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
@@ -193,29 +208,32 @@
                                     Alarm History
                                 </a>
                             </li>
+                            @endcan
                         </ul>
                     </li>
+                    @endcanany
 
                     <!-- ══════ Group: System ══════ -->
-                    <li x-data="{ open: selected === 'System' }">
-                        <a href="#" @click.prevent="open = !open; selected = open ? 'System' : ''"
-                            class="menu-item group {{ request()->routeIs(['users.*', 'connection-logs.*']) ? 'menu-item-active' : 'menu-item-inactive' }}">
+                    @canany(['manage-users', 'manage-roles', 'view-connection-logs', 'view-mqtt-brokers', 'view activity logs'])
+                    <li>
+                        <a href="#" @click.prevent="selected = selected === 'System' ? '' : 'System'"
+                            class="menu-item group {{ request()->routeIs(['users.*', 'roles.*', 'connection-logs.*', 'mqtt-brokers.*', 'activity-logs.*']) ? 'menu-item-active' : 'menu-item-inactive' }}">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
-                                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
                             </svg>
                             <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
-                                Administration
+                                System
                             </span>
-                            <svg :class="open ? 'rotate-180' : ''"
+                            <svg :class="[selected === 'System' ? 'rotate-180' : '', sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block']"
                                 class="ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
-                                :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'"
                                 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                 <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
                             </svg>
                         </a>
-                        <ul x-show="open" x-collapse
+                        <ul x-show="selected === 'System'" x-collapse
                             class="mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-4 dark:border-gray-700"
                             :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'">
+                            @can('manage-users')
                             <li>
                                 <a href="{{ route('users.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
@@ -226,6 +244,44 @@
                                     User Management
                                 </a>
                             </li>
+                            @endcan
+                            @can('manage-roles')
+                            <li>
+                                <a href="{{ route('roles.index') }}"
+                                    class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
+                                        {{ request()->routeIs('roles.*')
+                                            ? 'text-primary-500 font-semibold bg-primary-50 dark:bg-primary-500/10 dark:text-primary-400'
+                                            : 'text-gray-600 dark:text-gray-400 hover:text-primary-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-primary-400' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('roles.*') ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
+                                    Role Management
+                                </a>
+                            </li>
+                            @endcan
+                            @can('view activity logs')
+                            <li>
+                                <a href="{{ route('activity-logs.index') }}"
+                                    class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
+                                        {{ request()->routeIs('activity-logs.*')
+                                            ? 'text-primary-500 font-semibold bg-primary-50 dark:bg-primary-500/10 dark:text-primary-400'
+                                            : 'text-gray-600 dark:text-gray-400 hover:text-primary-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-primary-400' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('activity-logs.*') ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
+                                    User Activity Logs
+                                </a>
+                            </li>
+                            @endcan
+                            @can('view-mqtt-brokers')
+                            <li>
+                                <a href="{{ route('mqtt-brokers.index') }}"
+                                    class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
+                                        {{ request()->routeIs('mqtt-brokers.*')
+                                            ? 'text-primary-500 font-semibold bg-primary-50 dark:bg-primary-500/10 dark:text-primary-400'
+                                            : 'text-gray-600 dark:text-gray-400 hover:text-primary-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-primary-400' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('mqtt-brokers.*') ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
+                                    MQTT Brokers
+                                </a>
+                            </li>
+                            @endcan
+                            @can('view-connection-logs')
                             <li>
                                 <a href="{{ route('connection-logs.index') }}"
                                     class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
@@ -236,8 +292,10 @@
                                     Connection Logs
                                 </a>
                             </li>
+                            @endcan
                         </ul>
                     </li>
+                    @endcanany
                 </ul>
             </div>
         </nav>

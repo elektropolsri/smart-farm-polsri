@@ -24,7 +24,10 @@ class FcmService
      */
     public function sendToAllDevices(string $title, string $body, array $data = []): array
     {
-        $tokens = FcmToken::pluck('fcm_token')->unique()->values()->all();
+        // Only fetch FCM tokens of users who have the receive-alarm-push permission
+        $tokens = FcmToken::whereHas('user', function ($query) {
+            $query->permission('receive-alarm-push');
+        })->pluck('fcm_token')->unique()->values()->all();
 
         if (empty($tokens)) {
             Log::info('FcmService: No registered FCM tokens found, skipping push.');

@@ -156,8 +156,12 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body x-data="{ page: 'ecommerce', 'loaded': true, 'darkMode': false, 'stickyMenu': false, 'sidebarToggle': false, 'scrollTop': false }" x-init="darkMode = JSON.parse(localStorage.getItem('darkMode'));
-$watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(value)))" :class="{ 'dark bg-gray-900': darkMode === true }"
+<body x-data="{ page: 'ecommerce', 'loaded': true, 'darkMode': false, 'stickyMenu': false, 'sidebarToggle': false, 'scrollTop': false }" x-init="
+    darkMode = JSON.parse(localStorage.getItem('darkMode'));
+    sidebarToggle = JSON.parse(localStorage.getItem('sidebarToggle'));
+    $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(value)));
+    $watch('sidebarToggle', value => localStorage.setItem('sidebarToggle', JSON.stringify(value)))
+" :class="{ 'dark bg-gray-900': darkMode === true }"
     class="antialiased">
 
     <x-preloader />
@@ -193,12 +197,22 @@ $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(valu
 
     <script>
         // Global Socket.IO Initialization
-        window.socket = io("{{ env('WEBSOCKET_SERVER_URL', 'http://localhost:3002') }}", {
+        const wsHost = window.location.hostname;
+        const wsProtocol = window.location.protocol;
+        let wsUrl = `{{ env('WEBSOCKET_SERVER_URL', '') }}` || `${wsProtocol}//${wsHost}:3002`;
+        
+        // Auto-replace localhost if accessing via network IP
+        if (wsUrl.includes('localhost') && wsHost !== 'localhost') {
+            wsUrl = wsUrl.replace('localhost', wsHost);
+        }
+        
+        window.socket = io(wsUrl, {
             transports: ['websocket', 'polling'],
             reconnectionAttempts: Infinity,
             reconnectionDelay: 1000,
             reconnectionDelayMax: 5000,
             timeout: 20000,
+            withCredentials: true,
         });
 
         window.socket.on('connect', () => console.log('Global Socket connected'));
@@ -238,7 +252,7 @@ $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(valu
                     </div>
                     <div class="alarm-toast-message text-gray-700 dark:text-gray-300">
                         ${data.message ? data.message : `Sensor <span class="font-semibold text-gray-900 dark:text-white">${data.deviceName}</span> crossed threshold:<br/>
-                            <span class="font-mono mt-1 inline-block bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded text-sm">${parseFloat(data.value).toFixed(2)} ${data.unit}</span>`}
+                            <span class="font-mono mt-1 inline-block bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded text-sm">${data.displayDecimals != null ? parseFloat(data.value).toFixed(data.displayDecimals) : parseFloat(data.value)} ${data.unit}</span>`}
                     </div>
                     <div class="alarm-toast-time text-gray-400 dark:text-gray-500 flex items-center gap-1">
                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>

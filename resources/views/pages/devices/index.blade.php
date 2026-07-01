@@ -1,11 +1,10 @@
 <x-app-layout>
     @push('styles')
         <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-        <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.dataTables.min.css">
     @endpush
 
     @php
-        $deviceExportColumns = [1, 2, 3];
+        $deviceExportColumns = [0, 1, 2, 3];
     @endphp
 
     <div x-data="{ pageName: `Device Management` }">
@@ -20,37 +19,45 @@
         <x-error-alert message="{{ $message }}" />
     @enderror
 
-    <div x-data="{ createModal: {{ session('show_create_modal') ? 'true' : 'false' }}, deleteModal: false, deviceId: null }" x-init="$watch('createModal', value => window.setModalPageScrollLock(value || deleteModal));
+    @if ($errors->any() && !$errors->has('error'))
+        <x-error-alert message="Validation failed. Please check your inputs and try again." />
+    @endif
+
+    <div x-data="{ createModal: {{ $errors->any() || session('show_create_modal') ? 'true' : 'false' }}, deleteModal: false, deviceId: null }" x-init="$watch('createModal', value => window.setModalPageScrollLock(value || deleteModal));
     $watch('deleteModal', value => window.setModalPageScrollLock(createModal || value))">
 
         <!-- Table Section (Premium Tailwind) -->
         <div
             class="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-xl overflow-hidden">
             <div class="px-6 py-6 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="flex-1">
                         <h3 class="text-xl font-bold text-slate-900 dark:text-white">Sensor Inventory</h3>
                         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Manage individual sensor parameters
-                            and data extraction paths</p>
+                            and data mapping rules</p>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <button onclick="refreshTable()"
-                            class="inline-flex items-center px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-sm">
-                            <svg class="w-4 h-4 mr-2 text-amber-500" fill="none" stroke="currentColor"
-                                viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                            </svg>
-                            Refresh
-                        </button>
-                        <button @click="createModal = true"
-                            class="inline-flex items-center px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-primary-500/20 transition-all hover:-translate-y-0.5 active:translate-y-0">
-                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 4v16m8-8H4" />
-                            </svg>
-                            New Sensor
-                        </button>
+                    <div class="flex flex-col sm:flex-row flex-wrap items-start sm:items-center justify-start lg:justify-end gap-3 w-full lg:w-auto">
+                        <div id="exportButtonsContainer" class="flex flex-wrap gap-2"></div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="refreshTable()"
+                                class="inline-flex items-center px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-sm">
+                                <svg class="w-4 h-4 mr-2 text-amber-500" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                </svg>
+                                Refresh
+                            </button>
+                            @can('manage-parameters')
+                            <button @click="createModal = true" class="group flex items-center gap-2 rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-primary-500/20 transition-all hover:bg-primary-600 hover:shadow-primary-500/40">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 4v16m8-8H4" />
+                                </svg>
+                                New Parameter
+                            </button>
+                            @endcan
+                        </div>
                     </div>
                 </div>
             </div>
@@ -69,69 +76,6 @@
                             </tr>
                         </thead>
                         <tbody class="space-y-4">
-                            @foreach ($devices as $index => $device)
-                                <tr
-                                    class="group bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all border border-slate-200 dark:border-slate-700">
-                                    <td
-                                        class="px-4 py-4 text-sm text-slate-500 dark:text-slate-400 text-center rounded-l-xl border-y border-l border-slate-100 dark:border-slate-800 font-medium">
-                                        {{ $index + 1 }}
-                                    </td>
-                                    <td class="px-4 py-4 border-y border-slate-100 dark:border-slate-800">
-                                        <div class="flex flex-col">
-                                            <span
-                                                class="text-sm font-bold text-slate-900 dark:text-white">{{ $device->name }}</span>
-                                            <code
-                                                class="text-[10px] text-primary-500 font-mono mt-0.5">{{ $device->value_path ?? 'RAW' }}</code>
-                                        </div>
-                                    </td>
-                                    <td class="px-4 py-4 border-y border-slate-100 dark:border-slate-800">
-                                        <span
-                                            class="text-sm text-slate-600 dark:text-slate-300">{{ $device->node->name ?? '—' }}</span>
-                                    </td>
-
-                                    <td class="px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800">
-                                        <span
-                                            class="text-sm font-black text-slate-700 dark:text-slate-200">{{ $device->unit }}</span>
-                                    </td>
-                                    <td
-                                        class="px-4 py-4 text-center rounded-r-xl border-y border-r border-slate-100 dark:border-slate-800">
-                                        <div class="flex items-center justify-center space-x-2">
-                                            @if ($device->node_id)
-                                                <a href="{{ route('nodes.show', $device->node_id) }}"
-                                                    class="p-2 text-slate-400 hover:text-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-lg transition-all"
-                                                    title="View Parent Sensor Device">
-                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor"
-                                                        viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                            stroke-width="2"
-                                                            d="M15 12H9m12 0c-2.485 4-6 6-9 6s-6.515-2-9-6c2.485-4 6-6 9-6s6.515 2 9 6z" />
-                                                    </svg>
-                                                </a>
-                                            @endif
-                                            <a href="{{ route('devices.edit', $device->id) }}"
-                                                class="p-2 text-slate-400 hover:text-primary-500 hover:bg-primary-50 dark:hover:bg-primary-500/10 rounded-lg transition-all"
-                                                title="Edit Sensor">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor"
-                                                    viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                        stroke-width="2"
-                                                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                                </svg>
-                                            </a>
-                                            <button @click="deleteModal = true; deviceId = {{ $device->id }}"
-                                                class="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-all"
-                                                title="Delete Sensor">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor"
-                                                    viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                        stroke-width="2"
-                                                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                </svg>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforeach
                         </tbody>
                     </table>
                 </div>
@@ -164,7 +108,19 @@
                         </div>
 
                         <form method="POST" action="{{ route('devices.store') }}"
-                            class="flex min-h-0 flex-1 flex-col overflow-hidden">
+                            class="flex min-h-0 flex-1 flex-col overflow-hidden"
+                            x-data="{
+                                nodeProtocols: {
+                                    @foreach($nodes as $node)
+                                        '{{ $node->id }}': '{{ $node->protocol_type ?? 'MQTT' }}',
+                                    @endforeach
+                                },
+                                selectedNodeId: '{{ old('node_id') }}',
+                                modbusDataType: '{{ old('modbus_data_type', 'INT16') }}',
+                                get selectedProtocol() {
+                                    return this.selectedNodeId ? this.nodeProtocols[this.selectedNodeId] : 'MQTT';
+                                }
+                            }">
                             @csrf
                             <input type="hidden" name="is_active" value="1">
                             <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5">
@@ -182,7 +138,7 @@
                                         <label for="node_id"
                                             class="mb-1 block text-sm font-bold text-slate-700 dark:text-slate-300">Parent
                                             Sensor Device</label>
-                                        <select id="node_id" name="node_id" required
+                                        <select id="node_id" name="node_id" required x-model="selectedNodeId"
                                             class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
                                             <option value="">-- Choose Sensor Device --</option>
                                             @foreach ($nodes as $node)
@@ -205,7 +161,7 @@
                                         </div>
                                     </div>
 
-                                    <div>
+                                    <div x-show="selectedProtocol === 'MQTT'" x-transition>
                                         <label for="value_path"
                                             class="mb-1 block text-sm font-bold text-slate-700 dark:text-slate-300">JSON Value
                                             Path</label>
@@ -214,6 +170,95 @@
                                             placeholder="e.g. sensors.water_level">
                                         <p class="mt-1.5 text-[10px] italic text-slate-400">Leave empty if payload is raw
                                             numeric data.</p>
+                                    </div>
+
+                                    <div x-show="selectedProtocol === 'MODBUS_TCP'" x-transition class="col-span-1 sm:col-span-2 space-y-4" style="display: none;">
+                                        <div class="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label for="modbus_register_address" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Register Address <span class="text-red-500">*</span></label>
+                                                <input id="modbus_register_address" type="number" name="modbus_register_address" :required="selectedProtocol === 'MODBUS_TCP'" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[13px] font-mono outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" placeholder="e.g. 0">
+                                            </div>
+                                            <div>
+                                                <label for="modbus_register_type" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Register Type</label>
+                                                <select id="modbus_register_type" name="modbus_register_type" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
+                                                    <option value="HOLDING_REGISTER">Holding Register</option>
+                                                    <option value="INPUT_REGISTER">Input Register</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label for="modbus_data_type" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Data Type</label>
+                                                <select id="modbus_data_type" name="modbus_data_type" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" x-model="modbusDataType">
+                                                    <option value="INT16">INT16 — Signed (1 Reg)</option>
+                                                    <option value="UINT16">UINT16 — Unsigned (1 Reg)</option>
+                                                    <option value="FLOAT32">FLOAT32 (2 Regs)</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label for="modbus_scale" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Scale Factor</label>
+                                                <input id="modbus_scale" type="number" step="0.01" name="modbus_scale" value="1" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
+                                            </div>
+                                        </div>
+                                        <div x-show="modbusDataType === 'FLOAT32'" x-transition class="grid grid-cols-1 gap-4" style="display: none;">
+                                            <div>
+                                                <label for="modbus_byte_order" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Byte Order (Endianness)</label>
+                                                <select id="modbus_byte_order" name="modbus_byte_order" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
+                                                    <option value="ABCD">ABCD — Big-Endian (Default)</option>
+                                                    <option value="DCBA">DCBA — Little-Endian</option>
+                                                    <option value="CDAB">CDAB — Mid-Big (Word Swap)</option>
+                                                    <option value="BADC">BADC — Mid-Little (Byte Swap)</option>
+                                                </select>
+                                                <p class="mt-1.5 text-[10px] italic text-slate-400">Sesuaikan dengan datasheet PLC/Sensor Anda. Default ABCD cocok untuk kebanyakan merek.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Value Processing (Universal) -->
+                                    <div class="col-span-1 sm:col-span-2 space-y-4 border-t border-slate-100 dark:border-slate-800 pt-4 mt-2"
+                                         x-data="formulaTester('')">
+                                        <h4 class="text-xs font-black text-slate-400 uppercase tracking-widest">Value Processing</h4>
+                                        
+                                        <div class="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label for="value_formula" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Conversion Formula</label>
+                                                <input id="value_formula" type="text" name="value_formula" x-model="formulaValue" @input="calculate()"
+                                                    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[13px] font-mono outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                                                    placeholder="e.g. x / 100">
+                                                <p class="mt-1.5 text-[10px] italic text-slate-400">Use <code class="text-primary-500">x</code> as variable. E.g. <code>x / 100</code>, <code>x * 0.01</code>, <code>sqrt(x)</code>. Applied before saving to DB.</p>
+                                            </div>
+                                            <div>
+                                                <label for="display_decimals" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Decimal Places</label>
+                                                <input id="display_decimals" type="number" name="display_decimals" min="0" max="10"
+                                                    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[13px] outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                                                    placeholder="Auto">
+                                                <p class="mt-1.5 text-[10px] italic text-slate-400">Digits after decimal point on display. Leave empty to show raw value.</p>
+                                            </div>
+                                        </div>
+
+                                        <!-- Formula Test UI -->
+                                        <div x-show="formulaValue.trim() !== ''" x-transition.opacity class="p-4 rounded-xl border border-blue-100 dark:border-blue-900/30 bg-blue-50/50 dark:bg-blue-900/10" style="display: none;">
+                                            <div class="flex items-center gap-2 mb-3">
+                                                <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" /></svg>
+                                                <h4 class="text-sm font-bold text-slate-700 dark:text-slate-300">Test Formula Preview</h4>
+                                            </div>
+                                            <div class="flex flex-col sm:flex-row items-center gap-3">
+                                                <div class="w-full sm:w-1/3">
+                                                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Input Raw (x)</label>
+                                                    <input type="number" step="any" x-model.number="testInput" @input="calculate()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none dark:text-white">
+                                                </div>
+                                                <div class="hidden sm:block text-slate-400 pt-5">
+                                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                                                </div>
+                                                <div class="w-full sm:flex-1">
+                                                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Output Result</label>
+                                                    <div class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2 text-sm font-mono flex items-center h-[38px]" 
+                                                        :class="error ? 'text-red-500 bg-red-50 dark:bg-red-900/10' : 'text-primary-600 dark:text-primary-400 font-bold'">
+                                                        <span x-text="result"></span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
 
                                 </div>
@@ -271,6 +316,44 @@
     </div>
 
     @push('scripts')
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.1/math.min.js"></script>
+        <script>
+            document.addEventListener('alpine:init', () => {
+                Alpine.data('formulaTester', (initialFormula = '') => ({
+                    formulaValue: initialFormula,
+                    testInput: 150,
+                    result: '—',
+                    error: false,
+                    
+                    init() {
+                        this.calculate();
+                    },
+                    
+                    calculate() {
+                        if (!this.formulaValue || this.formulaValue.trim() === '') {
+                            this.result = '—';
+                            this.error = false;
+                            return;
+                        }
+                        
+                        try {
+                            const res = math.evaluate(this.formulaValue, { x: Number(this.testInput) });
+                            if (typeof res !== 'number' || !isFinite(res)) {
+                                this.result = 'Invalid result';
+                                this.error = true;
+                            } else {
+                                this.result = parseFloat(res.toPrecision(10)).toString();
+                                this.error = false;
+                            }
+                        } catch (e) {
+                            this.result = 'Error: ' + e.message;
+                            this.error = true;
+                        }
+                    }
+                }))
+            });
+        </script>
+
         <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
         <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
         <script src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
@@ -282,41 +365,78 @@
 
         <script>
             $(document).ready(function() {
+                var oldExportAction = function (self, e, dt, button, config) {
+                    if (button[0].className.indexOf('buttons-excel') >= 0) {
+                        if ($.fn.dataTable.ext.buttons.excelHtml5.available(dt, config)) {
+                            $.fn.dataTable.ext.buttons.excelHtml5.action.call(self, e, dt, button, config);
+                        } else {
+                            $.fn.dataTable.ext.buttons.excelFlash.action.call(self, e, dt, button, config);
+                        }
+                    } else if (button[0].className.indexOf('buttons-print') >= 0) {
+                        $.fn.dataTable.ext.buttons.print.action(e, dt, button, config);
+                    } else if (button[0].className.indexOf('buttons-pdf') >= 0) {
+                        $.fn.dataTable.ext.buttons.pdfHtml5.action.call(self, e, dt, button, config);
+                    } else if (button[0].className.indexOf('buttons-copy') >= 0) {
+                        $.fn.dataTable.ext.buttons.copyHtml5.action.call(self, e, dt, button, config);
+                    }
+                };
+
+                var newExportAction = function (e, dt, button, config) {
+                    var self = this;
+                    var oldStart = dt.settings()[0]._iDisplayStart;
+                    dt.one('preXhr', function (e, s, data) {
+                        data.start = 0;
+                        data.length = -1; // Get all
+                        dt.one('preDraw', function (e, settings) {
+                            oldExportAction(self, e, dt, button, config);
+                            dt.one('preXhr', function (e, s, data) {
+                                settings._iDisplayStart = oldStart;
+                                data.start = oldStart;
+                            });
+                            setTimeout(dt.ajax.reload, 0);
+                            return false;
+                        });
+                    });
+                    dt.ajax.reload();
+                };
+
                 $('#devicesTable').DataTable({
                     processing: true,
+                    serverSide: true,
+                    ajax: "{{ route('devices.index') }}",
+                    columns: [
+                        { data: 'DT_RowIndex', name: 'id', orderable: false, searchable: false },
+                        { data: 'sensor_info', name: 'name' },
+                        { data: 'sensor_device', name: 'node_id' },
+                        { data: 'unit', name: 'unit' },
+                        { data: 'action', name: 'action', orderable: false, searchable: false }
+                    ],
+                    columnDefs: [
+                        { targets: 0, className: 'px-4 py-4 text-sm text-slate-500 dark:text-slate-400 text-center rounded-l-xl border-y border-l border-slate-100 dark:border-slate-800 font-medium' },
+                        { targets: 1, className: 'px-4 py-4 border-y border-slate-100 dark:border-slate-800' },
+                        { targets: 2, className: 'px-4 py-4 border-y border-slate-100 dark:border-slate-800' },
+                        { targets: 3, className: 'px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800' },
+                        { targets: 4, className: 'px-4 py-4 text-center rounded-r-xl border-y border-r border-slate-100 dark:border-slate-800' }
+                    ],
                     pageLength: 10,
                     lengthMenu: [
                         [10, 25, 50, -1],
                         [10, 25, 50, "All"]
                     ],
-                    dom: '<"flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6"<"flex items-center gap-4"lB><"relative"f>>rtip',
-                    buttons: [{
-                        extend: 'collection',
-                        text: '<span class="flex items-center gap-2">📥 Export</span>',
-                        className: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-4 py-2 rounded-xl text-sm font-bold border border-slate-200 dark:border-slate-700 hover:bg-slate-200 transition-all',
-                        buttons: [{
-                                extend: 'copy',
-                                text: '📋 Copy',
-                                exportOptions: {
-                                    columns: @json($deviceExportColumns)
-                                }
-                            },
-                            {
-                                extend: 'excel',
-                                text: '📊 Excel',
-                                exportOptions: {
-                                    columns: @json($deviceExportColumns)
-                                }
-                            },
-                            {
-                                extend: 'pdf',
-                                text: '📄 PDF',
-                                exportOptions: {
-                                    columns: @json($deviceExportColumns)
-                                }
+                    dom: '<"flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6"<"flex items-center gap-3"l><"relative w-full lg:w-auto"f>>rtip',
+                    buttons: {
+                        dom: {
+                            button: {
+                                className: ''
                             }
+                        },
+                        buttons: [
+                            { extend: 'excel', text: 'Excel', exportOptions: { columns: @json($deviceExportColumns) }, className: 'inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-100 dark:hover:bg-emerald-800 border border-emerald-200 dark:border-emerald-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction },
+                            { extend: 'pdf', text: 'PDF', exportOptions: { columns: @json($deviceExportColumns) }, className: 'inline-flex items-center gap-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-900 dark:text-rose-100 dark:hover:bg-rose-800 border border-rose-200 dark:border-rose-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction },
+                            { extend: 'print', text: 'Print', exportOptions: { columns: @json($deviceExportColumns) }, className: 'inline-flex items-center gap-1.5 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction },
+                            { extend: 'copy', text: 'Copy', exportOptions: { columns: @json($deviceExportColumns) }, className: 'inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-900 dark:text-indigo-100 dark:hover:bg-indigo-800 border border-indigo-200 dark:border-indigo-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction }
                         ]
-                    }],
+                    },
                     language: {
                         search: "",
                         searchPlaceholder: "Search sensors...",
@@ -326,10 +446,11 @@
                         $('.dataTables_filter input').addClass(
                             'w-64 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 transition-all dark:text-white'
                         );
+                        $('#devicesTable').DataTable().buttons().container().appendTo('#exportButtonsContainer');
                     }
                 });
                 window.refreshTable = function() {
-                    location.reload();
+                    $('#devicesTable').DataTable().ajax.reload();
                 }
             });
         </script>

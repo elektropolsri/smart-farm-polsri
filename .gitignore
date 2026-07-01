@@ -26,6 +26,8 @@ Thumbs.db
 /middleware/websocket_server/node_modules
 /middleware/mqtt_client/node_modules
 /middleware/testing/node_modules
+/middleware/modbus_client/node_modules
+/middleware/shared/node_modules
 
 # Firebase service account (sensitive)
 storage/app/firebase/service-account.json

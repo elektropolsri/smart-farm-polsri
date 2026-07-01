@@ -47,12 +47,12 @@ class DeviceController extends Controller
                 'devices' => $nodeDevices->map(function ($device) {
                     $reading = $device->latestReading;
                     return [
-                        'id'         => $device->id,
-                        'name'       => $device->name,
-                        'is_active'  => $device->is_active,
-
-                        'unit'       => $device->unit,
-                        'latest_reading' => $reading ? [
+                        'id'               => $device->id,
+                        'name'             => $device->name,
+                        'is_active'        => $device->is_active,
+                        'unit'             => $device->unit,
+                        'display_decimals' => $device->display_decimals,
+                        'latest_reading'   => $reading ? [
                             'value'       => $reading->value,
                             'received_at' => $reading->received_at?->toIso8601String(),
                         ] : null,

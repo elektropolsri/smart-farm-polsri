@@ -52,6 +52,7 @@
         </div>
 
         {{-- Danger Zone --}}
+        @unless(auth()->user()->hasRole('Super Admin'))
         <div class="rounded-2xl border border-red-200 bg-white dark:border-red-900/50 dark:bg-slate-900 shadow-xl overflow-hidden">
             <div class="px-6 py-5 border-b border-red-100 dark:border-red-900/30 bg-red-50/50 dark:bg-red-900/10">
                 <div class="flex items-center gap-3">
@@ -72,5 +73,6 @@
                 </div>
             </div>
         </div>
+        @endunless
     </div>
 </x-app-layout>

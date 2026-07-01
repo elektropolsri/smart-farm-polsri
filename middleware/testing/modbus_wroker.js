@@ -46,7 +46,7 @@ async function runMonitoring() {
     }
 
     // Kirim data ke Socket Server untuk di-broadcast ke web
-    socketIo.emit('mqtt_data', payload);
+    socketIo.emit('driver_data', payload);
     console.log(`[${new Date().toLocaleTimeString()}] Data terkirim ke server.`);
 }
 

@@ -35,7 +35,6 @@
 <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
     <div>
         <h2 class="text-2xl font-black tracking-tight text-slate-900 dark:text-white">Dashboard</h2>
-        <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Real-time sensor monitoring overview</p>
     </div>
     <div class="flex items-center gap-3">
         <span id="realtimeStatus"
@@ -49,8 +48,8 @@
     </div>
 </div>
 
-<div class="mt-6">
-    <div class="mb-5 flex justify-start md:justify-end">
+<div class="mt-4">
+    <div class="mb-3 flex justify-start md:justify-end">
         <div class="relative w-full sm:w-72">
             <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
                 <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -77,9 +76,9 @@
             @php
                 $hideHeader = $groupedCards->count() === 1 && $areaName === 'Unassigned Area';
             @endphp
-            <div class="mb-8 last:mb-0 area-group">
+            <div class="mb-5 last:mb-0 area-group">
                 @if (!$hideHeader)
-                <div class="flex items-center gap-2.5 mb-4">
+                <div class="flex items-center gap-2.5 mb-3">
                     <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400">
                         @if($areaName === 'Unassigned Area')
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -95,17 +94,17 @@
                     <span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400">{{ $cards->count() }}</span>
                 </div>
                 @endif
-                
-                <div class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+
+                <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                     @foreach ($cards as $card)
                         @if ($card['is_standalone'])
                             <div
                                 class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900"
                                 data-node-name="{{ strtolower($card['name']) }}">
-                                <div class="border-b border-slate-100 bg-slate-50/80 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-800/40">
+                                <div class="border-b border-slate-100 bg-slate-50/80 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-800/40">
                                     <div class="flex items-center justify-between">
                                         <div class="flex items-center gap-2.5">
-                                            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-50 dark:bg-primary-500/10">
+                                            <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-primary-50 dark:bg-primary-500/10">
                                                 <svg class="h-4 w-4 text-primary-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
                                                 </svg>
@@ -118,8 +117,9 @@
                                 </div>
                                 <div class="divide-y divide-slate-100 dark:divide-slate-800/60">
                                     @foreach ($card['devices'] as $device)
-                                        <div class="sensor-row flex items-center justify-between gap-3 px-5 py-3.5 transition-colors duration-300"
-                                            data-device-id="{{ $device->id }}" data-device-name="{{ strtolower($device->name) }}">
+                                        <div class="sensor-row flex items-center justify-between gap-3 px-4 py-2.5 transition-colors duration-300"
+                                            data-device-id="{{ $device->id }}" data-device-name="{{ strtolower($device->name) }}"
+                                            data-decimal-places="{{ $device->display_decimals ?? '' }}">
                                             <div class="flex min-w-0 flex-1 items-center gap-3">
 
                                                 <div class="min-w-0 flex flex-1 flex-col justify-center pr-2">
@@ -135,7 +135,15 @@
                                             </div>
                                             <div class="flex flex-shrink-0 items-baseline gap-1">
                                                 <span class="sensor-value text-2xl font-black tabular-nums text-slate-900 dark:text-white">
-                                                    {{ $device->latestReading ? number_format($device->latestReading->value, 2) : '—' }}
+                                                    @if($device->latestReading)
+                                                        @if($device->display_decimals !== null)
+                                                            {{ number_format($device->latestReading->value, $device->display_decimals) }}
+                                                        @else
+                                                            {{ rtrim(rtrim(number_format($device->latestReading->value, 6), '0'), '.') }}
+                                                        @endif
+                                                    @else
+                                                        —
+                                                    @endif
                                                 </span>
                                                 <span class="text-xs font-medium text-slate-400 dark:text-slate-500">{{ $device->unit }}</span>
                                             </div>
@@ -148,29 +156,24 @@
                                 class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900"
                                 data-node-name="{{ strtolower($card['name']) }}">
                                 <div
-                                    class="block border-b border-slate-100 bg-slate-50/80 px-5 py-3.5 transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/40 dark:hover:bg-slate-800/70">
+                                    class="block border-b border-slate-100 bg-slate-50/80 px-4 py-2.5 transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/40 dark:hover:bg-slate-800/70">
                                     <div class="flex items-center justify-between">
                                         <div class="flex items-center gap-2.5">
-                                            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-50 dark:bg-primary-500/10">
+                                            <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-primary-50 dark:bg-primary-500/10">
                                                 <svg class="h-4 w-4 text-primary-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
                                                 </svg>
                                             </div>
-                                            <div>
-                                                <h3 class="text-sm font-bold text-slate-900 dark:text-white">{{ $card['name'] }}</h3>
-                                                <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Open sensor device detail</p>
-                                            </div>
+                                            <h3 class="text-sm font-bold text-slate-900 dark:text-white">{{ $card['name'] }}</h3>
                                         </div>
-                                        <span
-                                            class="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">{{ $card['devices']->count() }}
-                                            parameter{{ $card['devices']->count() > 1 ? 's' : '' }}</span>
                                     </div>
                                 </div>
 
                                 <div class="divide-y divide-slate-100 dark:divide-slate-800/60">
                                     @foreach ($card['devices'] as $device)
-                                        <div class="sensor-row flex items-center justify-between gap-3 px-5 py-3.5 transition-colors duration-300"
-                                            data-device-id="{{ $device->id }}" data-device-name="{{ strtolower($device->name) }}">
+                                        <div class="sensor-row flex items-center justify-between gap-3 px-4 py-2.5 transition-colors duration-300"
+                                            data-device-id="{{ $device->id }}" data-device-name="{{ strtolower($device->name) }}"
+                                            data-decimal-places="{{ $device->display_decimals ?? '' }}">
                                             <div class="flex min-w-0 flex-1 items-center gap-3">
 
                                                 <div class="min-w-0 flex flex-1 flex-col justify-center pr-2">
@@ -186,7 +189,15 @@
                                             </div>
                                             <div class="flex flex-shrink-0 items-baseline gap-1">
                                                 <span class="sensor-value text-2xl font-black tabular-nums text-slate-900 dark:text-white">
-                                                    {{ $device->latestReading ? number_format($device->latestReading->value, 2) : '—' }}
+                                                    @if($device->latestReading)
+                                                        @if($device->display_decimals !== null)
+                                                            {{ number_format($device->latestReading->value, $device->display_decimals) }}
+                                                        @else
+                                                            {{ rtrim(rtrim(number_format($device->latestReading->value, 6), '0'), '.') }}
+                                                        @endif
+                                                    @else
+                                                        —
+                                                    @endif
                                                 </span>
                                                 <span class="text-xs font-medium text-slate-400 dark:text-slate-500">{{ $device->unit }}</span>
                                             </div>
@@ -388,7 +399,13 @@
 
                     const valueEl = row.querySelector('.sensor-value');
                     if (valueEl && data.value !== undefined) {
-                        valueEl.textContent = parseFloat(data.value).toFixed(2);
+                        const dp = data.displayDecimals ?? row.getAttribute('data-decimal-places');
+                        const num = parseFloat(data.value);
+                        if (dp !== null && dp !== '' && dp !== undefined) {
+                            valueEl.textContent = num.toFixed(parseInt(dp));
+                        } else {
+                            valueEl.textContent = String(num);
+                        }
                     }
 
                     const tsEl = row.querySelector('.timestamp-value');

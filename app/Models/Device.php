@@ -5,17 +5,42 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
 
 class Device extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, LogsActivity;
 
     protected $fillable = [
         'node_id',
         'name',
         'value_path',
         'unit',
+        'value_formula',
+        'display_decimals',
+        'modbus_register_address',
+        'modbus_register_type',
+        'modbus_data_type',
+        'modbus_byte_order',
+        'modbus_scale',
+        'is_active',
     ];
+
+    protected $casts = [
+        'modbus_register_address' => 'integer',
+        'modbus_scale' => 'float',
+        'display_decimals' => 'integer',
+    ];
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logAll()
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->setDescriptionForEvent(fn(string $eventName) => "This device has been {$eventName}");
+    }
 
     public function node(): BelongsTo
     {

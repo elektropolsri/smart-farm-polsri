@@ -50,7 +50,8 @@ class TrendingController extends Controller
         $series = $readings
             ->groupBy('device_id')
             ->map(function ($rows) {
-                $deviceName = optional($rows->first()->device)->name ?? 'Unknown Device';
+                $device = optional($rows->first()->device);
+                $deviceName = $device->name ?? 'Unknown Device';
                 $data = $rows->map(function ($row) {
                     return [
                         'x' => $row->received_at->getTimestamp() * 1000,
@@ -60,6 +61,8 @@ class TrendingController extends Controller
 
                 return [
                     'name' => $deviceName,
+                    'unit' => $device->unit ?? '',
+                    'decimals' => $device->display_decimals,
                     'data' => $data,
                 ];
             })

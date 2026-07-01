@@ -28,7 +28,7 @@ class UpdateAreaRequest extends FormRequest
             'name' => [
                 'required',
                 'string',
-                'max:255',
+                'max:20',
                 Rule::unique('areas', 'name')->ignore($areaId)->whereNull('deleted_at')
             ],
         ];

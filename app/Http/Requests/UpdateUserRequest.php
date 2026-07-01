@@ -34,7 +34,7 @@ class UpdateUserRequest extends FormRequest
                 'string',
                 Rule::unique('users', 'username')->ignore($this->user->id),
             ],
-            'role' => 'required|in:admin,user',
+            'role' => 'required|exists:roles,name',
             'password' => 'nullable|string|min:6',
         ];
     }

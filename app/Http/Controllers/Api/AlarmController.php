@@ -17,7 +17,7 @@ class AlarmController extends Controller
     public function rules(): JsonResponse
     {
         $rules = AlarmRule::with(['device' => function ($q) {
-            $q->withTrashed()->select('id', 'name', 'unit');
+            $q->withTrashed()->select('id', 'name', 'unit', 'display_decimals');
         }])->where('is_enabled', true)->get();
 
         return response()->json(['success' => true, 'data' => $rules]);
@@ -30,7 +30,7 @@ class AlarmController extends Controller
     public function logs(Request $request): JsonResponse
     {
         $query = AlarmLog::with(['device' => function ($q) {
-            $q->withTrashed()->select('id', 'name', 'unit');
+            $q->withTrashed()->select('id', 'name', 'unit', 'display_decimals');
         }])->orderBy('created_at', 'desc')->orderBy('id', 'desc');
         
         if ($request->filled('device_id')) {
@@ -83,7 +83,7 @@ class AlarmController extends Controller
     public function internalRules()
     {
         return AlarmRule::with(['device' => function ($q) {
-            $q->select('id', 'name', 'unit');
+            $q->select('id', 'name', 'unit', 'display_decimals');
         }])->where('is_enabled', true)->get();
     }
 

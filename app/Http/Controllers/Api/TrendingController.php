@@ -82,6 +82,7 @@ class TrendingController extends Controller
                     'device_id' => $deviceId,
                     'name'      => $deviceName,
                     'unit'      => $device->unit ?? 'mm',
+                    'display_decimals' => $device->display_decimals ?? null,
 
                     'data'      => $data,
                 ];

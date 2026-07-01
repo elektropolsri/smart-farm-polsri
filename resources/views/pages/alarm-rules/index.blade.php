@@ -1,7 +1,12 @@
 <x-app-layout>
     @push('styles')
         <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+        <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.dataTables.min.css">
     @endpush
+
+    @php
+        $alarmExportColumns = [0, 1, 2, 3, 4];
+    @endphp
 
     <div x-data="{ pageName: `Alarm Rules` }">
         <x-breadcrumb />
@@ -15,30 +20,39 @@
         <x-error-alert message="{{ $message }}" />
     @enderror
 
+    @if ($errors->any() && !$errors->has('error'))
+        <x-error-alert message="Validation failed. Please check your inputs and try again." />
+    @endif
+
     <div x-data="alarmRulesPage()"
         x-init="$watch('createModal', value => window.setModalPageScrollLock(value || deleteModal)); $watch('deleteModal', value => window.setModalPageScrollLock(createModal || value))">
         
         <!-- Table Section (Premium Tailwind) -->
         <div class="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-xl overflow-hidden">
             <div class="px-6 py-6 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="flex-1">
                         <h3 class="text-xl font-bold text-slate-900 dark:text-white">Alarm Thresholds</h3>
                         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Define triggers and notification levels for each sensor</p>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <button onclick="location.reload()" class="inline-flex items-center px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-sm">
-                            <svg class="w-4 h-4 mr-2 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                            </svg>
-                            Refresh
-                        </button>
-                        <button @click="createModal = true" class="inline-flex items-center px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-primary-500/20 transition-all hover:-translate-y-0.5 active:translate-y-0">
-                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                            </svg>
-                            Create Rule
-                        </button>
+                    <div class="flex flex-col sm:flex-row flex-wrap items-start sm:items-center justify-start lg:justify-end gap-3 w-full lg:w-auto">
+                        <div id="exportButtonsContainer" class="flex flex-wrap gap-2"></div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="refreshTable()" class="inline-flex items-center px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-sm">
+                                <svg class="w-4 h-4 mr-2 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                </svg>
+                                Refresh
+                            </button>
+                            @can('manage-alarm-rules')
+                            <button @click="createModal = true" class="inline-flex items-center px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-primary-500/20 transition-all hover:-translate-y-0.5 active:translate-y-0">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                                </svg>
+                                Create Rule
+                            </button>
+                            @endcan
+                        </div>
                     </div>
                 </div>
             </div>
@@ -57,52 +71,6 @@
                             </tr>
                         </thead>
                         <tbody class="space-y-4">
-                            @foreach ($alarmRules as $index => $rule)
-                                <tr class="group bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all border border-slate-200 dark:border-slate-700">
-                                    <td class="px-4 py-4 text-sm text-slate-500 dark:text-slate-400 text-center rounded-l-xl border-y border-l border-slate-100 dark:border-slate-800 font-medium">
-                                        {{ $index + 1 }}
-                                    </td>
-                                    <td class="px-4 py-4 border-y border-slate-100 dark:border-slate-800">
-                                        <div class="flex flex-col">
-                                            <span class="text-sm font-bold text-slate-900 dark:text-white">{{ $rule->name ?? 'Untitled Rule' }}</span>
-                                            <span class="text-[10px] text-slate-400 font-semibold italic">Cooldown: {{ $rule->cooldown_seconds }}s</span>
-                                        </div>
-                                    </td>
-                                    <td class="px-4 py-4 border-y border-slate-100 dark:border-slate-800">
-                                        <div class="flex flex-col">
-                                            <span class="text-sm text-slate-900 dark:text-white font-medium">{{ $rule->device->name ?? '—' }}</span>
-                                            <span class="text-[10px] text-slate-400 uppercase tracking-tighter">{{ $rule->device->node->name ?? 'Standalone' }}</span>
-                                        </div>
-                                    </td>
-                                    <td class="px-4 py-4 border-y border-slate-100 dark:border-slate-800">
-                                        <div class="flex flex-wrap gap-1.5">
-                                            @foreach ($rule->thresholds as $threshold)
-                                                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-tight border shadow-sm"
-                                                     style="color: {{ $threshold['color'] }}; background-color: {{ $threshold['color'] }}15; border-color: {{ $threshold['color'] }}30;">
-                                                    <span class="w-1.5 h-1.5 rounded-full" style="background-color: {{ $threshold['color'] }};"></span>
-                                                    {{ $threshold['label'] }} ({{ $threshold['operator'] }} {{ $threshold['value'] }})
-                                                </div>
-                                            @endforeach
-                                        </div>
-                                    </td>
-                                    <td class="px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800">
-                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest
-                                            {{ $rule->is_enabled ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400' }}">
-                                            {{ $rule->is_enabled ? '✅ Enabled' : '⏸️ Paused' }}
-                                        </span>
-                                    </td>
-                                    <td class="px-4 py-4 text-center rounded-r-xl border-y border-r border-slate-100 dark:border-slate-800">
-                                        <div class="flex items-center justify-center space-x-2">
-                                            <a href="{{ route('alarm-rules.edit', $rule->id) }}" class="p-2 text-slate-400 hover:text-primary-500 hover:bg-primary-50 dark:hover:bg-primary-500/10 rounded-lg transition-all" title="Edit Rule">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-                                            </a>
-                                            <button @click="deleteModal = true; ruleId = {{ $rule->id }}" class="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-all" title="Delete Rule">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforeach
                         </tbody>
                     </table>
                 </div>
@@ -217,10 +185,17 @@
     @push('scripts')
         <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
         <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+        <script src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
+        <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.html5.min.js"></script>
+        <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.print.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+
         <script>
             function alarmRulesPage() {
                 return {
-                    createModal: {{ session('show_create_modal') ? 'true' : 'false' }},
+                    createModal: {{ $errors->any() || session('show_create_modal') ? 'true' : 'false' }},
                     deleteModal: false,
                     ruleId: null,
                     thresholds: [{ label: '', operator: '>=', value: '', color: '#f59e0b' }],
@@ -229,20 +204,95 @@
                 };
             }
             $(document).ready(function() {
+                var oldExportAction = function (self, e, dt, button, config) {
+                    if (button[0].className.indexOf('buttons-excel') >= 0) {
+                        if ($.fn.dataTable.ext.buttons.excelHtml5.available(dt, config)) {
+                            $.fn.dataTable.ext.buttons.excelHtml5.action.call(self, e, dt, button, config);
+                        } else {
+                            $.fn.dataTable.ext.buttons.excelFlash.action.call(self, e, dt, button, config);
+                        }
+                    } else if (button[0].className.indexOf('buttons-print') >= 0) {
+                        $.fn.dataTable.ext.buttons.print.action(e, dt, button, config);
+                    } else if (button[0].className.indexOf('buttons-pdf') >= 0) {
+                        $.fn.dataTable.ext.buttons.pdfHtml5.action.call(self, e, dt, button, config);
+                    } else if (button[0].className.indexOf('buttons-copy') >= 0) {
+                        $.fn.dataTable.ext.buttons.copyHtml5.action.call(self, e, dt, button, config);
+                    }
+                };
+
+                var newExportAction = function (e, dt, button, config) {
+                    var self = this;
+                    var oldStart = dt.settings()[0]._iDisplayStart;
+                    dt.one('preXhr', function (e, s, data) {
+                        data.start = 0;
+                        data.length = -1; // Get all
+                        dt.one('preDraw', function (e, settings) {
+                            oldExportAction(self, e, dt, button, config);
+                            dt.one('preXhr', function (e, s, data) {
+                                settings._iDisplayStart = oldStart;
+                                data.start = oldStart;
+                            });
+                            setTimeout(dt.ajax.reload, 0);
+                            return false;
+                        });
+                    });
+                    dt.ajax.reload();
+                };
+
                 $('#alarmRulesTable').DataTable({
                     processing: true,
+                    serverSide: true,
+                    ajax: "{{ route('alarm-rules.index') }}",
+                    columns: [
+                        { data: 'DT_RowIndex', name: 'id', orderable: false, searchable: false },
+                        { data: 'rule_name', name: 'name' },
+                        { data: 'sensor_source', name: 'device.name' },
+                        { data: 'threshold_levels', name: 'threshold_levels', orderable: false, searchable: false },
+                        { data: 'status', name: 'is_enabled' },
+                        { data: 'action', name: 'action', orderable: false, searchable: false }
+                    ],
+                    columnDefs: [
+                        { targets: 0, className: 'px-4 py-4 text-sm text-slate-500 dark:text-slate-400 text-center rounded-l-xl border-y border-l border-slate-100 dark:border-slate-800 font-medium' },
+                        { targets: 1, className: 'px-4 py-4 border-y border-slate-100 dark:border-slate-800' },
+                        { targets: 2, className: 'px-4 py-4 border-y border-slate-100 dark:border-slate-800' },
+                        { targets: 3, className: 'px-4 py-4 border-y border-slate-100 dark:border-slate-800' },
+                        { targets: 4, className: 'px-4 py-4 text-center border-y border-slate-100 dark:border-slate-800' },
+                        { targets: 5, className: 'px-4 py-4 text-center rounded-r-xl border-y border-r border-slate-100 dark:border-slate-800' }
+                    ],
                     pageLength: 10,
-                    lengthMenu: [[10, 25, 50, -1], [10, 25, 50, "All"]],
-                    dom: '<"flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6"<"flex items-center gap-4"l><"relative"f>>rtip',
+                    lengthMenu: [
+                        [10, 25, 50, -1],
+                        [10, 25, 50, "All"]
+                    ],
+                    dom: '<"flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6"<"flex items-center gap-3"l><"relative w-full lg:w-auto"f>>rtip',
+                    buttons: {
+                        dom: {
+                            button: {
+                                className: ''
+                            }
+                        },
+                        buttons: [
+                            { extend: 'excel', text: 'Excel', exportOptions: { columns: @json($alarmExportColumns) }, className: 'inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-100 dark:hover:bg-emerald-800 border border-emerald-200 dark:border-emerald-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction },
+                            { extend: 'pdf', text: 'PDF', exportOptions: { columns: @json($alarmExportColumns) }, className: 'inline-flex items-center gap-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-900 dark:text-rose-100 dark:hover:bg-rose-800 border border-rose-200 dark:border-rose-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction },
+                            { extend: 'print', text: 'Print', exportOptions: { columns: @json($alarmExportColumns) }, className: 'inline-flex items-center gap-1.5 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction },
+                            { extend: 'copy', text: 'Copy', exportOptions: { columns: @json($alarmExportColumns) }, className: 'inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-900 dark:text-indigo-100 dark:hover:bg-indigo-800 border border-indigo-200 dark:border-indigo-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction }
+                        ]
+                    },
                     language: {
                         search: "",
                         searchPlaceholder: "Search rules...",
                         lengthMenu: "Show _MENU_"
                     },
                     initComplete: function() {
-                        $('.dataTables_filter input').addClass('w-64 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 transition-all dark:text-white');
+                        $('.dataTables_filter input').addClass(
+                            'w-64 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 transition-all dark:text-white'
+                        );
+                        $('#alarmRulesTable').DataTable().buttons().container().appendTo('#exportButtonsContainer');
                     }
                 });
+                window.refreshTable = function() {
+                    $('#alarmRulesTable').DataTable().ajax.reload();
+                }
             });
         </script>
     @endpush

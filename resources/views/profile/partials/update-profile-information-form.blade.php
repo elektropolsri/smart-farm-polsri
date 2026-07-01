@@ -14,6 +14,12 @@
         </div>
 
         <div>
+            <label for="username" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Username</label>
+            <input id="username" name="username" type="text" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white" value="{{ old('username', $user->username) }}" required autocomplete="username">
+            <x-input-error class="mt-2" :messages="$errors->get('username')" />
+        </div>
+
+        <div>
             <label for="email" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Email Address</label>
             <input id="email" name="email" type="email" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white" value="{{ old('email', $user->email) }}" required autocomplete="username">
             <x-input-error class="mt-2" :messages="$errors->get('email')" />
