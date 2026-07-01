@@ -1,6 +1,7 @@
 <?php
 
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AlarmLogController;
 use App\Http\Controllers\AlarmRuleController;
 use App\Http\Controllers\AreaController;
@@ -93,6 +94,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/trending', [TrendingController::class, 'index'])->name('trending.index')->middleware('permission:view-trending');
     Route::get('/alarm-logs', [AlarmLogController::class, 'index'])->name('alarm-logs.index')->middleware('permission:view-alarm-logs');
     Route::get('/connection-logs', [ConnectionLogController::class, 'index'])->name('connection-logs.index')->middleware('permission:view-connection-logs');
+    Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index')->middleware('permission:view activity logs');
   
     // User Management
     Route::middleware('permission:manage-users')->group(function () {
