@@ -2,10 +2,23 @@
     @push('styles')
         <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+        <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
         <style>
             .dataTables_wrapper .dataTables_scrollBody::-webkit-scrollbar { width: 6px; height: 6px; }
             .dataTables_wrapper .dataTables_scrollBody::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
             .dark .dataTables_wrapper .dataTables_scrollBody::-webkit-scrollbar-thumb { background: #475569; }
+            
+            /* Select2 Tailwind Styling */
+            .select2-container .select2-selection--single { height: 42px !important; border-radius: 0.75rem !important; border-color: #cbd5e1 !important; display: flex; align-items: center; }
+            .select2-container--default .select2-selection--single .select2-selection__rendered { line-height: 42px !important; padding-left: 1rem !important; padding-right: 2rem !important; font-size: 0.875rem !important; color: #334155; }
+            .select2-container--default .select2-selection--single .select2-selection__arrow { height: 40px !important; right: 0.5rem !important; }
+            
+            .dark .select2-container .select2-selection--single { background-color: #1e293b !important; border-color: #334155 !important; }
+            .dark .select2-container--default .select2-selection--single .select2-selection__rendered { color: #f8fafc !important; }
+            .dark .select2-dropdown { background-color: #1e293b !important; border-color: #334155 !important; color: #f8fafc !important; }
+            .dark .select2-container--default .select2-search--dropdown .select2-search__field { background-color: #0f172a !important; border-color: #334155 !important; color: #f8fafc !important; border-radius: 0.5rem; }
+            .dark .select2-container--default .select2-results__option[aria-selected=true] { background-color: #334155 !important; }
+            .dark .select2-container--default .select2-results__option--highlighted[aria-selected] { background-color: #475569 !important; color: white !important; }
         </style>
     @endpush
 
@@ -44,7 +57,7 @@
                     <option value="all">All Devices</option>
                     @foreach ($devices as $device)
                         <option value="{{ $device->id }}" {{ (string) request('device_id') === (string) $device->id ? 'selected' : '' }}>
-                            {{ $device->name }}
+                            {{ $device->node->name ?? 'Unknown Node' }} &raquo; {{ $device->name }}
                         </option>
                     @endforeach
                 </select>
@@ -124,9 +137,15 @@
         <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+        <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
         <script>
             $(document).ready(function() {
+                // Initialize Select2
+                $('#deviceFilter').select2({
+                    width: '100%',
+                    placeholder: "Select a Device"
+                });
                 var oldExportAction = function (self, e, dt, button, config) {
                     if (button[0].className.indexOf('buttons-excel') >= 0) {
                         if ($.fn.dataTable.ext.buttons.excelHtml5.available(dt, config)) {

@@ -35,6 +35,9 @@
                 'view-connection-logs' => 'Melihat riwayat status koneksi hardware',
                 'manage-users' => 'Mengelola akun pengguna (Create/Edit/Delete)',
                 'manage-roles' => 'Mengelola peran dan izin sistem (RBAC)',
+                'view-mqtt-brokers' => 'Melihat daftar konfigurasi MQTT Broker',
+                'manage-mqtt-brokers' => 'Menambah, mengubah, dan menghapus MQTT Broker',
+                'view activity logs' => 'Melihat riwayat jejak audit (Audit Trail/Activity Logs) dari pengguna',
             ];
         @endphp
 

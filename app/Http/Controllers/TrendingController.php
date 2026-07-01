@@ -11,10 +11,16 @@ class TrendingController extends Controller
 {
     public function index(Request $request)
     {
-        $devices = Device::orderBy('name')->get();
+        $devices = Device::with(['node' => function($q) {
+            $q->withTrashed();
+        }])->get()->sortBy(function ($device) {
+            return ($device->node->name ?? '') . ' - ' . $device->name;
+        });
 
         $query = DeviceReading::with(['device' => function ($q) {
-            $q->withTrashed();
+            $q->withTrashed()->with(['node' => function ($q2) {
+                $q2->withTrashed();
+            }]);
         }]);
 
         $selectedDevice = $request->device_id;
@@ -51,7 +57,7 @@ class TrendingController extends Controller
             ->groupBy('device_id')
             ->map(function ($rows) {
                 $device = optional($rows->first()->device);
-                $deviceName = $device->name ?? 'Unknown Device';
+                $deviceName = ($device->node->name ?? 'Unknown Node') . ' » ' . ($device->name ?? 'Deleted Device');
                 $data = $rows->map(function ($row) {
                     return [
                         'x' => $row->received_at->getTimestamp() * 1000,
