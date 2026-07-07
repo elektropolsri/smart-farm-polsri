@@ -15,7 +15,6 @@
             'view-alarm-rules' => 'Melihat daftar aturan ambang batas (Threshold)',
             'manage-alarm-rules' => 'Membuat aturan ambang batas (Threshold)',
             'view-alarm-logs' => 'Melihat riwayat alarm/peringatan dari sensor',
-            'acknowledge-alarms' => 'Menandai alarm telah ditangani (ACK)',
             'receive-alarm-push' => 'Menerima notifikasi darurat (Push Notification)',
             'view-logs' => 'Melihat riwayat pembacaan sensor lengkap',
             'export-logs' => 'Mengunduh data log dalam format Excel/CSV',

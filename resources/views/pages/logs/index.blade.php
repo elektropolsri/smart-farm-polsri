@@ -95,7 +95,9 @@
                     <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Real-time incoming data stream from all connected sensors</p>
                 </div>
                 <div class="flex flex-col sm:flex-row flex-wrap items-start sm:items-center justify-start lg:justify-end gap-3 w-full lg:w-auto">
+                    @can('export-logs')
                     <div id="exportButtonsContainer" class="flex flex-wrap gap-2"></div>
+                    @endcan
                     <div class="flex items-center gap-2">
                         <button onclick="refreshTable()" class="inline-flex items-center px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-sm">
                             <svg class="w-4 h-4 mr-2 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -232,7 +234,9 @@
                         $('.dataTables_filter input').addClass('w-64 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 transition-all dark:text-white');
 
                         // Move export buttons to the header card next to refresh
-                        $('#logsTable').DataTable().buttons().container().appendTo('#exportButtonsContainer');
+                        if ($('#exportButtonsContainer').length) {
+                            $('#logsTable').DataTable().buttons().container().appendTo('#exportButtonsContainer');
+                        }
                     },
                     drawCallback: function(settings) {
                         $('#dtTotalRecords').text(settings.fnRecordsDisplay());
