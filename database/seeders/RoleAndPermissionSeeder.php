@@ -33,7 +33,10 @@ class RoleAndPermissionSeeder extends Seeder
             }
         }
 
-        // 2. Create Permissions
+        // 2. Cleanup deprecated permissions
+        Permission::where('name', 'acknowledge-alarms')->delete();
+
+        // 3. Create Permissions
         $permissions = [
             'view-dashboard',
             'view-areas',
@@ -45,7 +48,6 @@ class RoleAndPermissionSeeder extends Seeder
             'view-alarm-rules',
             'manage-alarm-rules',
             'view-alarm-logs',
-            'acknowledge-alarms',
             'receive-alarm-push',
             'view-logs',
             'export-logs',
@@ -55,6 +57,7 @@ class RoleAndPermissionSeeder extends Seeder
             'manage-roles',
             'view-mqtt-brokers',
             'manage-mqtt-brokers',
+            'view activity logs',
         ];
 
         foreach ($permissions as $permission) {
@@ -77,7 +80,6 @@ class RoleAndPermissionSeeder extends Seeder
             'view-alarm-rules',
             'manage-alarm-rules',
             'view-alarm-logs',
-            'acknowledge-alarms',
             'receive-alarm-push',
             'view-logs',
             'export-logs',
@@ -95,7 +97,6 @@ class RoleAndPermissionSeeder extends Seeder
             'view-parameters',
             'view-alarm-rules',
             'view-alarm-logs',
-            'acknowledge-alarms',
             'receive-alarm-push',
             'view-logs',
             'export-logs',

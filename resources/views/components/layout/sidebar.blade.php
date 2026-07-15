@@ -43,6 +43,7 @@
 
                 <ul class="mb-6 flex flex-col gap-1.5">
                     <!-- ══════ Dashboard (Stand-alone) ══════ -->
+                    @can('view-dashboard')
                     <li>
                         <a href="{{ route('dashboard.index') }}"
                             class="menu-item group {{ request()->routeIs('dashboard.index') ? 'menu-item-active' : 'menu-item-inactive' }}">
@@ -56,6 +57,7 @@
                             </span>
                         </a>
                     </li>
+                    @endcan
 
                     <!-- ══════ Group: Monitoring ══════ -->
                     @canany(['view-trending', 'view-logs'])

@@ -1,6 +1,20 @@
 <x-app-layout>
     @push('styles')
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+        <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+        <style>
+            /* Select2 Tailwind Styling */
+            .select2-container .select2-selection--single { height: 42px !important; border-radius: 0.75rem !important; border-color: #cbd5e1 !important; display: flex; align-items: center; }
+            .select2-container--default .select2-selection--single .select2-selection__rendered { line-height: 42px !important; padding-left: 1rem !important; padding-right: 2rem !important; font-size: 0.875rem !important; color: #334155; }
+            .select2-container--default .select2-selection--single .select2-selection__arrow { height: 40px !important; right: 0.5rem !important; }
+            
+            .dark .select2-container .select2-selection--single { background-color: #1e293b !important; border-color: #334155 !important; }
+            .dark .select2-container--default .select2-selection--single .select2-selection__rendered { color: #f8fafc !important; }
+            .dark .select2-dropdown { background-color: #1e293b !important; border-color: #334155 !important; color: #f8fafc !important; }
+            .dark .select2-container--default .select2-search--dropdown .select2-search__field { background-color: #0f172a !important; border-color: #334155 !important; color: #f8fafc !important; border-radius: 0.5rem; }
+            .dark .select2-container--default .select2-results__option[aria-selected=true] { background-color: #334155 !important; }
+            .dark .select2-container--default .select2-results__option--highlighted[aria-selected] { background-color: #475569 !important; color: white !important; }
+        </style>
     @endpush
 
     <div x-data="{ pageName: `Trending Analytics` }">
@@ -37,7 +51,7 @@
                 <select id="deviceFilter" name="device_id" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none dark:text-white">
                     @foreach($devices as $device)
                         <option value="{{ $device->id }}" {{ $selectedDevice == $device->id ? 'selected' : '' }}>
-                            {{ $device->name }}
+                            {{ $device->node->name ?? 'Unknown Node' }} &raquo; {{ $device->name }}
                         </option>
                     @endforeach
                 </select>
@@ -82,7 +96,16 @@
     @push('scripts')
         <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
         <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+        <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
         <script>
+            $(document).ready(function() {
+                $('#deviceFilter').select2({
+                    width: '100%',
+                    placeholder: "Select a Target Device"
+                });
+            });
+
             const series = @json($series);
 
             const chartOptions = {

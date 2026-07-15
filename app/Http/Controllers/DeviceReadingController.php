@@ -16,7 +16,9 @@ class DeviceReadingController extends Controller
     public function index(Request $request)
     {
         $query = DeviceReading::with(['device' => function ($q) {
-            $q->withTrashed();
+            $q->withTrashed()->with(['node' => function ($q2) {
+                $q2->withTrashed();
+            }]);
         }]);
 
         if ($request->filled('device_id') && $request->device_id !== 'all') {
@@ -48,8 +50,9 @@ class DeviceReadingController extends Controller
                 ->setRowId('id')
                 ->setRowClass('group bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all border border-slate-200 dark:border-slate-700')
                 ->addColumn('device_name', function($log) {
+                    $nodeName = $log->device->node->name ?? 'Unknown Node';
                     $name = $log->device->name ?? 'Deleted Device';
-                    return '<span class="text-sm font-bold text-slate-900 dark:text-white">' . $name . '</span>';
+                    return '<span class="text-sm font-bold text-slate-900 dark:text-white">' . $nodeName . ' &raquo; ' . $name . '</span>';
                 })
                 ->addColumn('value', function($log) {
                     return '<span class="text-sm font-black text-slate-900 dark:text-white">' . $log->value . '</span>';
@@ -66,7 +69,11 @@ class DeviceReadingController extends Controller
                 ->make(true);
         }
 
-        $devices = Device::orderBy('name')->get(['id', 'name']);
+        $devices = Device::with(['node' => function($q) {
+            $q->withTrashed();
+        }])->get(['id', 'name', 'node_id'])->sortBy(function ($device) {
+            return ($device->node->name ?? '') . ' - ' . $device->name;
+        });
 
         return view('pages.logs.index', compact('devices', 'showingToday'));
     }
@@ -74,7 +81,9 @@ class DeviceReadingController extends Controller
     public function filter(Request $request)
     {
         $query = DeviceReading::with(['device' => function ($q) {
-            $q->withTrashed();
+            $q->withTrashed()->with(['node' => function ($q2) {
+                $q2->withTrashed();
+            }]);
         }]);
 
         if ($request->filled('device_id') && $request->device_id !== 'all') {
@@ -107,7 +116,7 @@ class DeviceReadingController extends Controller
             'data' => $logs->map(function ($log, $index) {
                 return [
                     'no' => $index + 1,
-                    'device_name' => $log->device->name ?? 'Deleted Device',
+                    'device_name' => ($log->device->node->name ?? 'Unknown Node') . ' &raquo; ' . ($log->device->name ?? 'Deleted Device'),
 
                     'value' => $log->value,
                     'unit' => $log->device->unit ?? '',
