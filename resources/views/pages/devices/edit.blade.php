@@ -113,12 +113,13 @@
                         <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Sesuaikan dengan datasheet PLC/Sensor Anda. Default ABCD cocok untuk kebanyakan merek.</p>
                     </div>
                 </div>
+            </div> <!-- Close Modbus Register Config -->
 
             <!-- Value Processing -->
             <div class="space-y-4 border-t border-gray-200 dark:border-gray-700 pt-4 mt-6"
                  x-data="formulaTester('{{ addslashes(old('value_formula', $device->value_formula)) }}')">
                 <h4 class="text-xs font-black text-gray-400 uppercase tracking-widest">Value Processing</h4>
-                
+
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
                         <x-input-label for="value_formula" :value="__('Conversion Formula')" class="text-xs" />
@@ -150,7 +151,7 @@
                         </div>
                         <div class="w-full sm:flex-1">
                             <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Output Result</label>
-                            <div class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-gray-900 px-4 py-2 text-sm font-mono flex items-center h-[38px]" 
+                            <div class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-gray-900 px-4 py-2 text-sm font-mono flex items-center h-[38px]"
                                 :class="error ? 'text-red-500 bg-red-50 dark:bg-red-900/10' : 'text-primary-600 dark:text-primary-400 font-bold'">
                                 <span x-text="result"></span>
                             </div>
@@ -191,18 +192,18 @@
                 testInput: 150,
                 result: '—',
                 error: false,
-                
+
                 init() {
                     this.calculate();
                 },
-                
+
                 calculate() {
                     if (!this.formulaValue || this.formulaValue.trim() === '') {
                         this.result = '—';
                         this.error = false;
                         return;
                     }
-                    
+
                     try {
                         const res = math.evaluate(this.formulaValue, { x: Number(this.testInput) });
                         if (typeof res !== 'number' || !isFinite(res)) {
