@@ -146,9 +146,9 @@
                     columnDefs: [
                         { targets: 0, className: 'px-4 py-4 text-sm text-slate-500 dark:text-slate-400 text-center rounded-l-xl border-y border-l border-slate-100 dark:border-slate-800 font-mono' },
                         { targets: 1, className: 'px-4 py-4 border-y border-slate-100 dark:border-slate-800 font-semibold text-slate-900 dark:text-white' },
-                        { targets: 2, className: 'px-4 py-4 border-y border-slate-100 dark:border-slate-800' },
-                        { targets: 3, className: 'px-4 py-4 border-y border-slate-100 dark:border-slate-800' },
-                        { targets: 4, className: 'px-4 py-4 rounded-r-xl border-y border-r border-slate-100 dark:border-slate-800' }
+                        { targets: 2, className: 'px-4 py-4 border-y border-slate-100 dark:border-slate-800 text-slate-700 dark:text-slate-300' },
+                        { targets: 3, className: 'px-4 py-4 border-y border-slate-100 dark:border-slate-800 text-slate-700 dark:text-slate-300' },
+                        { targets: 4, className: 'px-4 py-4 rounded-r-xl border-y border-r border-slate-100 dark:border-slate-800 text-slate-700 dark:text-slate-300' }
                     ],
                     pageLength: 10,
                     lengthMenu: [[10, 25, 50, -1], [10, 25, 50, "All"]],

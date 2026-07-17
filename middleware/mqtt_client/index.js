@@ -60,10 +60,29 @@ function extractValue(payload, valuePath) {
         return null;
     }
 
-    const value = valuePath.split(".").reduce((obj, key) => {
-        if (obj === null || obj === undefined) return undefined;
-        return obj[key];
-    }, payload);
+    // Split path into parts, e.g. "array.[name=temp].data" -> ["array", "[name=temp]", "data"]
+    const parts = valuePath.match(/([^[.\]]+|\[[^\]]+\])/g);
+    if (!parts) return null;
+
+    let value = payload;
+    for (const part of parts) {
+        if (value === null || value === undefined) return null;
+
+        if (part.startsWith('[') && part.includes('=')) {
+            // Array filter syntax: [name=temperature]
+            const filterStr = part.slice(1, -1);
+            const [fKey, fVal] = filterStr.split('=');
+            if (!Array.isArray(value)) return null;
+            value = value.find(item => String(item[fKey]) === String(fVal));
+        } else if (part.startsWith('[')) {
+            // Normal array index: [0]
+            const idx = part.slice(1, -1);
+            value = value[idx];
+        } else {
+            // Normal object key
+            value = value[part];
+        }
+    }
 
     if (value === undefined || value === null) return null;
 
