@@ -95,7 +95,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/alarm-logs', [AlarmLogController::class, 'index'])->name('alarm-logs.index')->middleware('permission:view-alarm-logs');
     Route::get('/connection-logs', [ConnectionLogController::class, 'index'])->name('connection-logs.index')->middleware('permission:view-connection-logs');
     Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index')->middleware('permission:view activity logs');
-  
+
     // User Management
     Route::middleware('permission:manage-users')->group(function () {
         Route::resource('users', UserController::class)->only(['index', 'store', 'edit', 'update',  'destroy']);
@@ -105,6 +105,9 @@ Route::middleware('auth')->group(function () {
     Route::middleware('permission:manage-roles')->group(function () {
         Route::resource('roles', RoleController::class)->only(['index', 'store', 'edit', 'update', 'destroy']);
     });
+
+    // Documentation
+    Route::get('/docs/value-path-guide', fn () => view('pages.docs.value-path-guide'))->name('docs.value-path-guide');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

@@ -169,7 +169,9 @@
                                             class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[13px] font-mono outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                                             placeholder="e.g. sensors.water_level">
                                         <p class="mt-1.5 text-[10px] italic text-slate-400">Leave empty if payload is raw
-                                            numeric data.</p>
+                                            numeric data.
+                                            <a href="{{ route('docs.value-path-guide') }}" target="_blank" class="not-italic font-bold text-primary-500 hover:text-primary-600 dark:text-primary-400 hover:underline ml-1">📖 View Syntax Guide →</a>
+                                        </p>
                                     </div>
 
                                     <div x-show="selectedProtocol === 'MODBUS_TCP'" x-transition class="col-span-1 sm:col-span-2 space-y-4" style="display: none;">

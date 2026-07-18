@@ -67,7 +67,9 @@
                 <x-input-label for="value_path" :value="__('Value Path (JSON)')" class="text-xs" />
                 <x-text-input id="value_path" class="block mt-1 w-full font-mono text-sm" type="text" name="value_path"
                     :value="old('value_path', $device->value_path)" placeholder="e.g. mm_per_menit" />
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">The specific JSON key used to extract the sensor value (e.g. <code>level_a</code>). Leave empty if the payload is a raw numeric string.</p>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">The specific JSON key used to extract the sensor value (e.g. <code>level_a</code>). Leave empty if the payload is a raw numeric string.
+                    <a href="{{ route('docs.value-path-guide') }}" target="_blank" class="font-bold text-primary-500 hover:text-primary-600 dark:text-primary-400 hover:underline ml-1">📖 View Syntax Guide →</a>
+                </p>
             </div>
 
             <!-- Modbus Register Config -->
