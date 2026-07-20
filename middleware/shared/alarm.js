@@ -148,37 +148,41 @@ export function createAlarmEngine(apiRequest, logger) {
 
         const previousLevel = deviceAlarmState.get(deviceId);
         const currentLevel = result.label;
-
-        // Only fire on state change
-        if (currentLevel === previousLevel) {
-            logger.info(
-                `ℹ️ [Trace: Alarm] State unchanged for ${deviceName}: remains at '${currentLevel}'`,
-            );
-            return;
-        }
-
         const rule = alarmRulesMap.get(deviceId);
-
-        // SMART COOLDOWN LOGIC (label-agnostic, purely numeric):
-        // Fallback (safe state) has thresholdValue = 0, defined thresholds use their actual value.
-        const currentThresholdValue =
-            result.operator === "fallback" ? 0 : parseFloat(result.value);
-        const prevState = deviceAlarmState.get(`${deviceId}_thresholdValue`) || 0;
-        const isEscalation = currentThresholdValue > prevState;
-
-        const isSafeState = result.operator === "fallback";
         const now = Date.now();
         const cooldownUntil = deviceCooldowns.get(deviceId) || 0;
 
-        // ALARM TRIGGER CONDITIONS:
-        // 1. If it's an escalation (higher threshold) → FIRE (Bypass cooldown)
-        // 2. If it's returning to 'Safe' state → FIRE (Bypass cooldown)
-        // 3. If cooldown has expired → FIRE
-        // Otherwise → SUPPRESS (Still in danger zone but didn't get worse, or just jitter)
-        if (!isEscalation && !isSafeState && now < cooldownUntil) {
-            logger.warn(
-                `⚠️ [Trace: Alarm] Suppressed for ${deviceName}: Cooldown active (wait ${Math.round((cooldownUntil - now) / 1000)}s)`,
-            );
+        const isSafeState = result.operator === "fallback";
+        // Fallback (safe state) has thresholdValue = 0, defined thresholds use their actual value.
+        const currentThresholdValue = isSafeState ? 0 : parseFloat(result.value);
+        const prevState = deviceAlarmState.get(`${deviceId}_thresholdValue`) || 0;
+        
+        const isStateChanged = currentLevel !== previousLevel;
+        const isEscalation = currentThresholdValue > prevState;
+        const isCooldownExpired = now >= cooldownUntil;
+
+        // SMART ALARM TRIGGER CONDITIONS:
+        // 1. Escalation (got worse) → FIRE IMMEDIATELY (Bypass cooldown)
+        // 2. Return to Safe → FIRE ONLY ONCE when state changes (Bypass cooldown)
+        // 3. Danger Zone → FIRE IF cooldown expired (Periodic reminder even if state is unchanged)
+        let shouldFire = false;
+
+        if (isEscalation) {
+            shouldFire = true;
+        } else if (isSafeState) {
+            shouldFire = isStateChanged;
+        } else {
+            shouldFire = isCooldownExpired;
+        }
+
+        if (!shouldFire) {
+            // Optional trace log (suppressed danger zone state)
+            if (!isSafeState) {
+                // Using debug instead of warn to avoid log fatigue in terminal
+                logger.debug(
+                    `⚠️ [Trace: Alarm] Suppressed for ${deviceName}: Cooldown active (wait ${Math.round((cooldownUntil - now) / 1000)}s)`
+                );
+            }
             return;
         }
 

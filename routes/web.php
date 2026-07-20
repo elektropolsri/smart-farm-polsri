@@ -11,7 +11,6 @@ use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\DeviceReadingController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleController;
-use App\Http\Controllers\TerminalController;
 use App\Http\Controllers\TrendingController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
