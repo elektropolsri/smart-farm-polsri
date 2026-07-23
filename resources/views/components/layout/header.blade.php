@@ -33,11 +33,20 @@
             <!-- Hamburger Toggle BTN -->
 
             {{-- Logo Mobile --}}
-            <a href="{{ route('dashboard.index') }}" class="lg:hidden">
-                <img class="dark:hidden w-32" src={{ asset('assets/images/logo-grootech-long.png') }} alt="Logo" />
-                <img class="hidden dark:block w-32" src={{ asset('assets/images/logo-grootech-long.png') }}
-                    alt="Logo" />
-            </a>
+            <div class="flex justify-center items-center gap-2">
+                <div>
+                    <a href="{{ route('dashboard.index') }}" class="lg:hidden">
+                        <img class="dark:hidden w-12" src={{ asset('assets/images/logo_polsri.png') }} alt="Logo" />
+                        <img class="hidden dark:block w-12" src={{ asset('assets/images/logo_polsri.png') }} alt="Logo" />
+                    </a>
+                </div>
+                 <div>
+                    <a href="{{ route('dashboard.index') }}" class="lg:hidden">
+                        <img class="dark:hidden w-12" src={{ asset('assets/images/logo_elektro.png') }} alt="Logo" />
+                        <img class="hidden dark:block w-12" src={{ asset('assets/images/logo_elektro.png') }} alt="Logo" />
+                    </a>
+                </div>
+            </div>
 
             <!-- Application nav menu button -->
             <button

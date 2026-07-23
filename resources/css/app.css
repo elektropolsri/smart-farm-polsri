@@ -58,18 +58,18 @@ layer(base);
     --color-white: #ffffff;
     --color-black: #101828;
 
-    --color-primary-25: #f5fafa;
-    --color-primary-50: #e6f7f7;
-    --color-primary-100: #cceeee;
-    --color-primary-200: #99dddd;
-    --color-primary-300: #66cccc;
-    --color-primary-400: #3fb3b2;
-    --color-primary-500: #2f9695; /* base */
-    --color-primary-600: #277979;
-    --color-primary-700: #205f5f;
-    --color-primary-800: #184646;
-    --color-primary-900: #113232;
-    --color-primary-950: #0a1f1f;
+     --color-primary-25:  #f5f8ff;
+    --color-primary-50:  #e6edff;
+    --color-primary-100: #ccd9ff;
+    --color-primary-200: #99b3ff;
+    --color-primary-300: #668cff;
+    --color-primary-400: #3f6df7;
+    --color-primary-500: #1B4EF5; /* BASE */
+    --color-primary-600: #1741cc;
+    --color-primary-700: #1235a3;
+    --color-primary-800: #0e287a;
+    --color-primary-900: #091c52;
+    --color-primary-950: #050f2b;
 
     --color-brand-25: #f2f7ff;
     --color-brand-50: #ecf3ff;

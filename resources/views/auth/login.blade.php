@@ -98,10 +98,15 @@
                 <!-- ===== Common Grid Shape Start ===== -->
                 <include src="./partials/common-grid-shape.html"></include>
                 <div class="flex flex-col items-center max-w-xs">
-                    <a href="index.html" class="block mb-4">
-                        <img class="w-64" src={{ asset('assets/images/logo-grootech-long.png') }} alt="Logo" />
-                    </a>
-                    <p class="text-center text-gray-400 dark:text-white/60">
+                    <div class="flex justify-center items-center">
+                        <a href="index.html" class="block mb-4">
+                            <img class="w-52" src={{ asset('assets/images/logo_polsri.png') }} alt="Logo" />
+                        </a>
+                        <a href="index.html" class="block mb-4">
+                            <img class="w-64" src={{ asset('assets/images/logo_elektro.png') }} alt="Logo" />
+                        </a>
+                    </div>
+                                        <p class="text-center text-gray-400 dark:text-white/60">
                         Instant Insights into Every Room’s Condition
                     </p>
                 </div>

@@ -5,13 +5,23 @@
         class="flex items-center gap-2 pb-7 pt-8 transition-all duration-300">
         <a href="{{ route('dashboard.index') }}">
             <span class="logo" :class="sidebarToggle ? 'hidden group-hover/sidebar:lg:block' : ''">
-                <img class="dark:hidden w-40" src={{ asset('assets/images/logo-grootech-long.png') }} alt="Logo" />
-                <img class="hidden dark:block w-40" src={{ asset('assets/images/logo-grootech-long.png') }}
-                    alt="Logo" />
+                <div class="flex justify-center items-center gap-2">
+                    <div>
+                        <img class="dark:hidden w-12" src={{ asset('assets/images/logo_polsri.png') }}       alt="Logo" />
+                        <img class="hidden dark:block w-12" src={{ asset('assets/images/logo_polsri.png') }}
+                            alt="Logo" />
+                    </div>
+
+                     <div>
+                        <img class="dark:hidden w-15" src={{ asset('assets/images/logo_elektro.png') }}       alt="Logo" />
+                        <img class="hidden dark:block w-15" src={{ asset('assets/images/logo_elektro.png') }}
+                            alt="Logo" />
+                    </div>
+                </div>
             </span>
 
-            <img class="logo-icon w-10" :class="sidebarToggle ? 'lg:block group-hover/sidebar:lg:hidden' : 'hidden'"
-                src={{ asset('assets/images/logo-grootech.png') }} alt="Logo" />
+            <img class="logo-icon w-15" :class="sidebarToggle ? 'lg:block group-hover/sidebar:lg:hidden' : 'hidden'"
+                src={{ asset('assets/images/logo_polsri.png') }} alt="Logo" />
         </a>
     </div>
     <!-- SIDEBAR HEADER -->
@@ -303,5 +313,13 @@
         </nav>
         <!-- Sidebar Menu -->
 
+    </div>
+
+    <div class="mt-auto border-t border-gray-200 py-4 text-center text-xs text-gray-400 dark:border-gray-800 dark:text-gray-500"
+        :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'">
+        <p class="mb-2">Powered by</p>
+        <a href="https://kamikocs.com/" target="_blank" rel="noopener noreferrer" class="inline-block">
+            <img src="{{ asset('assets/images/logo-grootech-long.png') }}" alt="Grootech" class="mx-auto h-7 w-auto">
+        </a>
     </div>
 </aside>

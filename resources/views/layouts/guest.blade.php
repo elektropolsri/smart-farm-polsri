@@ -10,7 +10,7 @@
 
     <title>{{ config('app.name', 'Laravel') }}</title>
 
-    <link rel="icon" type="image/png" href="{{ asset('assets/images/logo-grootech.png') }}" />
+    <link rel="icon" type="image/png" href="{{ asset('assets/images/logo_polsri.png') }}" />
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
