@@ -17,6 +17,7 @@ class Device extends Model
         'name',
         'value_path',
         'unit',
+        'notes',
         'value_formula',
         'display_decimals',
         'modbus_register_address',

@@ -60,6 +60,15 @@
                 </div>
             </div>
 
+            <div>
+                <x-input-label for="notes" :value="__('Notes')" class="text-xs" />
+                <textarea id="notes" name="notes" rows="3"
+                    class="block mt-1 w-full rounded-md border-gray-300 shadow-sm outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white focus:border-primary-500 focus:ring-primary-500"
+                    placeholder="e.g. Suhu ideal untuk pertumbuhan tanaman">{{ old('notes', $device->notes) }}</textarea>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Keterangan ini akan ditampilkan di dashboard untuk parameter ini.</p>
+                <x-input-error :messages="$errors->get('notes')" class="mt-2" />
+            </div>
+
 
 
             <!-- Value Path -->

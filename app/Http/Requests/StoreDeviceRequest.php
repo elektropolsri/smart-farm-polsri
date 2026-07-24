@@ -38,6 +38,7 @@ class StoreDeviceRequest extends FormRequest
             'value_path' => 'nullable|string|max:255',
 
             'unit'       => 'required|string|max:20',
+            'notes'      => 'nullable|string|max:500',
         ];
     }
 

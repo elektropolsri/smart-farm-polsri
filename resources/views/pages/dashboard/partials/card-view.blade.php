@@ -117,23 +117,12 @@
                                 </div>
                                 <div class="divide-y divide-slate-100 dark:divide-slate-800/60">
                                     @foreach ($card['devices'] as $device)
-                                        <div class="sensor-row flex items-center justify-between gap-3 px-4 py-2.5 transition-colors duration-300"
+                                        <div class="sensor-row px-4 py-2.5 transition-colors duration-300"
                                             data-device-id="{{ $device->id }}" data-device-name="{{ strtolower($device->name) }}"
                                             data-decimal-places="{{ $device->display_decimals ?? '' }}">
-                                            <div class="flex min-w-0 flex-1 items-center gap-3">
-
-                                                <div class="min-w-0 flex flex-1 flex-col justify-center pr-2">
-                                                    <div class="flex flex-wrap items-center gap-1.5">
-                                                        <p class="device-name max-w-full truncate text-sm font-semibold text-slate-900 dark:text-white">
-                                                            {{ $device->name }}</p>
-                                                    </div>
-                                                    <p class="timestamp-value mt-0.5 font-mono text-[10px] text-slate-400 dark:text-slate-500"
-                                                        data-time="{{ $device->latestReading ? $device->latestReading->received_at : '' }}">
-                                                        {{ $device->latestReading ? \Carbon\Carbon::parse($device->latestReading->received_at)->format('Y-m-d H:i:s') : 'Waiting...' }}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <div class="flex flex-shrink-0 items-baseline gap-1">
+                                            <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+                                                <p class="device-name truncate text-sm font-semibold text-slate-900 dark:text-white">{{ $device->name }}</p>
+                                                <div class="flex items-baseline justify-self-end gap-1">
                                                 <span class="sensor-value text-2xl font-black tabular-nums text-slate-900 dark:text-white">
                                                     @if($device->latestReading)
                                                         @if($device->display_decimals !== null)
@@ -146,6 +135,12 @@
                                                     @endif
                                                 </span>
                                                 <span class="text-xs font-medium text-slate-400 dark:text-slate-500">{{ $device->unit }}</span>
+                                                </div>
+                                                <p class="timestamp-value font-mono text-[10px] text-slate-400 dark:text-slate-500"
+                                                    data-time="{{ $device->latestReading ? $device->latestReading->received_at : '' }}">
+                                                    {{ $device->latestReading ? \Carbon\Carbon::parse($device->latestReading->received_at)->format('Y-m-d H:i:s') : 'Waiting...' }}
+                                                </p>
+                                                <p class="max-w-48 truncate justify-self-end text-right text-[11px] text-slate-500 dark:text-slate-400" title="{{ $device->notes }}">{{ $device->notes ?: '—' }}</p>
                                             </div>
                                         </div>
                                     @endforeach
@@ -171,23 +166,12 @@
 
                                 <div class="divide-y divide-slate-100 dark:divide-slate-800/60">
                                     @foreach ($card['devices'] as $device)
-                                        <div class="sensor-row flex items-center justify-between gap-3 px-4 py-2.5 transition-colors duration-300"
+                                        <div class="sensor-row px-4 py-2.5 transition-colors duration-300"
                                             data-device-id="{{ $device->id }}" data-device-name="{{ strtolower($device->name) }}"
                                             data-decimal-places="{{ $device->display_decimals ?? '' }}">
-                                            <div class="flex min-w-0 flex-1 items-center gap-3">
-
-                                                <div class="min-w-0 flex flex-1 flex-col justify-center pr-2">
-                                                    <div class="flex flex-wrap items-center gap-1.5">
-                                                        <p class="device-name max-w-full truncate text-sm font-semibold text-slate-900 dark:text-white">
-                                                            {{ $device->name }}</p>
-                                                    </div>
-                                                    <p class="timestamp-value mt-0.5 font-mono text-[10px] text-slate-400 dark:text-slate-500"
-                                                        data-time="{{ $device->latestReading ? $device->latestReading->received_at : '' }}">
-                                                        {{ $device->latestReading ? \Carbon\Carbon::parse($device->latestReading->received_at)->format('Y-m-d H:i:s') : 'Waiting...' }}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <div class="flex flex-shrink-0 items-baseline gap-1">
+                                            <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+                                                <p class="device-name truncate text-sm font-semibold text-slate-900 dark:text-white">{{ $device->name }}</p>
+                                                <div class="flex items-baseline justify-self-end gap-1">
                                                 <span class="sensor-value text-2xl font-black tabular-nums text-slate-900 dark:text-white">
                                                     @if($device->latestReading)
                                                         @if($device->display_decimals !== null)
@@ -200,6 +184,12 @@
                                                     @endif
                                                 </span>
                                                 <span class="text-xs font-medium text-slate-400 dark:text-slate-500">{{ $device->unit }}</span>
+                                                </div>
+                                                <p class="timestamp-value font-mono text-[10px] text-slate-400 dark:text-slate-500"
+                                                    data-time="{{ $device->latestReading ? $device->latestReading->received_at : '' }}">
+                                                    {{ $device->latestReading ? \Carbon\Carbon::parse($device->latestReading->received_at)->format('Y-m-d H:i:s') : 'Waiting...' }}
+                                                </p>
+                                                <p class="max-w-48 truncate justify-self-end text-right text-[11px] text-slate-500 dark:text-slate-400" title="{{ $device->notes }}">{{ $device->notes ?: '—' }}</p>
                                             </div>
                                         </div>
                                     @endforeach

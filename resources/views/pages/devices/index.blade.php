@@ -174,6 +174,15 @@
                                         </p>
                                     </div>
 
+                                    <div class="col-span-1 sm:col-span-2">
+                                        <label for="notes"
+                                            class="mb-1 block text-sm font-bold text-slate-700 dark:text-slate-300">Notes</label>
+                                        <textarea id="notes" name="notes" rows="2"
+                                            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                                            placeholder="e.g. Suhu ideal untuk pertumbuhan tanaman">{{ old('notes') }}</textarea>
+                                        <p class="mt-1.5 text-[10px] italic text-slate-400">Keterangan ini akan tampil di dashboard untuk parameter ini.</p>
+                                    </div>
+
                                     <div x-show="selectedProtocol === 'MODBUS_TCP'" x-transition class="col-span-1 sm:col-span-2 space-y-4" style="display: none;">
                                         <div class="grid grid-cols-2 gap-4">
                                             <div>
