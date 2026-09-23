@@ -193,6 +193,119 @@
                                             </div>
                                         </div>
                                     @endforeach
+
+                                    @if ($card['devices']->contains(function ($device) {
+    return str_contains(strtolower($device->name), 'nitrogen')
+        || str_contains(strtolower($device->name), 'phosphorus')
+        || str_contains(strtolower($device->name), 'potassium');
+}))
+
+    @php
+        $nitrogen = $card['devices']->first(function ($device) {
+            return str_contains(strtolower($device->name), 'nitrogen');
+        });
+
+        $phosphorus = $card['devices']->first(function ($device) {
+            return str_contains(strtolower($device->name), 'phosphorus');
+        });
+
+        $potassium = $card['devices']->first(function ($device) {
+            return str_contains(strtolower($device->name), 'potassium');
+        });
+
+        $nValue = $nitrogen?->latestReading?->value;
+        $pValue = $phosphorus?->latestReading?->value;
+        $kValue = $potassium?->latestReading?->value;
+
+        $nStatus = $nValue === null
+            ? 'Menunggu'
+            : ($nValue < 40 ? 'Rendah' : ($nValue <= 80 ? 'Normal' : 'Tinggi'));
+
+        $pStatus = $pValue === null
+            ? 'Menunggu'
+            : ($pValue < 15 ? 'Rendah' : ($pValue <= 40 ? 'Normal' : 'Tinggi'));
+
+        $kStatus = $kValue === null
+            ? 'Menunggu'
+            : ($kValue < 100 ? 'Rendah' : ($kValue <= 250 ? 'Normal' : 'Tinggi'));
+
+        $statuses = [$nStatus, $pStatus, $kStatus];
+
+        $overallStatus = in_array('Rendah', $statuses)
+            ? 'Perlu Perhatian'
+            : (in_array('Tinggi', $statuses) ? 'Perlu Perhatian' : 'Normal');
+    @endphp
+
+    <div class="mx-4 mb-4 mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/50">
+
+        <div class="mb-3 flex items-center gap-2">
+            <span class="text-lg">🌱</span>
+            <h4 class="text-sm font-bold text-slate-800 dark:text-white">
+                Status Hara Tanah
+            </h4>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+
+            <div class="rounded-lg bg-white p-3 text-center dark:bg-slate-900">
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                    Nitrogen (N)
+                </p>
+
+                <p class="mt-1 text-sm font-bold
+                    {{ $nStatus === 'Normal'
+                        ? 'text-emerald-600'
+                        : ($nStatus === 'Rendah' ? 'text-red-600' : 'text-amber-600') }}">
+                    {{ $nStatus }}
+                </p>
+            </div>
+
+            <div class="rounded-lg bg-white p-3 text-center dark:bg-slate-900">
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                    Phosphorus (P)
+                </p>
+
+                <p class="mt-1 text-sm font-bold
+                    {{ $pStatus === 'Normal'
+                        ? 'text-emerald-600'
+                        : ($pStatus === 'Rendah' ? 'text-red-600' : 'text-amber-600') }}">
+                    {{ $pStatus }}
+                </p>
+            </div>
+
+            <div class="rounded-lg bg-white p-3 text-center dark:bg-slate-900">
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                    Potassium (K)
+                </p>
+
+                <p class="mt-1 text-sm font-bold
+                    {{ $kStatus === 'Normal'
+                        ? 'text-emerald-600'
+                        : ($kStatus === 'Rendah' ? 'text-red-600' : 'text-amber-600') }}">
+                    {{ $kStatus }}
+                </p>
+            </div>
+
+        </div>
+
+        <div class="mt-3 rounded-lg
+            {{ $overallStatus === 'Normal'
+                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400'
+                : 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400' }}
+            px-3 py-2 text-center">
+
+            <p class="text-[10px] font-semibold uppercase tracking-wider">
+                Status Keseluruhan
+            </p>
+
+            <p class="mt-0.5 text-sm font-black">
+                {{ $overallStatus === 'Normal' ? '✓ Hara Tanah Normal' : '⚠ Hara Tanah Perlu Perhatian' }}
+            </p>
+
+        </div>
+    </div>
+
+@endif
                                 </div>
                             </a>
                         @endif
