@@ -33,17 +33,31 @@
 @endpush
 
 <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    @php
+        $allLatestTimes = collect();
+        foreach ($groupedCards as $cardsInArea) {
+            foreach ($cardsInArea as $c) {
+                foreach ($c['devices'] as $d) {
+                    if ($d->latestReading && $d->latestReading->received_at) {
+                        $allLatestTimes->push(\Carbon\Carbon::parse($d->latestReading->received_at));
+                    }
+                }
+            }
+        }
+        $initialGlobalLast = $allLatestTimes->max();
+        $isGlobalIdle = !$initialGlobalLast || $initialGlobalLast->diffInSeconds(now()) > 300;
+    @endphp
     <div>
         <h2 class="text-2xl font-black tracking-tight text-slate-900 dark:text-white">Dashboard</h2>
     </div>
     <div class="flex items-center gap-3">
         <span id="realtimeStatus"
-            class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-500 transition-all dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
-            <span class="status-dot h-2 w-2 rounded-full bg-current"></span>
-            <span class="status-text">Waiting</span>
+            class="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition-all {{ $isGlobalIdle ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400' : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-400' }}">
+            <span class="status-dot h-2 w-2 rounded-full {{ $isGlobalIdle ? 'bg-red-500' : 'bg-emerald-500 animate-pulse' }}"></span>
+            <span class="status-text">{{ $isGlobalIdle ? 'Idle' : 'Live' }}</span>
         </span>
         <span class="font-mono text-[11px] text-slate-400 dark:text-slate-500">
-            Last: <span id="lastUpdate">—</span>
+            Last: <span id="lastUpdate">{{ $initialGlobalLast ? $initialGlobalLast->format('Y-m-d H:i:s') : '—' }}</span>
         </span>
     </div>
 </div>
@@ -98,21 +112,36 @@
                 <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                     @foreach ($cards as $card)
                         @if ($card['is_standalone'])
+                            @php
+                                $standaloneDevice = $card['devices']->first();
+                                $cardLastTime = $standaloneDevice?->latestReading?->received_at ? \Carbon\Carbon::parse($standaloneDevice->latestReading->received_at) : null;
+                                $isCardOnline = ($card['is_active'] ?? true) && $cardLastTime && $cardLastTime->diffInSeconds(now()) <= 300;
+                            @endphp
                             <div
                                 class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900"
-                                data-node-name="{{ strtolower($card['name']) }}">
+                                data-node-card
+                                data-node-name="{{ strtolower($card['name']) }}"
+                                data-last-update="{{ $cardLastTime ? $cardLastTime->toISOString() : '' }}"
+                                data-is-active="{{ ($card['is_active'] ?? true) ? '1' : '0' }}">
                                 <div class="border-b border-slate-100 bg-slate-50/80 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-800/40">
                                     <div class="flex items-center justify-between">
                                         <div class="flex items-center gap-2.5">
-                                            <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-primary-50 dark:bg-primary-500/10">
-                                                <svg class="h-4 w-4 text-primary-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <div class="node-icon-box flex h-7 w-7 items-center justify-center rounded-lg transition-colors duration-300 {{ $isCardOnline ? 'bg-primary-50 text-primary-500 dark:bg-primary-500/10' : 'bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500' }}">
+                                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
                                                 </svg>
                                             </div>
                                             <h3 class="text-sm font-bold text-slate-900 dark:text-white">{{ $card['name'] }}</h3>
                                         </div>
-                                        <span
-                                            class="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Standalone</span>
+                                        <div class="flex items-center gap-2">
+                                            <span class="card-status-badge inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider transition-all duration-300 {{ $isCardOnline ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400' : 'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400' }}"
+                                                title="{{ $isCardOnline ? 'Sensor AKTIF' : 'Sensor IDLE' }}">
+                                                <span class="status-dot h-2 w-2 rounded-full {{ $isCardOnline ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400 dark:bg-slate-500' }}"></span>
+                                                <span class="status-label">{{ $isCardOnline ? 'AKTIF' : 'IDLE' }}</span>
+                                            </span>
+                                            <span
+                                                class="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Standalone</span>
+                                        </div>
                                     </div>
                                 </div>
                                 <div class="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -147,20 +176,32 @@
                                 </div>
                             </div>
                         @else
+                            @php
+                                $cardLastTime = $card['devices']->pluck('latestReading.received_at')->filter()->map(fn($t) => \Carbon\Carbon::parse($t))->max();
+                                $isCardOnline = ($card['is_active'] ?? true) && $cardLastTime && $cardLastTime->diffInSeconds(now()) <= 300;
+                            @endphp
                             <a href="{{ route('nodes.show', $card['id']) }}"
                                 class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900"
-                                data-node-name="{{ strtolower($card['name']) }}">
+                                data-node-card
+                                data-node-name="{{ strtolower($card['name']) }}"
+                                data-last-update="{{ $cardLastTime ? $cardLastTime->toISOString() : '' }}"
+                                data-is-active="{{ ($card['is_active'] ?? true) ? '1' : '0' }}">
                                 <div
                                     class="block border-b border-slate-100 bg-slate-50/80 px-4 py-2.5 transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/40 dark:hover:bg-slate-800/70">
                                     <div class="flex items-center justify-between">
                                         <div class="flex items-center gap-2.5">
-                                            <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-primary-50 dark:bg-primary-500/10">
-                                                <svg class="h-4 w-4 text-primary-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <div class="node-icon-box flex h-7 w-7 items-center justify-center rounded-lg transition-colors duration-300 {{ $isCardOnline ? 'bg-primary-50 text-primary-500 dark:bg-primary-500/10' : 'bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500' }}">
+                                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
                                                 </svg>
                                             </div>
                                             <h3 class="text-sm font-bold text-slate-900 dark:text-white">{{ $card['name'] }}</h3>
                                         </div>
+                                        <span class="card-status-badge inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider transition-all duration-300 {{ $isCardOnline ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400' : 'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400' }}"
+                                            title="{{ $isCardOnline ? 'Sensor AKTIF' : 'Sensor IDLE' }}">
+                                            <span class="status-dot h-2 w-2 rounded-full {{ $isCardOnline ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400 dark:bg-slate-500' }}"></span>
+                                            <span class="status-label">{{ $isCardOnline ? 'AKTIF' : 'IDLE' }}</span>
+                                        </span>
                                     </div>
                                 </div>
 
@@ -265,7 +306,9 @@
                 nodeCards.forEach((nodeCard) => {
                     const nodeName = nodeCard.getAttribute('data-node-name') || '';
                     const sensorRows = nodeCard.querySelectorAll('.sensor-row');
-                    let nodeHasMatch = nodeName.includes(searchTerm);
+                    const statusLabel = nodeCard.querySelector('.card-status-badge .status-label');
+                    const statusText = statusLabel ? statusLabel.textContent.toLowerCase() : '';
+                    let nodeHasMatch = nodeName.includes(searchTerm) || statusText.includes(searchTerm);
 
                     sensorRows.forEach((row) => {
                         const sensorName = row.getAttribute('data-device-name') || '';
@@ -324,6 +367,70 @@
                 if (label) {
                     label.textContent = text;
                 }
+                const dot = el.querySelector('.status-dot');
+                if (dot) {
+                    if (statusKey === 'live') {
+                        dot.className = 'status-dot h-2 w-2 rounded-full bg-emerald-500 animate-pulse';
+                    } else if (statusKey === 'stale') {
+                        dot.className = 'status-dot h-2 w-2 rounded-full bg-red-500';
+                    } else {
+                        dot.className = 'status-dot h-2 w-2 rounded-full bg-current';
+                    }
+                }
+            }
+
+            function updateCardStatus(card, isOnline) {
+                const badge = card.querySelector('.card-status-badge');
+                const iconBox = card.querySelector('.node-icon-box');
+                if (!badge) return;
+
+                const dot = badge.querySelector('.status-dot');
+                const label = badge.querySelector('.status-label');
+
+                if (isOnline) {
+                    badge.className = 'card-status-badge inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 transition-all duration-300 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400';
+                    if (dot) {
+                        dot.className = 'status-dot h-2 w-2 rounded-full bg-emerald-500 animate-pulse';
+                    }
+                    if (label) {
+                        label.textContent = 'AKTIF';
+                    }
+                    badge.setAttribute('title', 'Sensor AKTIF');
+                    if (iconBox) {
+                        iconBox.className = 'node-icon-box flex h-7 w-7 items-center justify-center rounded-lg transition-colors duration-300 bg-primary-50 text-primary-500 dark:bg-primary-500/10';
+                    }
+                } else {
+                    badge.className = 'card-status-badge inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-slate-600 transition-all duration-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400';
+                    if (dot) {
+                        dot.className = 'status-dot h-2 w-2 rounded-full bg-slate-400 dark:bg-slate-500';
+                    }
+                    if (label) {
+                        label.textContent = 'IDLE';
+                    }
+                    badge.setAttribute('title', 'Sensor IDLE');
+                    if (iconBox) {
+                        iconBox.className = 'node-icon-box flex h-7 w-7 items-center justify-center rounded-lg transition-colors duration-300 bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500';
+                    }
+                }
+            }
+
+            function updateAllCardsStatus() {
+                const now = Date.now();
+                document.querySelectorAll('[data-node-card]').forEach((card) => {
+                    const isActive = card.getAttribute('data-is-active') !== '0';
+                    const lastUpdateStr = card.getAttribute('data-last-update');
+                    let isOnline = false;
+
+                    if (isActive && lastUpdateStr) {
+                        const lastUpdate = new Date(lastUpdateStr);
+                        if (!isNaN(lastUpdate.getTime())) {
+                            const diff = now - lastUpdate.getTime();
+                            isOnline = diff <= STALE_MS;
+                        }
+                    }
+
+                    updateCardStatus(card, isOnline);
+                });
             }
 
             function formatLastUpdate(date) {
@@ -356,7 +463,7 @@
                 }
 
                 const diff = Date.now() - lastGlobalUpdate.getTime();
-                setStatusPill(statusEl, diff > STALE_MS ? 'stale' : 'live', diff > STALE_MS ? 'Stale' : 'Live');
+                setStatusPill(statusEl, diff > STALE_MS ? 'stale' : 'live', diff > STALE_MS ? 'Idle' : 'Live');
                 lastUpdateEl.textContent = formatLastUpdate(lastGlobalUpdate);
             }
 
@@ -409,6 +516,12 @@
                     row.classList.add('sensor-row-flash');
                     setTimeout(() => row.classList.remove('sensor-row-flash'), 800);
 
+                    const card = row.closest('[data-node-card]');
+                    if (card) {
+                        card.setAttribute('data-last-update', receivedAt.toISOString());
+                        updateCardStatus(card, true);
+                    }
+
                     if (data.alarmLevel) {
                         const isSafe = data.isFallback === true;
                         const nameContainer = row.querySelector('.device-name').parentElement;
@@ -460,7 +573,11 @@
             }
 
             updateGlobalStatus();
-            setInterval(updateGlobalStatus, 15 * 1000);
+            updateAllCardsStatus();
+            setInterval(function() {
+                updateGlobalStatus();
+                updateAllCardsStatus();
+            }, 15 * 1000);
         });
     </script>
 @endpush
