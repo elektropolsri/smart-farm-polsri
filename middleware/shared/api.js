@@ -59,7 +59,7 @@ export function createConnectionLogger(apiRequest, logger) {
  *
  * @param {import('axios').AxiosInstance} apiRequest
  * @param {import('winston').Logger} logger
- * @returns {(dataBuffer: { device_id: number, value: number }) => Promise<boolean>}
+ * @returns {(dataBuffer: { device_id: number, value: number, raw_timestamp?: number }) => Promise<boolean>}
  */
 export function createDataSender(apiRequest, logger) {
     return async function sendDataToAPI(dataBuffer) {

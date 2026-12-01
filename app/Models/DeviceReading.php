@@ -9,11 +9,13 @@ class DeviceReading extends Model
     protected $fillable = [
         'device_id',
         'value',
+        'raw_timestamp',
         'received_at',
     ];
 
     protected $casts = [
         'value' => 'decimal:2',
+        'raw_timestamp' => 'integer',
         'received_at' => 'datetime',
     ];
 

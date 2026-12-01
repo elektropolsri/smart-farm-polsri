@@ -57,7 +57,11 @@
                     <option value="all">All Devices</option>
                     @foreach ($devices as $device)
                         <option value="{{ $device->id }}" {{ (string) request('device_id') === (string) $device->id ? 'selected' : '' }}>
-                            {{ $device->node->name ?? 'Unknown Node' }} &raquo; {{ $device->name }}
+                            @if ($device->node)
+                                {{ $device->node->name }} &raquo; {{ $device->name }}
+                            @else
+                                {{ $device->name }}
+                            @endif
                         </option>
                     @endforeach
                 </select>
@@ -164,6 +168,21 @@
                     }
                 };
 
+                var cleanExportBody = function (data, row, column, node) {
+                    if (column >= 1 && column <= 4) {
+                        var stripped = String(data ?? '—').replace(/<[^>]*>/g, '');
+                        return $('<textarea/>').html(stripped).text().trim();
+                    }
+                    return data;
+                };
+
+                var sharedExportOptions = {
+                    columns: [0, 1, 2, 3, 4],
+                    format: {
+                        body: cleanExportBody
+                    }
+                };
+
                 var newExportAction = function (e, dt, button, config) {
                     var self = this;
                     var oldStart = dt.settings()[0]._iDisplayStart;
@@ -219,10 +238,155 @@
                             }
                         },
                         buttons: [
-                            { extend: 'excel', text: 'Excel', className: 'inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-100 dark:hover:bg-emerald-800 border border-emerald-200 dark:border-emerald-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction },
-                            { extend: 'pdf', text: 'PDF', className: 'inline-flex items-center gap-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-900 dark:text-rose-100 dark:hover:bg-rose-800 border border-rose-200 dark:border-rose-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction },
-                            { extend: 'print', text: 'Print', className: 'inline-flex items-center gap-1.5 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction },
-                            { extend: 'copy', text: 'Copy', className: 'inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-900 dark:text-indigo-100 dark:hover:bg-indigo-800 border border-indigo-200 dark:border-indigo-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm', action: newExportAction }
+                            {
+                                extend: 'excel',
+                                text: 'Excel',
+                                title: 'Smart Farm',
+                                className: 'inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900 dark:text-emerald-100 dark:hover:bg-emerald-800 border border-emerald-200 dark:border-emerald-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm',
+                                action: newExportAction,
+                                exportOptions: sharedExportOptions,
+                                customize: function (xlsx) {
+                                    var sheet = xlsx.xl.worksheets['sheet1.xml'];
+                                    var styles = xlsx.xl['styles.xml'];
+                                    var ns = sheet.documentElement.namespaceURI || 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+                                    var styleNs = styles.documentElement.namespaceURI || ns;
+
+                                    // Add custom numFmt 165 for dd/mm/yyyy hh:mm:ss
+                                    var numFmts = $('numFmts', styles);
+                                    if (numFmts.length === 0) {
+                                        var numFmtsEl = styles.createElementNS(styleNs, 'numFmts');
+                                        numFmtsEl.setAttribute('count', '1');
+                                        var numFmtEl = styles.createElementNS(styleNs, 'numFmt');
+                                        numFmtEl.setAttribute('numFmtId', '165');
+                                        numFmtEl.setAttribute('formatCode', 'dd/mm/yyyy hh:mm:ss');
+                                        numFmtsEl.appendChild(numFmtEl);
+                                        var fontsEl = $('fonts', styles)[0];
+                                        styles.documentElement.insertBefore(numFmtsEl, fontsEl || styles.documentElement.firstChild);
+                                    } else {
+                                        var numFmtEl = styles.createElementNS(styleNs, 'numFmt');
+                                        numFmtEl.setAttribute('numFmtId', '165');
+                                        numFmtEl.setAttribute('formatCode', 'dd/mm/yyyy hh:mm:ss');
+                                        numFmts[0].appendChild(numFmtEl);
+                                        var count = parseInt(numFmts.attr('count') || '0', 10) + 1;
+                                        numFmts.attr('count', count);
+                                    }
+
+                                    // Add cellXf for DateTime (numFmtId 165) and Text (built-in numFmtId 49 '@')
+                                    var cellXfs = $('cellXfs', styles);
+                                    var dateStyleIdx = $('xf', cellXfs).length;
+                                    var dateXf = styles.createElementNS(styleNs, 'xf');
+                                    dateXf.setAttribute('numFmtId', '165');
+                                    dateXf.setAttribute('fontId', '0');
+                                    dateXf.setAttribute('fillId', '0');
+                                    dateXf.setAttribute('borderId', '0');
+                                    dateXf.setAttribute('xfId', '0');
+                                    dateXf.setAttribute('applyNumberFormat', '1');
+                                    cellXfs[0].appendChild(dateXf);
+
+                                    var textStyleIdx = dateStyleIdx + 1;
+                                    var textXf = styles.createElementNS(styleNs, 'xf');
+                                    textXf.setAttribute('numFmtId', '49');
+                                    textXf.setAttribute('fontId', '0');
+                                    textXf.setAttribute('fillId', '0');
+                                    textXf.setAttribute('borderId', '0');
+                                    textXf.setAttribute('xfId', '0');
+                                    textXf.setAttribute('applyNumberFormat', '1');
+                                    cellXfs[0].appendChild(textXf);
+
+                                    cellXfs.attr('count', textStyleIdx + 1);
+
+                                    // Ensure Value (col 3) and Received at (col 5) columns are wide enough
+                                    $('col[min="3"]', sheet).attr('width', '18').attr('customWidth', '1');
+                                    $('col[min="5"]', sheet).attr('width', '22').attr('customWidth', '1');
+
+                                    var getCellText = function (cell) {
+                                        var cellVal = $('v', cell).text();
+                                        if (cell.attr('t') === 's' && xlsx.xl['sharedStrings.xml']) {
+                                            var sIdx = parseInt(cellVal, 10);
+                                            return $('si', xlsx.xl['sharedStrings.xml']).eq(sIdx).text();
+                                        }
+                                        if (cell.attr('t') === 'inlineStr') {
+                                            return $('is t', cell).text();
+                                        }
+                                        return cellVal;
+                                    };
+
+                                    $('row', sheet).each(function () {
+                                        var rowNum = parseInt($(this).attr('r'), 10);
+                                        if (rowNum <= 2) return;
+
+                                        // Column C (Value): keep 13-digit Raw Timestamp as verbatim text so Excel doesn't show scientific notation (1.79E+12) or round
+                                        var cellC = $('c[r="C' + rowNum + '"]', this);
+                                        if (cellC.length) {
+                                            var origCText = (getCellText(cellC) || '').trim();
+                                            if (/^\d{10,16}$/.test(origCText)) {
+                                                var isEl = sheet.createElementNS(ns, 'is');
+                                                var tEl = sheet.createElementNS(ns, 't');
+                                                tEl.textContent = origCText;
+                                                isEl.appendChild(tEl);
+                                                cellC.empty().attr('t', 'inlineStr').attr('s', textStyleIdx);
+                                                cellC[0].appendChild(isEl);
+                                            }
+                                        }
+
+                                        // Column E (Received at): store as Excel numeric DateTime
+                                        var cellE = $('c[r="E' + rowNum + '"]', this);
+                                        if (cellE.length) {
+                                            var origText = getCellText(cellE);
+                                            if (origText) {
+                                                var p = origText.split(/[/ :]/);
+                                                if (p.length >= 6) {
+                                                    var d = parseInt(p[0], 10), m = parseInt(p[1], 10) - 1, y = parseInt(p[2], 10);
+                                                    var h = parseInt(p[3], 10), min = parseInt(p[4], 10), s = parseInt(p[5], 10);
+                                                    var utc = Date.UTC(y, m, d, h, min, s);
+                                                    var excelSerial = (utc - Date.UTC(1899, 11, 30)) / (24 * 60 * 60 * 1000);
+                                                    cellE.empty().removeAttr('t').attr('s', dateStyleIdx);
+                                                    var vEl = sheet.createElementNS(ns, 'v');
+                                                    vEl.textContent = excelSerial.toFixed(8);
+                                                    cellE[0].appendChild(vEl);
+                                                }
+                                            }
+                                        }
+                                    });
+                                }
+                            },
+                            {
+                                extend: 'pdf',
+                                text: 'PDF',
+                                title: 'Smart Farm',
+                                className: 'inline-flex items-center gap-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-900 dark:text-rose-100 dark:hover:bg-rose-800 border border-rose-200 dark:border-rose-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm',
+                                action: newExportAction,
+                                exportOptions: sharedExportOptions,
+                                customize: function (doc) {
+                                    doc.defaultStyle.fontSize = 8;
+                                    doc.styles.tableHeader.fontSize = 9;
+                                    doc.styles.tableHeader.fillColor = '#10b981';
+                                    doc.styles.title.fontSize = 14;
+                                    doc.content[1].table.widths = ['7%', '37%', '20%', '12%', '24%'];
+                                    doc.content[1].table.body.forEach(function (row, i) {
+                                        row.forEach(function (cell, j) {
+                                            if (j === 0 || j === 2 || j === 3) cell.alignment = 'center';
+                                            if (j === 1 || j === 4) cell.alignment = 'left';
+                                        });
+                                    });
+                                }
+                            },
+                            {
+                                extend: 'print',
+                                text: 'Print',
+                                title: 'Smart Farm',
+                                className: 'inline-flex items-center gap-1.5 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm',
+                                action: newExportAction,
+                                exportOptions: sharedExportOptions
+                            },
+                            {
+                                extend: 'copy',
+                                text: 'Copy',
+                                title: 'Smart Farm',
+                                className: 'inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-900 dark:text-indigo-100 dark:hover:bg-indigo-800 border border-indigo-200 dark:border-indigo-700 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-sm',
+                                action: newExportAction,
+                                exportOptions: sharedExportOptions
+                            }
                         ]
                     },
                     language: {

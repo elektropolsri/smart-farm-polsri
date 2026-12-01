@@ -99,6 +99,33 @@ function extractValue(payload, valuePath) {
 }
 
 /**
+ * Extract numeric timestamp_ms from MQTT payload (root or nested object).
+ */
+function extractTimestampMs(obj, depth = 0) {
+    if (!obj || typeof obj !== "object" || depth > 4) return null;
+
+    if (Object.prototype.hasOwnProperty.call(obj, "timestamp_ms")) {
+        const val = obj.timestamp_ms;
+        if (val !== undefined && val !== null && val !== "") {
+            const num = Number(val);
+            if (Number.isFinite(num) && num > 0) {
+                return Math.round(num);
+            }
+        }
+    }
+
+    for (const key of Object.keys(obj)) {
+        const child = obj[key];
+        if (child && typeof child === "object" && !Array.isArray(child)) {
+            const found = extractTimestampMs(child, depth + 1);
+            if (found !== null) return found;
+        }
+    }
+
+    return null;
+}
+
+/**
  * Setup MQTT Client Events for a specific broker
  */
 function setupClientEvents(client, broker) {
@@ -275,8 +302,21 @@ async function handleMQTTMessage(brokerId, topic, message) {
     }
 
     const timestamp = new Date().toISOString();
+    let packetRawTimestamp = extractTimestampMs(payload);
 
     for (const node of nodes) {
+        if (!packetRawTimestamp) {
+            for (const d of node.devices) {
+                if (d.value_path === "timestamp_ms" || d.name === "Raw Timestamp") {
+                    const extracted = extractValue(payload, d.value_path);
+                    if (extracted !== null && Number.isFinite(Number(extracted)) && Number(extracted) > 0) {
+                        packetRawTimestamp = Math.round(Number(extracted));
+                        break;
+                    }
+                }
+            }
+        }
+
         if (node.filterKey && node.filterValue) {
             if (typeof payload !== "object" || payload === null) {
                 continue;
@@ -330,8 +370,20 @@ async function handleMQTTMessage(brokerId, topic, message) {
             const now = Date.now();
             const lastLog = lastDbLogMap.get(device.id) || 0;
 
+            const isRawTsDevice = (device.name === 'Raw Timestamp' || device.value_path === 'timestamp_ms');
+            const rawTsToSend = isRawTsDevice
+                ? (Math.round(Number(rawValue)) || packetRawTimestamp)
+                : packetRawTimestamp;
+
             if (now - lastLog >= DB_LOG_INTERVAL) {
-                sendDataToAPI({ device_id: device.id, value: value });
+                const apiData = {
+                    device_id: device.id,
+                    value: isRawTsDevice ? null : value,
+                };
+                if (rawTsToSend) {
+                    apiData.raw_timestamp = rawTsToSend;
+                }
+                sendDataToAPI(apiData);
                 lastDbLogMap.set(device.id, now);
             }
 
