@@ -1,0 +1,33 @@
+﻿PROGRES AUDIT SMART FARM POLSRI
+Tanggal: 16 Desember 2026
+
+STATUS PEKERJAAN:
+1. Audit Engineering Knowledge telah dilakukan.
+2. Pemeriksaan Laravel API MQTT telah dilakukan.
+3. Endpoint POST /api/device-readings tersedia dan diarahkan ke DeviceReadingController@store.
+4. Pengujian GET /api/mqtt-subscriptions menggunakan API Key berhasil: HTTP 200.
+5. Tabel device_readings masih kosong (0 data).
+6. Delapan perangkat sensor belum memiliki latestReading.
+7. Pemeriksaan DeviceReadingController selesai.
+8. Pemeriksaan model DeviceReading.php selesai.
+
+HASIL PEMERIKSAAN DeviceReading.php:
+- Fillable: device_id, value, raw_timestamp, received_at.
+- Cast value: decimal:2.
+- Cast raw_timestamp: integer.
+- Cast received_at: datetime.
+- Relasi device(): belongsTo(Device::class).
+- Belum ditemukan masalah utama pada model ini.
+
+BATASAN PEKERJAAN:
+- Fokus pada aplikasi website Laravel.
+- Konfigurasi broker dan perangkat IoT merupakan tanggung jawab rekan.
+- Jangan mengubah konfigurasi broker.
+- Belum melakukan deployment atau migrasi database.
+- Lakukan audit sebelum perubahan kode.
+
+LANGKAH SELANJUTNYA:
+Periksa model Device.php untuk memeriksa relasi latestReading() dan relasi perangkat lainnya.
+
+Perintah terakhir:
+Get-Content "app\Models\Device.php"

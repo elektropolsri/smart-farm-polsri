@@ -4,10 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Device;
 use App\Models\Node;
+use App\Services\EngineeringKnowledgeService;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(EngineeringKnowledgeService $knowledgeService)
     {
         $nodes = Node::with(['area', 'devices.latestReading'])
             ->orderBy('name')
@@ -21,6 +22,7 @@ class DashboardController extends Controller
                 'area_name' => $node->area?->name,
                 'devices' => $node->devices->sortBy('name')->values(),
                 'is_standalone' => false,
+                'is_active' => (bool) $node->is_active,
             ];
         });
 
@@ -36,7 +38,17 @@ class DashboardController extends Controller
                 'area_name' => null,
                 'devices' => collect([$device]),
                 'is_standalone' => true,
+                'is_active' => (bool) $device->is_active,
             ]);
+        }
+
+        // Evaluate ONE global Engineering Knowledge decision combining ALL multisensors in the dashboard
+        $allDevices = Device::with(['latestReading', 'node.area'])->get();
+        $globalEngineeringKnowledge = null;
+        try {
+            $globalEngineeringKnowledge = $knowledgeService->evaluateNodeSensors($allDevices);
+        } catch (\Throwable $e) {
+            report($e);
         }
 
         // Group the cards by area name
@@ -50,6 +62,6 @@ class DashboardController extends Controller
             $groupedCards->put('Unassigned Area', $unassigned);
         }
 
-        return view('pages.dashboard.index', compact('groupedCards'));
+        return view('pages.dashboard.index', compact('groupedCards', 'globalEngineeringKnowledge'));
     }
 }

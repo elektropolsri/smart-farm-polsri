@@ -29,11 +29,12 @@
     <div class="no-scrollbar flex flex-col overflow-y-auto duration-300 ease-linear">
         <!-- Sidebar Menu -->
         <nav x-data="{ selected: '{{
+            request()->routeIs(['engineering-knowledge.*', 'engineering-cases.*', 'adaptive-recommendation.*']) ? 'EngineeringKnowledge' : (
             request()->routeIs(['trending.*', 'logs.*']) ? 'Monitoring' : (
             request()->routeIs(['areas.*', 'nodes.*', 'devices.*']) ? 'Infrastructure' : (
             request()->routeIs(['alarm-rules.*', 'alarm-logs.*']) ? 'Alarms' : (
             request()->routeIs(['users.*', 'roles.*', 'connection-logs.*', 'mqtt-brokers.*', 'activity-logs.*']) ? 'System' : ''
-            )))
+            ))))
         }}' }">
             <!-- Menu Group -->
             <div>
@@ -68,6 +69,97 @@
                         </a>
                     </li>
                     @endcan
+<!-- Data Petani -->
+<li>
+    <a href="{{ route('farmer.index') }}"
+       class="menu-item group {{ request()->routeIs('farmer.*') ? 'menu-item-active' : 'menu-item-inactive' }}">
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+             viewBox="0 0 24 24"
+             width="24"
+             height="24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2"
+             stroke-linecap="round"
+             stroke-linejoin="round">
+
+            <!-- Icon tanaman/petani -->
+            <path d="M12 22V10"/>
+            <path d="M12 10C12 6 15 3 19 3C19 7 16 10 12 10Z"/>
+            <path d="M12 14C12 10 9 7 5 7C5 11 8 14 12 14Z"/>
+            <path d="M5 22h14"/>
+        </svg>
+
+        <span class="menu-item-text"
+              :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
+            Data Petani
+        </span>
+
+    </a>
+</li>
+                    <!-- ══════ Group: Engineering Knowledge ══════ -->
+                    <li>
+                        <a href="#" @click.prevent="selected = selected === 'EngineeringKnowledge' ? '' : 'EngineeringKnowledge'"
+                            class="menu-item group {{ request()->routeIs(['engineering-knowledge.*', 'engineering-cases.*', 'adaptive-recommendation.*']) ? 'menu-item-active' : 'menu-item-inactive' }}">
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                 viewBox="0 0 24 24"
+                                 width="24"
+                                 height="24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                                <path d="M8 7h8"/>
+                                <path d="M8 11h8"/>
+                            </svg>
+                            <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
+                                Engineering Knowledge
+                            </span>
+                            <svg :class="[selected === 'EngineeringKnowledge' ? 'rotate-180' : '', sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block']"
+                                class="ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
+                                xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                            </svg>
+                        </a>
+                        <ul x-show="selected === 'EngineeringKnowledge'" x-collapse
+                            class="mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-4 dark:border-gray-700"
+                            :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'">
+                            <li>
+                                <a href="{{ route('engineering-knowledge.index') }}"
+                                    class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
+                                        {{ request()->routeIs('engineering-knowledge.*')
+                                            ? 'text-primary-500 font-semibold bg-primary-50 dark:bg-primary-500/10 dark:text-primary-400'
+                                            : 'text-gray-600 dark:text-gray-400 hover:text-primary-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-primary-400' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('engineering-knowledge.*') ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
+                                    Reasoning
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('engineering-cases.index') }}"
+                                    class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
+                                        {{ request()->routeIs('engineering-cases.*')
+                                            ? 'text-primary-500 font-semibold bg-primary-50 dark:bg-primary-500/10 dark:text-primary-400'
+                                            : 'text-gray-600 dark:text-gray-400 hover:text-primary-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-primary-400' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('engineering-cases.*') ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
+                                    Engineering Memory
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('adaptive-recommendation.index') }}"
+                                    class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
+                                        {{ request()->routeIs('adaptive-recommendation.*')
+                                            ? 'text-primary-500 font-semibold bg-primary-50 dark:bg-primary-500/10 dark:text-primary-400'
+                                            : 'text-gray-600 dark:text-gray-400 hover:text-primary-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-primary-400' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('adaptive-recommendation.*') ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
+                                    Adaptive Recommendation
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
 
                     <!-- ══════ Group: Monitoring ══════ -->
                     @canany(['view-trending', 'view-logs'])
