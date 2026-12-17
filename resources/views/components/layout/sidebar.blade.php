@@ -68,6 +68,32 @@
                         </a>
                     </li>
                     @endcan
+                    <!-- Data Petani -->
+<li>
+    <a href="{{ route('farmer.index') }}"
+       class="menu-item group {{ request()->routeIs('farmer.*') ? 'menu-item-active' : 'menu-item-inactive' }}">
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+             viewBox="0 0 24 24"
+             width="24"
+             height="24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2"
+             stroke-linecap="round"
+             stroke-linejoin="round">
+            <path d="M12 22V10"/>
+            <path d="M12 10C12 6 15 3 19 3C19 7 16 10 12 10Z"/>
+            <path d="M12 14C12 10 9 7 5 7C5 11 8 14 12 14Z"/>
+            <path d="M5 22h14"/>
+        </svg>
+
+        <span class="menu-item-text"
+              :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
+            Data Petani
+        </span>
+    </a>
+</li>
 
                     <!-- ══════ Group: Monitoring ══════ -->
                     @canany(['view-trending', 'view-logs'])

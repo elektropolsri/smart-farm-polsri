@@ -7,6 +7,8 @@ use App\Http\Controllers\AlarmRuleController;
 use App\Http\Controllers\AreaController;
 use App\Http\Controllers\ConnectionLogController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FarmerDataController;
+use App\Http\Controllers\FarmerActivityController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\DeviceReadingController;
 use App\Http\Controllers\ProfileController;
@@ -16,6 +18,22 @@ use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
+        // DATA PETANI
+    Route::get('/data-petani', [FarmerDataController::class, 'index'])
+        ->name('farmer.index');
+
+    Route::post('/data-petani', [FarmerDataController::class, 'store'])
+        ->name('farmer.store');
+
+    Route::get('/data-petani/tambah', [FarmerDataController::class, 'create'])
+        ->name('farmer.create');
+
+    // AKTIVITAS PETANI
+    Route::get('/data-petani/aktivitas', [FarmerActivityController::class, 'create'])
+        ->name('farmer.activity.create');
+
+    Route::post('/data-petani/aktivitas', [FarmerActivityController::class, 'store'])
+        ->name('farmer.activity.store');
     // Dashboard access
     Route::middleware('permission:view-dashboard')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
