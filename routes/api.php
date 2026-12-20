@@ -56,6 +56,10 @@ Route::middleware('auth.api-key')->group(function () {
     Route::get('/mqtt-subscriptions', [DeviceController::class, 'mqttSubscriptions']);
     Route::get('/modbus-subscriptions', [DeviceController::class, 'modbusSubscriptions']);
     Route::post('/device-readings', [DeviceReadingController::class, 'store']);
+    Route::post('/fertilizer-measurements', [
+    \App\Http\Controllers\Api\FertilizerMeasurementController::class,
+    'store'
+    ]);
 
     // Alarm Sub-system (mqtt_client)
     Route::get('/alarm-rules-internal', [AlarmController::class, 'internalRules']);

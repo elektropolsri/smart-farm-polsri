@@ -95,6 +95,33 @@
     </a>
 </li>
 
+                    <!-- Rekomendasi Pemupukan -->
+                    <li>
+                        <a href="{{ route('rekomendasi-pemupukan.index') }}"
+                            class="menu-item group {{ request()->routeIs('rekomendasi-pemupukan.*') ? 'menu-item-active' : 'menu-item-inactive' }}">
+
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                viewBox="0 0 24 24"
+                                width="24"
+                                height="24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round">
+                                <path d="M12 22V12"/>
+                                <path d="M12 12C5 12 3 8 3 3C8 3 12 6 12 12Z"/>
+                                <path d="M12 16C19 16 21 12 21 7C16 7 12 10 12 16Z"/>
+                                <path d="M5 22h14"/>
+                            </svg>
+
+                            <span class="menu-item-text"
+                                :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
+                                {{ __('fertilizer.title', [], session('fertilizer_lang', 'id')) }}
+                            </span>
+                        </a>
+                    </li>
+
                     <!-- ══════ Group: Monitoring ══════ -->
                     @canany(['view-trending', 'view-logs'])
                     <li>
