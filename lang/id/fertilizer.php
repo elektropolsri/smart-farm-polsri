@@ -29,7 +29,7 @@ return [
         'quality_invalid' => 'Data tidak valid',
         'quality_invalid_desc' => 'Terdapat nilai NPK kosong, negatif, atau tidak valid. Periksa kembali data pengukuran.',
 
-        'quality_simulation' => 'Hasil fuzzy ditampilkan sebagai simulasi, bukan instruksi pemupukan langsung.',
+        'quality_simulation' => 'Hasil perhitungan Fuzzy Mamdani perlu divalidasi sebelum pemupukan.',
 
     'soil_data' => 'Data Tanah (Sensor — N, P, K)',
     'fertilizer_result' => 'Hasil Rekomendasi Pemupukan (0–1)',
@@ -96,6 +96,7 @@ return [
     'mqtt_data' => 'Data MQTT',
     'no_data_status' => 'Belum Ada Data',
     'data_source_info' => ':crop: :count data (:historical historis, :mqtt MQTT).',
-    'scenario_unknown_crop' => 'Tanaman yang diukur belum diketahui. Rekomendasi ini merupakan simulasi.',
-    'scenario_other_crop' => 'Tanaman yang diukur berbeda. Rekomendasi ini merupakan simulasi.',
-];
+    'scenario_unknown_crop' => 'Jenis tanaman di lokasi sensor belum dikonfirmasi. Rekomendasi dihitung untuk tanaman yang dipilih.',
+    'scenario_other_crop' => 'Jenis tanaman yang diukur berbeda. Rekomendasi dihitung untuk tanaman yang dipilih.',
+    'calculation_note' => 'Rekomendasi pemupukan dihitung berdasarkan data NPK sensor menggunakan basis aturan Fuzzy Mamdani sesuai jenis tanaman yang dipilih.',
+    ];

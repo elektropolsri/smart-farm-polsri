@@ -237,6 +237,9 @@
                 'mqtt' => $history->where('measurement_source', 'live')->count(),
             ], $lang) }}
         </div>
+        <p class="text-sm text-gray-600 dark:text-gray-300">
+            {{ __('fertilizer.calculation_note', [], $lang) }}
+        </p>
         <p id="frRefreshStatus" class="text-sm text-amber-700 dark:text-amber-400" role="status" hidden></p>
         <div class="fr-grid" id="frCards">
             @foreach ($sensors as $sensorCode => $sensor)
@@ -257,12 +260,9 @@
                             {{ $sensor?->created_at ?? '-' }}
                         </small>
                     </div>
-
-                    @if ($sensor?->measurement_source === 'live' && $sensor->measured_crop !== $tanaman)
+                    @if ($sensor?->measurement_source === 'live' && !empty($sensor->measured_crop) && $sensor->measured_crop !== $tanaman)
                         <p class="fr-note">
-                            {{ __('fertilizer.' . ($sensor->measured_crop
-                                ? 'scenario_other_crop'
-                                : 'scenario_unknown_crop'), [], $lang) }}
+                            {{ __('fertilizer.scenario_other_crop', [], $lang) }}
                         </p>
                     @endif
                     @if ($sensor)
@@ -976,8 +976,8 @@
                             row.measured_crop === tanaman
                                 ? ''
                                 : (lang === 'en'
-                                    ? ' (scenario)'
-                                    : ' (simulasi)')
+                                    ? ' (crop scenario)'
+                                    : ' (skenario tanaman)')
                         )
                         : frText.historical_data,
 

@@ -29,7 +29,7 @@ return [
         'quality_invalid' => 'Invalid Data',
         'quality_invalid_desc' => 'Some NPK values are missing, negative, or invalid. Recheck the measurement data.',
 
-        'quality_simulation' => 'Fuzzy results are displayed as a simulation, not as direct fertilizer application instructions.',
+        'quality_simulation' => 'Fuzzy Mamdani results should be validated before fertilizer application.',
 
     'soil_data' => 'Soil Data (Sensor — N, P, K)',
     'fertilizer_result' => 'Fertilizer Recommendation Results (0–1)',
@@ -96,6 +96,7 @@ return [
     'mqtt_data' => 'MQTT Data',
     'no_data_status' => 'No Data',
     'data_source_info' => ':crop: :count records (:historical historical, :mqtt MQTT).',
-    'scenario_unknown_crop' => 'The measured crop is unknown. This recommendation is a simulation.',
-    'scenario_other_crop' => 'A different crop was measured. This recommendation is a simulation.',
+    'scenario_unknown_crop' => 'The crop at the sensor location has not been confirmed. Recommendations are calculated for the selected crop.',
+    'scenario_other_crop' => 'A different crop was measured. Recommendations are calculated for the selected crop.',
+    'calculation_note' => 'Fertilizer recommendations are calculated from sensor NPK data using the Fuzzy Mamdani rule base for the selected crop.',
 ];
