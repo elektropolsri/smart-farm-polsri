@@ -7,6 +7,7 @@ use App\Http\Controllers\AlarmRuleController;
 use App\Http\Controllers\AreaController;
 use App\Http\Controllers\ConnectionLogController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EngineeringMemoryController;
 use App\Http\Controllers\FarmerDataController;
 use App\Http\Controllers\FarmerActivityController;
 use App\Http\Controllers\DeviceController;
@@ -34,6 +35,26 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/data-petani/aktivitas', [FarmerActivityController::class, 'store'])
         ->name('farmer.activity.store');
+
+    // ENGINEERING MEMORY
+    Route::get('/engineering-memory', [EngineeringMemoryController::class, 'index'])
+        ->name('engineering-memory.index');
+
+    Route::get('/engineering-memory/create', [EngineeringMemoryController::class, 'create'])
+        ->name('engineering-memory.create');
+
+    Route::post('/engineering-memory', [EngineeringMemoryController::class, 'store'])
+        ->name('engineering-memory.store');
+
+    Route::get('/engineering-memory/{engineeringCase}/edit', [EngineeringMemoryController::class, 'edit'])
+        ->name('engineering-memory.edit');
+
+    Route::put('/engineering-memory/{engineeringCase}', [EngineeringMemoryController::class, 'update'])
+        ->name('engineering-memory.update');
+
+    Route::delete('/engineering-memory/{engineeringCase}', [EngineeringMemoryController::class, 'destroy'])
+        ->name('engineering-memory.destroy');
+
     // Dashboard access
     Route::middleware('permission:view-dashboard')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');

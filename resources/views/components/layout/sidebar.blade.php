@@ -95,6 +95,30 @@
     </a>
 </li>
 
+                    <!-- ══════ Engineering Memory (Stand-alone) ══════ -->
+                    <li>
+                        <a href="{{ route('engineering-memory.index') }}"
+                            class="menu-item group {{ request()->routeIs('engineering-memory.*') ? 'menu-item-active' : 'menu-item-inactive' }}">
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                 viewBox="0 0 24 24"
+                                 width="24"
+                                 height="24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <ellipse cx="12" cy="5" rx="9" ry="3"/>
+                                <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/>
+                                <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/>
+                            </svg>
+                            <span class="menu-item-text"
+                                :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
+                                Engineering Memory
+                            </span>
+                        </a>
+                    </li>
+
                     <!-- ══════ Group: Monitoring ══════ -->
                     @canany(['view-trending', 'view-logs'])
                     <li>
