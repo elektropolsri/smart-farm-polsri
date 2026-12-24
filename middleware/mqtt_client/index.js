@@ -11,6 +11,7 @@ import {
 } from "../shared/api.js";
 import { createAlarmEngine } from "../shared/alarm.js";
 import { applyFormula } from "../shared/formula.js";
+import { createFertilizerSender } from "./fertilizer-sender.mjs";
 
 let isShuttingDown = false;
 let mqttClients = new Map(); // brokerId -> mqttClient
@@ -31,6 +32,11 @@ const DB_LOG_INTERVAL =
 const apiRequest = createApiClient();
 const logConnectionEvent = createConnectionLogger(apiRequest, logger);
 const sendDataToAPI = createDataSender(apiRequest, logger);
+const sendFertilizerNpk = createFertilizerSender(
+    apiRequest,
+    logger,
+    DB_LOG_INTERVAL
+);
 const alarm = createAlarmEngine(apiRequest, logger);
 
 const wsConfig = {
@@ -156,8 +162,8 @@ function setupClientEvents(client, broker) {
         logger.info(`📴 MQTT Offline (${broker.name})`);
     });
 
-    client.on("message", (topic, message) =>
-        handleMQTTMessage(broker.id, topic, message),
+    client.on("message", (topic, message, packet) =>
+        handleMQTTMessage(broker.id, topic, message, packet),
     );
 }
 
@@ -279,7 +285,7 @@ async function loadSubscriptions() {
     }
 }
 
-async function handleMQTTMessage(brokerId, topic, message) {
+async function handleMQTTMessage(brokerId, topic, message, packet) {
     if (isShuttingDown) return;
 
     const key = `${brokerId}_${topic}`;
@@ -340,6 +346,14 @@ async function handleMQTTMessage(brokerId, topic, message) {
                 continue;
             }
         }
+
+        void sendFertilizerNpk(
+            node.nodeId,
+            topic,
+            payload,
+            timestamp,
+            packet?.retain === true
+        );
 
         for (const device of node.devices) {
             const rawValue = extractValue(payload, device.value_path);

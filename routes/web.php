@@ -17,9 +17,22 @@ use App\Http\Controllers\RoleController;
 use App\Http\Controllers\TrendingController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\FertilizerRecommendationController;
 
 Route::middleware('auth')->group(function () {
-        // DATA PETANI
+        // Rekomendasi Pemupukan
+    Route::get('/rekomendasi-pemupukan',
+        [FertilizerRecommendationController::class, 'index']
+    )->name('rekomendasi-pemupukan.index');
+
+    Route::post('/rekomendasi-pemupukan/calculate',
+        [FertilizerRecommendationController::class, 'calculate']
+    )->name('rekomendasi-pemupukan.calculate');
+
+    Route::get('/rekomendasi-pemupukan/export-excel',
+        [FertilizerRecommendationController::class, 'exportExcel']
+    )->name('rekomendasi-pemupukan.export-excel');
+            // DATA PETANI
     Route::get('/data-petani', [FarmerDataController::class, 'index'])
         ->name('farmer.index');
 
