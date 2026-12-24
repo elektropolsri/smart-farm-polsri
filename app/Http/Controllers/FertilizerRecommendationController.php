@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Symfony\Component\Process\Process;
 use RuntimeException;
 use App\Exports\FertilizerRecommendationExport;
+use App\Services\FertilizerReadingQuery;
 use Maatwebsite\Excel\Facades\Excel;
 
 class FertilizerRecommendationController extends Controller
@@ -22,6 +23,7 @@ class FertilizerRecommendationController extends Controller
         } else {
             $lang = $request->session()->get('fertilizer_lang', 'id');
         }
+
         // Memilih tanaman, default Kelapa
         $tanaman = $request->query('tanaman', 'Kelapa');
 
@@ -39,38 +41,34 @@ class FertilizerRecommendationController extends Controller
 
         $sensors = [];
 
-        // Menggabungkan data historis dan realtime
-        $readingsQuery = DB::table('fertilizer_readings as fr')
-            ->leftJoin(
-                'fertilizer_measurements as fm',
-                'fr.measurement_id',
-                '=',
-                'fm.id'
-            )
-            ->select(
-                'fr.*',
-                'fm.measured_crop',
-                'fm.received_at as measurement_received_at'
-            )
-            ->selectRaw("COALESCE(fm.source, 'historical') as measurement_source")
-            ->where('fr.tanaman', $tanaman)
-            ->where(function ($query) {
-                $query->whereNull('fr.measurement_id')
-                    ->orWhere('fm.source', 'live');
-            });
+        // Mengambil filter dari halaman
+        $filters = FertilizerReadingQuery::filters($request);
+
+        // Query seluruh data untuk pemantauan sensor terbaru
+        $readingsQuery = FertilizerReadingQuery::query($tanaman);
 
         // Pemeriksaan perubahan data untuk pembaruan realtime
-        if ($request->query('fr_version') === '1') {
-            $versionData = (clone $readingsQuery)
-                ->select([])
-                ->selectRaw('COALESCE(MAX(fr.id), 0) AS max_id, COUNT(*) AS total')
-                ->first();
+        $versionData = (clone $readingsQuery)
+            ->select([])
+            ->selectRaw('COALESCE(MAX(fr.id), 0) AS max_id, COUNT(*) AS total')
+            ->first();
 
+        $frVersion = (string) $versionData->max_id
+            . ':' . $versionData->total;
+
+        if ($request->query('fr_version') === '1') {
             return response()->json([
-                'version' => (string) $versionData->max_id
-                    . ':' . $versionData->total,
+                'version' => $frVersion,
             ])->header('Cache-Control', 'no-store, private');
         }
+
+        // Waktu penerimaan MQTT terakhir setiap sensor
+        $lastMqttTimes = DB::table('fertilizer_measurements')
+            ->where('source', 'live')
+            ->whereIn('sensor_code', $sensorCodes)
+            ->selectRaw('sensor_code, MAX(received_at) AS last_received_at')
+            ->groupBy('sensor_code')
+            ->pluck('last_received_at', 'sensor_code');
 
         // Mengambil data terakhir setiap sensor
         foreach ($sensorCodes as $sensorCode) {
@@ -81,8 +79,11 @@ class FertilizerRecommendationController extends Controller
                 ->first();
         }
 
-        // Mengambil riwayat pengukuran
-        $history = (clone $readingsQuery)
+        // Mengambil riwayat sesuai filter
+        $history = FertilizerReadingQuery::query(
+            $tanaman,
+            $filters
+        )
             ->orderBy('fr.created_at')
             ->orderBy('fr.id')
             ->get();
@@ -116,12 +117,16 @@ class FertilizerRecommendationController extends Controller
 
         // Mengirim data ke halaman Blade
         return view('pages.rekomendasi-pemupukan.index', [
+
             'tanaman' => $tanaman,
             'sensors' => $sensors,
             'history' => $history,
             'totalData' => $totalData,
             'hourlyData' => $hourlyData,
             'lang' => $lang,
+            'filters' => $filters,
+            'frVersion' => $frVersion,
+            'lastMqttTimes' => $lastMqttTimes,
         ]);
     }
 
@@ -203,6 +208,7 @@ class FertilizerRecommendationController extends Controller
         }
     }
 
+
     // Mengekspor data rekomendasi pemupukan ke Excel
     public function exportExcel(Request $request)
     {
@@ -212,7 +218,7 @@ class FertilizerRecommendationController extends Controller
             $tanaman = 'Kelapa';
         }
 
-        // Mengambil bahasa dari URL atau Laravel Session
+        // Mengambil bahasa
         $lang = $request->query(
             'lang',
             $request->session()->get('fertilizer_lang', 'id')
@@ -222,16 +228,38 @@ class FertilizerRecommendationController extends Controller
             $lang = 'id';
         }
 
-        // Menyesuaikan nama file dengan bahasa
+        // Mengambil filter data
+        $filters = FertilizerReadingQuery::filters($request);
+
+        // Menentukan nama file berdasarkan bahasa
         if ($lang === 'en') {
-            $crop = $tanaman === 'Kelapa' ? 'coconut' : 'rubber';
-            $filename = 'fertilizer_recommendation_' . $crop . '.xlsx';
+            $crop = $tanaman === 'Kelapa'
+                ? 'coconut'
+                : 'rubber';
+
+            $filename = 'fertilizer_recommendation_' . $crop;
         } else {
-            $filename = 'rekomendasi_' . strtolower($tanaman) . '.xlsx';
+            $filename = 'rekomendasi_' . strtolower($tanaman);
         }
 
+        // Menambahkan periode pada nama file
+        if ($filters['period'] === 'day') {
+            $filename .= '_' . $filters['date'];
+        }
+
+        if ($filters['period'] === 'range') {
+            $filename .= '_' . $filters['date_from']
+                . '_' . $filters['date_to'];
+        }
+
+        $filename .= '.xlsx';
+
         return Excel::download(
-            new FertilizerRecommendationExport($tanaman, $lang),
+            new FertilizerRecommendationExport(
+                $tanaman,
+                $lang,
+                $filters
+            ),
             $filename
         );
     }

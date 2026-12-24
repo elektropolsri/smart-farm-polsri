@@ -2,7 +2,7 @@
 
 namespace App\Exports;
 
-use Illuminate\Support\Facades\DB;
+use App\Services\FertilizerReadingQuery;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
@@ -21,16 +21,20 @@ class FertilizerRecommendationExport implements
 {
     protected $tanaman;
     protected $lang;
+    protected array $filters;
 
     public function __construct(
         string $tanaman,
-        string $lang = 'id'
+        string $lang = 'id',
+        array $filters = []
     ) {
         $this->tanaman = $tanaman;
 
         $this->lang = in_array($lang, ['id', 'en'], true)
             ? $lang
             : 'id';
+
+        $this->filters = $filters;
     }
 
     private function translateCrop($value)
@@ -87,22 +91,10 @@ class FertilizerRecommendationExport implements
 
 public function collection()
 {
-    return DB::table('fertilizer_readings as fr')
-        ->leftJoin(
-            'fertilizer_measurements as fm',
-            'fr.measurement_id',
-            '=',
-            'fm.id'
+    return FertilizerReadingQuery::query(
+            $this->tanaman,
+            $this->filters
         )
-        ->select('fr.*')
-        ->selectRaw(
-            "COALESCE(fm.source, 'historical') as measurement_source"
-        )
-        ->where('fr.tanaman', $this->tanaman)
-        ->where(function ($query) {
-            $query->whereNull('fr.measurement_id')
-                ->orWhere('fm.source', 'live');
-        })
         ->orderBy('fr.created_at')
         ->orderBy('fr.id')
         ->get()

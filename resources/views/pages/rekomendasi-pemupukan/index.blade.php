@@ -5,8 +5,14 @@
         $decisionKeys = ['Berikan'=>'apply', 'Jangan Ditambahkan'=>'do_not_apply', 'Tidak Perlu Ditambahkan'=>'not_needed', 'Perlu Pemeriksaan'=>'check_required'];
         $translateDecision = fn($value) => $frText[$decisionKeys[$value ?? ''] ?? ''] ?? ($value ?? '-');
         $translateSummary = fn($value) => in_array($value, ['Tidak ada pupuk yang perlu ditambahkan', 'Tidak ada pupuk direkomendasikan'], true) ? $frText['no_fertilizer'] : str_replace('Perlu pemeriksaan', $frText['check_required'], $value ?? '-');
+        $filterParams = array_filter(
+            $filters,
+            fn($value) => $value !== null
+        );
+
         $frLiveSnapshot = [
-            'version' => (string) ($history->max('id') ?? 0) . ':' . $history->count(),
+            'version' => $frVersion,
+            'filters' => $filters,
             'crop' => $tanaman,
             'lang' => $lang,
             'history' => $history->values(),
@@ -214,7 +220,7 @@
 
             @endforeach
         <div style="margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-        <a href="{{ route('rekomendasi-pemupukan.export-excel', ['tanaman' => $tanaman, 'lang' => $lang]) }}"
+        <a href="{{ route('rekomendasi-pemupukan.export-excel', array_merge($filterParams, ['tanaman' => $tanaman, 'lang' => $lang])) }}"
             class="inline-flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700">
             {{ __('fertilizer.export_excel', [], $lang) }}
         </a>
@@ -228,8 +234,184 @@
                 placeholder="{{ __('fertilizer.search', [], $lang) }}"
                 aria-label="{{ __('fertilizer.search', [], $lang) }}">
         </div>
+
         </div>
+        <!-- Filter data rekomendasi pemupukan -->
+        <form id="frFilterForm"
+            method="GET"
+            action="{{ route('rekomendasi-pemupukan.index') }}"
+            class="fr-card">
+
+            <input type="hidden" name="tanaman" value="{{ $tanaman }}">
+            <input type="hidden" name="lang" value="{{ $lang }}">
+
+            <h2 class="mb-4 text-base font-bold">
+                {{ $lang === 'en' ? 'Data Filters' : 'Filter Data' }}
+            </h2>
+
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+
+                <!-- Periode -->
+                <div>
+                    <label class="mb-2 block text-sm font-medium">
+                        {{ $lang === 'en' ? 'Period' : 'Periode' }}
+                    </label>
+
+                    <select name="period" id="frPeriod"
+                        class="w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+
+                        <option value="all" @selected($filters['period'] === 'all')>
+                            {{ $lang === 'en' ? 'All Data' : 'Semua Data' }}
+                        </option>
+
+                        <option value="day" @selected($filters['period'] === 'day')>
+                            {{ $lang === 'en' ? 'Daily' : 'Per Hari' }}
+                        </option>
+
+                        <option value="range" @selected($filters['period'] === 'range')>
+                            {{ $lang === 'en' ? 'Date Range' : 'Rentang Tanggal' }}
+                        </option>
+
+                    </select>
+                </div>
+
+                <!-- Tanggal harian -->
+                <div data-fr-period="day">
+                    <label class="mb-2 block text-sm font-medium">
+                        {{ $lang === 'en' ? 'Date' : 'Tanggal' }}
+                    </label>
+
+                    <input type="date" name="date"
+                        value="{{ $filters['date'] ?? now('Asia/Jakarta')->toDateString() }}"
+                        class="w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                </div>
+
+                <!-- Tanggal awal -->
+                <div data-fr-period="range">
+                    <label class="mb-2 block text-sm font-medium">
+                        {{ $lang === 'en' ? 'Start Date' : 'Tanggal Awal' }}
+                    </label>
+
+                    <input type="date" name="date_from"
+                        value="{{ $filters['date_from'] ?? now('Asia/Jakarta')->toDateString() }}"
+                        class="w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                </div>
+
+                <!-- Tanggal akhir -->
+                <div data-fr-period="range">
+                    <label class="mb-2 block text-sm font-medium">
+                        {{ $lang === 'en' ? 'End Date' : 'Tanggal Akhir' }}
+                    </label>
+
+                    <input type="date" name="date_to"
+                        value="{{ $filters['date_to'] ?? now('Asia/Jakarta')->toDateString() }}"
+                        class="w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                </div>
+
+                <!-- Sensor -->
+                <div>
+                    <label class="mb-2 block text-sm font-medium">
+                        Sensor
+                    </label>
+
+                    <select name="sensor"
+                        class="w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+
+                        <option value="all" @selected($filters['sensor'] === 'all')>
+                            {{ $lang === 'en' ? 'All Sensors' : 'Semua Sensor' }}
+                        </option>
+
+                        @foreach (['Sensor Soil', 'Sensor Soil 1', 'Sensor Soil 2', 'Sensor Soil 3'] as $code)
+                            <option value="{{ $code }}" @selected($filters['sensor'] === $code)>
+                                {{ $code }}
+                            </option>
+                        @endforeach
+
+                    </select>
+                </div>
+
+                <!-- Sumber data -->
+                <div>
+                    <label class="mb-2 block text-sm font-medium">
+                        {{ $lang === 'en' ? 'Data Source' : 'Sumber Data' }}
+                    </label>
+
+                    <select name="source"
+                        class="w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+
+                        <option value="all" @selected($filters['source'] === 'all')>
+                            {{ $lang === 'en' ? 'All Data' : 'Semua Data' }}
+                        </option>
+
+                        <option value="historical" @selected($filters['source'] === 'historical')>
+                            {{ $lang === 'en' ? 'Historical' : 'Historis' }}
+                        </option>
+
+                        <option value="live" @selected($filters['source'] === 'live')>
+                            MQTT
+                        </option>
+
+                    </select>
+                </div>
+
+            </div>
+
+            @if ($errors->any())
+                <div class="mt-4 text-sm text-red-600">
+                    {{ $errors->first() }}
+                </div>
+            @endif
+
+            <div class="mt-4 flex flex-wrap gap-3">
+
+                <button type="submit"
+                    class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                    {{ $lang === 'en' ? 'Apply Filters' : 'Terapkan Filter' }}
+                </button>
+
+                <a href="{{ route('rekomendasi-pemupukan.index', ['tanaman' => $tanaman, 'lang' => $lang]) }}"
+                    class="fr-pill">
+                    Reset
+                </a>
+
+            </div>
+        </form>
+
+        <script>
+            (() => {
+                const form = document.getElementById('frFilterForm');
+                const period = form.elements.period;
+
+                function updateDateFields() {
+                    form.querySelectorAll('[data-fr-period]').forEach(group => {
+                        const visible = group.dataset.frPeriod === period.value;
+
+                        group.hidden = !visible;
+
+                        group.querySelectorAll('input').forEach(input => {
+                            input.disabled = !visible;
+                            input.required = visible;
+                        });
+                    });
+
+                    form.elements.date_to.min = form.elements.date_from.value;
+                }
+
+                period.addEventListener('change', updateDateFields);
+                form.querySelectorAll('input[type="date"]').forEach(input => {
+                    input.addEventListener('click', function () {
+                        if (typeof this.showPicker === 'function') {
+                            this.showPicker();
+                        }
+                    });
+                });
+                form.elements.date_from.addEventListener('change', updateDateFields);
+
+                updateDateFields();
+            })();
+        </script>
         <div id="frSourceInfo" class="rounded-xl border border-yellow-300 bg-yellow-50 p-4 text-sm text-yellow-800 dark:border-yellow-800 dark:bg-gray-800 dark:text-yellow-400">
+
             {{ __('fertilizer.data_source_info', [
                 'crop' => $cropLabel,
                 'count' => $totalData,
@@ -237,10 +419,22 @@
                 'mqtt' => $history->where('measurement_source', 'live')->count(),
             ], $lang) }}
         </div>
+        </div>
         <p class="text-sm text-gray-600 dark:text-gray-300">
             {{ __('fertilizer.calculation_note', [], $lang) }}
         </p>
         <p id="frRefreshStatus" class="text-sm text-amber-700 dark:text-amber-400" role="status" hidden></p>
+        <h2 class="text-base font-bold">
+            {{ $lang === 'en'
+                ? 'Latest Sensor Readings'
+                : 'Data Sensor Terbaru' }}
+        </h2>
+
+        <p class="text-xs text-gray-500 dark:text-gray-400">
+            {{ $lang === 'en'
+                ? 'Sensor status is based on MQTT data received within the last 15 minutes.'
+                : 'Status sensor ditentukan berdasarkan penerimaan data MQTT dalam 15 menit terakhir.' }}
+        </p>
         <div class="fr-grid" id="frCards">
             @foreach ($sensors as $sensorCode => $sensor)
                 <section class="fr-card" data-search="{{ strtolower($sensorCode . ' ' . ($sensor->rekomendasi_teks ?? '') . ' ' . $translateSummary($sensor->rekomendasi_teks ?? null)) }}">
@@ -259,6 +453,33 @@
                             {{ __('fertilizer.updated', [], $lang) }}:
                             {{ $sensor?->created_at ?? '-' }}
                         </small>
+                    </div>
+                    @php
+                        $lastMqtt = $lastMqttTimes->get($sensorCode);
+
+                        $lastMqttAt = $lastMqtt
+                            ? \Carbon\CarbonImmutable::parse($lastMqtt, 'UTC')
+                            : null;
+                    @endphp
+
+                    <div class="mb-3">
+
+                        <span class="fr-badge fr-periksa"
+                            data-fr-sensor-status
+                            data-received-at="{{ $lastMqttAt?->timestamp ?? '' }}">
+                            {{ $lang === 'en' ? 'Checking' : 'Memeriksa' }}
+                        </span>
+
+                        <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+
+                            {{ $lang === 'en'
+                                ? 'Last MQTT Reception'
+                                : 'Penerimaan MQTT Terakhir' }}:
+
+                            {{ $lastMqttAt?->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s') ?? '-' }}
+
+                        </p>
+
                     </div>
                     @if ($sensor?->measurement_source === 'live' && !empty($sensor->measured_crop) && $sensor->measured_crop !== $tanaman)
                         <p class="fr-note">
@@ -357,8 +578,248 @@
             }
 
             document.getElementById('frSearch').addEventListener('input', frApplySearch);
+            function updateSensorStatus() {
+
+                const now = Date.now() / 1000;
+                const activeLimit = 15 * 60;
+                const isEnglish = frSnapshot.lang === 'en';
+
+                document.querySelectorAll('[data-fr-sensor-status]')
+                    .forEach(badge => {
+
+                        const raw = badge.dataset.receivedAt;
+                        const received = Number(raw);
+
+                        badge.className = 'fr-badge';
+
+                        if (!raw || !Number.isFinite(received)) {
+
+                            badge.textContent = isEnglish
+                                ? 'No MQTT Data'
+                                : 'Belum Ada Data MQTT';
+
+                            badge.classList.add('fr-periksa');
+
+                            return;
+                        }
+
+                        const age = now - received;
+
+                        if (age < -60) {
+
+                            badge.textContent = isEnglish
+                                ? 'Check Timestamp'
+                                : 'Periksa Waktu';
+
+                            badge.classList.add('fr-periksa');
+
+                        } else if (age <= activeLimit) {
+
+                            badge.textContent = isEnglish
+                                ? 'Active'
+                                : 'Aktif';
+
+                            badge.classList.add('fr-berikan');
+
+                        } else {
+
+                            badge.textContent = isEnglish
+                                ? 'Inactive'
+                                : 'Tidak Aktif';
+
+                            badge.classList.add('fr-tidak-perlu');
+
+                        }
+
+                    });
+            }
+
+            updateSensorStatus();
+
+            setInterval(updateSensorStatus, 15000);
+
+            document.addEventListener(
+                'frDataUpdated',
+                updateSensorStatus
+            );
         </script>
 
+        <!-- Statistik NPK berdasarkan filter -->
+        <section class="fr-card">
+
+            <h2 class="mb-2 text-base font-bold">
+                {{ $lang === 'en' ? 'NPK Statistics' : 'Statistik NPK' }}
+            </h2>
+
+            <p class="mb-4 text-xs text-gray-500">
+                {{ $lang === 'en'
+                    ? 'Statistics based on the selected data filters (mg/kg).'
+                    : 'Statistik berdasarkan filter data yang dipilih (mg/kg).' }}
+            </p>
+
+            <div class="fr-scroll">
+                <table class="fr-table">
+
+                    <thead>
+                        <tr>
+                            <th>Sensor</th>
+
+                            <th>
+                                {{ $lang === 'en' ? 'Element' : 'Unsur' }}
+                            </th>
+
+                            <th>
+                                {{ $lang === 'en' ? 'Samples' : 'Jumlah Data' }}
+                            </th>
+
+                            <th>Minimum</th>
+
+                            <th>
+                                {{ $lang === 'en' ? 'Average' : 'Rata-rata' }}
+                            </th>
+
+                            <th>{{ $lang === 'en' ? 'Maximum' : 'Maksimum' }}</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="frStatsBody"></tbody>
+
+                </table>
+            </div>
+
+            <p class="text-xs text-gray-500">
+                {{ $lang === 'en'
+                    ? 'Zero values are included as recorded measurements. Measurement validity must still be verified.'
+                    : 'Nilai nol tetap dihitung sebagai data pengukuran tercatat. Validitas pengukuran tetap perlu diperiksa.' }}
+            </p>
+
+        </section>
+
+        <script>
+            function renderNpkStatistics() {
+
+                const tbody = document.getElementById('frStatsBody');
+                const history = frSnapshot.history;
+
+                const fields = [
+                    ['N', 'n_val'],
+                    ['P', 'p_val'],
+                    ['K', 'k_val']
+                ];
+
+                const groups = new Map();
+
+                // Mengelompokkan data berdasarkan sensor
+                history.forEach(row => {
+
+                    if (!groups.has(row.sensor_code)) {
+                        groups.set(row.sensor_code, {
+                            n_val: [],
+                            p_val: [],
+                            k_val: []
+                        });
+                    }
+
+                    const group = groups.get(row.sensor_code);
+
+                    fields.forEach(([label, field]) => {
+                        const raw = row[field];
+
+                        if (raw === null ||
+                            raw === undefined ||
+                            String(raw).trim() === '') {
+                            return;
+                        }
+
+                        const value = Number(raw);
+
+                        if (Number.isFinite(value) && value >= 0) {
+                            group[field].push(value);
+                        }
+                    });
+
+                });
+
+                tbody.replaceChildren();
+
+                if (groups.size === 0) {
+
+                    const tr = document.createElement('tr');
+                    const td = document.createElement('td');
+
+                    td.colSpan = 6;
+
+                    td.textContent = frSnapshot.lang === 'en'
+                        ? 'No data for the selected filters.'
+                        : 'Tidak ada data untuk filter yang dipilih.';
+
+                    tr.appendChild(td);
+                    tbody.appendChild(tr);
+
+                    return;
+                }
+
+                const formatter = new Intl.NumberFormat(
+                    frSnapshot.lang === 'en' ? 'en-GB' : 'id-ID',
+                    {
+                        maximumFractionDigits: 2
+                    }
+                );
+
+                // Menghitung minimum, rata-rata, dan maksimum
+                [...groups.keys()].sort().forEach(sensor => {
+
+                    const group = groups.get(sensor);
+
+                    fields.forEach(([label, field]) => {
+
+                        const values = group[field];
+                        const count = values.length;
+
+                        let min = Infinity;
+                        let max = -Infinity;
+                        let sum = 0;
+
+                        values.forEach(value => {
+                            min = Math.min(min, value);
+                            max = Math.max(max, value);
+                            sum += value;
+                        });
+
+                        const result = [
+                            sensor,
+                            label,
+                            count,
+                            count ? formatter.format(min) : '-',
+                            count ? formatter.format(sum / count) : '-',
+                            count ? formatter.format(max) : '-'
+                        ];
+
+                        const tr = document.createElement('tr');
+
+                        result.forEach(value => {
+                            const td = document.createElement('td');
+
+                            td.textContent = value;
+                            tr.appendChild(td);
+                        });
+
+                        tbody.appendChild(tr);
+
+                    });
+
+                });
+            }
+
+            // Memperbarui statistik ketika data MQTT berubah
+            document.addEventListener(
+                'frDataUpdated',
+                renderNpkStatistics
+            );
+
+            renderNpkStatistics();
+
+        </script>
 
         <!-- Grafik historis rekomendasi pemupukan -->
         <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -1076,11 +1537,24 @@
                 }
 
                 // Download PDF
-                const filename = lang === 'en'
+                let filename = lang === 'en'
                     ? 'fertilizer_recommendation_' +
-                        frCrop(tanaman).toLowerCase() + '.pdf'
+                        frCrop(tanaman).toLowerCase()
                     : 'rekomendasi_' +
-                        tanaman.toLowerCase() + '.pdf';
+                        tanaman.toLowerCase();
+
+                const filters = frSnapshot.filters;
+
+                if (filters.period === 'day') {
+                    filename += '_' + filters.date;
+                }
+
+                if (filters.period === 'range') {
+                    filename += '_' + filters.date_from
+                        + '_' + filters.date_to;
+                }
+
+                filename += '.pdf';
 
                 doc.save(filename);
 
