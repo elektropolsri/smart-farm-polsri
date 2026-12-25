@@ -13,8 +13,6 @@
                 'device_id' => $p['device_id'] ?? '',
                 'parameter' => $p['parameter'] ?? '',
                 'actual_display' => $p['actual_display'] ?? 'Data tidak tersedia',
-                'operator' => $p['operator'] ?? '',
-                'threshold_value' => $p['threshold_value'] ?? '',
                 'unit' => $p['unit'] ?? '-',
             ];
         }
@@ -27,8 +25,6 @@
                 'actual_display' => $p->actual_value !== null && $p->actual_value !== ''
                     ? $fmtDec($p->actual_value)
                     : 'Data tidak tersedia',
-                'operator' => $p->operator ?? '',
-                'threshold_value' => $p->threshold_value !== null ? (string) (float) $p->threshold_value : '',
                 'unit' => $p->unit ?: '-',
             ];
         }
@@ -38,8 +34,6 @@
             'device_id' => '',
             'parameter' => '',
             'actual_display' => 'Data tidak tersedia',
-            'operator' => '',
-            'threshold_value' => '',
             'unit' => '-',
         ];
     }
@@ -83,8 +77,6 @@
             device_id: '',
             parameter: '',
             actual_display: 'Menunggu data sensor',
-            operator: '',
-            threshold_value: '',
             unit: '-'
         });
     },
@@ -271,9 +263,7 @@
                                         <th class="w-10 px-2.5 py-2.5 text-center">No</th>
                                         <th class="min-w-[140px] px-2.5 py-2.5">Parameter</th>
                                         <th class="min-w-[125px] px-2.5 py-2.5 text-center">Nilai Sensor (Aktual)</th>
-                                        <th class="w-24 px-2.5 py-2.5 text-center">Operator</th>
-                                        <th class="min-w-[90px] px-2.5 py-2.5 text-center">Nilai Kondisi</th>
-                                        <th class="w-20 px-2.5 py-2.5 text-center">Satuan</th>
+                                                                                <th class="w-20 px-2.5 py-2.5 text-center">Satuan</th>
                                         <th class="w-12 px-2.5 py-2.5 text-center">Aksi</th>
                                     </tr>
                                 </thead>
@@ -311,28 +301,8 @@
                                                       x-text="rowActualDisplay(row)"></span>
                                             </td>
 
-                                            <td class="px-2 py-2">
-                                                <select :name="'parameters[' + index + '][operator]'"
-                                                        x-model="row.operator"
-                                                        required
-                                                        class="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-center text-xs text-slate-800 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                                                    <option value="">Pilih</option>
-                                                    <option value="<">&lt;</option>
-                                                    <option value="<=">&le;</option>
-                                                    <option value="=">=</option>
-                                                    <option value=">=">&ge;</option>
-                                                    <option value=">">&gt;</option>
-                                                </select>
-                                            </td>
 
-                                            <td class="px-2 py-2">
-                                                <input type="number"
-                                                       step="any"
-                                                       :name="'parameters[' + index + '][threshold_value]'"
-                                                       x-model="row.threshold_value"
-                                                       required
-                                                       class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-center text-xs text-slate-800 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                                            </td>
+
 
                                             <td class="px-2 py-2 text-center text-xs font-medium text-slate-600 dark:text-gray-300" x-text="rowUnit(row)"></td>
 

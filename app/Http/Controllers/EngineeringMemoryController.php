@@ -201,15 +201,15 @@ class EngineeringMemoryController extends Controller
             'photo' => 'nullable|image|mimes:jpg,jpeg,png|max:5120',
             'parameters' => 'required|array|min:1',
             'parameters.*.device_id' => 'required|integer|exists:devices,id',
-            'parameters.*.operator' => 'required|in:<,<=,=,>=,>',
-            'parameters.*.threshold_value' => 'required|numeric',
+
+
         ], [
             'node_id.required' => 'Sumber Soil Sensor wajib dipilih.',
             'parameters.required' => 'Minimal harus ada satu parameter kondisi case.',
             'parameters.min' => 'Minimal harus ada satu parameter kondisi case.',
             'parameters.*.device_id.required' => 'Parameter pada setiap baris wajib dipilih.',
-            'parameters.*.operator.required' => 'Operator pada setiap baris wajib dipilih.',
-            'parameters.*.threshold_value.required' => 'Nilai kondisi pada setiap baris wajib diisi.',
+
+
         ]);
 
         $soilNode = Node::with(['area', 'devices.latestReading'])
@@ -284,8 +284,8 @@ class EngineeringMemoryController extends Controller
                         'device_id' => $device->id,
                         'device_name' => $device->name,
                         'parameter' => $device->name,
-                        'operator' => $paramRow['operator'],
-                        'threshold_value' => $paramRow['threshold_value'],
+			'operator' => null,
+                        'threshold_value' => null,
                         'actual_value' => $reading?->value,
                         'unit' => $device->unit,
                         'condition' => null,
@@ -350,8 +350,8 @@ class EngineeringMemoryController extends Controller
             'parameters' => 'required|array|min:1',
             'parameters.*.id' => 'nullable|integer',
             'parameters.*.device_id' => 'nullable|integer|exists:devices,id',
-            'parameters.*.operator' => 'required|in:<,<=,=,>=,>',
-            'parameters.*.threshold_value' => 'required|numeric',
+
+
         ], [
             'parameters.required' => 'Minimal harus ada satu parameter kondisi case.',
             'parameters.min' => 'Minimal harus ada satu parameter kondisi case.',
@@ -404,14 +404,11 @@ class EngineeringMemoryController extends Controller
                     $paramId = !empty($row['id']) ? (int) $row['id'] : null;
 
                     if ($paramId && $existingParams->has($paramId)) {
-                        // Pertahankan snapshot awal (device_id, device_name, parameter, actual_value, unit, sensor_synced_at)
-                        $existing = $existingParams->get($paramId);
-                        $existing->update([
-                            'operator' => $row['operator'],
-                            'threshold_value' => $row['threshold_value'],
-                        ]);
-                        $keptIds[] = $existing->id;
-                    } elseif (!empty($row['device_id'])) {
+    // Pertahankan snapshot awal (device_id, device_name, parameter, actual_value, unit, sensor_synced_at)
+    $existing = $existingParams->get($paramId);
+    $keptIds[] = $existing->id;
+} elseif (!empty($row['device_id'])) {
+
                         $device = $sourceDevicesById->get((int) $row['device_id'])
                             ?? Device::with('latestReading')->find((int) $row['device_id']);
 
@@ -422,9 +419,9 @@ class EngineeringMemoryController extends Controller
                                 'device_id' => $device->id,
                                 'device_name' => $device->name,
                                 'parameter' => $device->name,
-                                'operator' => $row['operator'],
-                                'threshold_value' => $row['threshold_value'],
-                                'actual_value' => $reading?->value,
+                                'operator' => null,
+                                'threshold_value' => null,
+				'actual_value' => $reading?->value,
                                 'unit' => $device->unit,
                                 'sensor_synced_at' => $reading?->received_at,
                             ]);
@@ -478,14 +475,14 @@ class EngineeringMemoryController extends Controller
     /**
      * Ambil daftar node Soil Sensor saja (tidak mencampur Weather Sensor).
      */
-    private function getSoilSensorNodes()
-    {
-        return Node::with(['area', 'devices.latestReading'])
-            ->orderBy('name')
-            ->get()
-            ->reject(fn (Node $node) => $this->isWeatherOrRainNode($node))
-            ->values();
-    }
+   private function getSoilSensorNodes()
+{
+    return Node::with(['area', 'devices.latestReading'])
+        ->orderBy('name')
+        ->get()
+        ->reject(fn (Node $node) => $this->isWeatherOrRainNode($node))
+        ->values();
+}
 
     private function isWeatherOrRainNode(Node $node): bool
     {
