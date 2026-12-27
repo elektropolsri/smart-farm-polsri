@@ -132,10 +132,10 @@
         @csrf
 
         {{-- Susunan Tiga Kolom --}}
-        <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        <div class="grid grid-cols-1 items-start gap-5 2xl:grid-cols-12">
 
             {{-- ═══════════════ KOLOM KIRI (6/12) ═══════════════ --}}
-            <div class="space-y-5 lg:col-span-6">
+            <div class="space-y-5 2xl:col-span-6">
 
                 {{-- 1. Card Informasi Case --}}
                 <div class="overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900">
@@ -365,7 +365,7 @@
             </div>
 
             {{-- ═══════════════ KOLOM TENGAH (3/12) ═══════════════ --}}
-            <div class="space-y-5 lg:col-span-3">
+            <div class="space-y-5 2xl:col-span-3">
 
                 {{-- 1. Card Masalah (Problem) --}}
                 <div class="overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900">
@@ -437,7 +437,7 @@
             </div>
 
             {{-- ═══════════════ KOLOM KANAN (3/12) ═══════════════ --}}
-            <div class="space-y-5 lg:col-span-3">
+            <div class="space-y-5 2xl:col-span-3">
 
                 {{-- 1. Card Dokumentasi --}}
                 <div class="overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900">
