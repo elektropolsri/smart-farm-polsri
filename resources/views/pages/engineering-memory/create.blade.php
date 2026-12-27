@@ -3,16 +3,15 @@
 @php
     $oldParams = old('parameters');
     $initialRows = [];
+
     if (is_array($oldParams) && count($oldParams) > 0) {
         foreach ($oldParams as $p) {
             $initialRows[] = [
                 'device_id' => (string) ($p['device_id'] ?? ''),
-                'operator' => (string) ($p['operator'] ?? ''),
-                'threshold_value' => (string) ($p['threshold_value'] ?? ''),
             ];
         }
     } else {
-        $initialRows[] = ['device_id' => '', 'operator' => '', 'threshold_value' => ''];
+        $initialRows[] = ['device_id' => ''];
     }
 @endphp
 
@@ -44,16 +43,16 @@
         return dev ? (dev.unit || '-') : '-';
     },
     onNodeChange() {
-        this.parameters = [{ device_id: '', operator: '', threshold_value: '' }];
+        this.parameters = [{ device_id: '' }];
     },
     addParameter() {
-        this.parameters.push({ device_id: '', operator: '', threshold_value: '' });
+       this.parameters.push({ device_id: '' });
     },
     removeParameter(index) {
         if (this.parameters.length > 1) {
             this.parameters.splice(index, 1);
         } else {
-            this.parameters[0] = { device_id: '', operator: '', threshold_value: '' };
+            this.parameters[0] = { device_id: '' };
         }
     },
     handleFile(file) {
@@ -84,7 +83,7 @@
     resetAll() {
         this.selectedNodeId = '';
         this.problemText = '';
-        this.parameters = [{ device_id: '', operator: '', threshold_value: '' }];
+        this.parameters = [{ device_id: '' }];
         this.clearPhoto();
     }
 }">
@@ -133,10 +132,10 @@
         @csrf
 
         {{-- Susunan Tiga Kolom --}}
-        <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        <div class="grid grid-cols-1 items-start gap-5 2xl:grid-cols-12">
 
             {{-- ═══════════════ KOLOM KIRI (6/12) ═══════════════ --}}
-            <div class="space-y-5 lg:col-span-6">
+            <div class="space-y-5 2xl:col-span-6">
 
                 {{-- 1. Card Informasi Case --}}
                 <div class="overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900">
@@ -310,7 +309,7 @@
                             <h2 class="text-sm font-bold text-slate-900 dark:text-white">Parameter Kondisi Case (Dinamis)</h2>
                         </div>
                         <p class="text-[11px] leading-snug text-slate-500 dark:text-gray-400">
-                            Nilai sensor diambil otomatis dari IoT. Tambahkan parameter, operator, dan nilai kondisi.
+                            Nilai sensor dibaca otomatis dari IoT berdasarkan Soil Sensor yang dipilih.
                         </p>
                     </div>
 
@@ -322,9 +321,7 @@
                                         <th class="w-10 px-2.5 py-2.5 text-center">No</th>
                                         <th class="min-w-[140px] px-2.5 py-2.5">Parameter</th>
                                         <th class="min-w-[125px] px-2.5 py-2.5 text-center">Nilai Sensor (Aktual)</th>
-                                        <th class="w-24 px-2.5 py-2.5 text-center">Operator</th>
-                                        <th class="min-w-[90px] px-2.5 py-2.5 text-center">Nilai Kondisi</th>
-                                        <th class="w-20 px-2.5 py-2.5 text-center">Satuan</th>
+                                                                              <th class="w-20 px-2.5 py-2.5 text-center">Satuan</th>
                                         <th class="w-12 px-2.5 py-2.5 text-center">Aksi</th>
                                     </tr>
                                 </thead>
@@ -333,50 +330,13 @@
                                         <tr class="bg-white dark:bg-gray-900">
                                             <td class="px-2.5 py-2 text-center font-medium text-slate-600 dark:text-gray-300" x-text="index + 1"></td>
 
-                                            <td class="px-2 py-2">
-                                                <select :name="'parameters[' + index + '][device_id]'"
-                                                        x-model="row.device_id"
-                                                        required
-                                                        class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                                                    <option value="">Pilih Parameter</option>
-                                                    <template x-for="dev in availableDevices" :key="dev.device_id">
-                                                        <option :value="String(dev.device_id)" x-text="dev.name"></option>
-                                                    </template>
-                                                </select>
-                                            </td>
-
                                             {{-- Nilai Sensor Aktual Read-only --}}
                                             <td class="px-2 py-2 text-center">
                                                 <span class="inline-block w-full rounded-lg border border-blue-100 bg-blue-50/60 px-2 py-1.5 text-[11px] font-medium text-slate-600 select-none dark:border-blue-900/40 dark:bg-blue-950/20 dark:text-gray-300"
                                                       x-text="rowActualDisplay(row)">
                                                 </span>
                                             </td>
-
-                                            <td class="px-2 py-2">
-                                                <select :name="'parameters[' + index + '][operator]'"
-                                                        x-model="row.operator"
-                                                        required
-                                                        class="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-center text-xs text-slate-800 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                                                    <option value="">Pilih</option>
-                                                    <option value="<">&lt;</option>
-                                                    <option value="<=">&le;</option>
-                                                    <option value="=">=</option>
-                                                    <option value=">=">&ge;</option>
-                                                    <option value=">">&gt;</option>
-                                                </select>
-                                            </td>
-
-                                            <td class="px-2 py-2">
-                                                <input type="number"
-                                                       step="any"
-                                                       :name="'parameters[' + index + '][threshold_value]'"
-                                                       x-model="row.threshold_value"
-                                                       required
-                                                       placeholder="Nilai"
-                                                       class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-center text-xs text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                                            </td>
-
-                                            <td class="px-2 py-2 text-center text-xs font-medium text-slate-600 dark:text-gray-300" x-text="rowUnit(row)"></td>
+                                                                                       <td class="px-2 py-2 text-center text-xs font-medium text-slate-600 dark:text-gray-300" x-text="rowUnit(row)"></td>
 
                                             <td class="px-2 py-2 text-center">
                                                 <button type="button"
@@ -405,7 +365,7 @@
             </div>
 
             {{-- ═══════════════ KOLOM TENGAH (3/12) ═══════════════ --}}
-            <div class="space-y-5 lg:col-span-3">
+            <div class="space-y-5 2xl:col-span-3">
 
                 {{-- 1. Card Masalah (Problem) --}}
                 <div class="overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900">
@@ -477,7 +437,7 @@
             </div>
 
             {{-- ═══════════════ KOLOM KANAN (3/12) ═══════════════ --}}
-            <div class="space-y-5 lg:col-span-3">
+            <div class="space-y-5 2xl:col-span-3">
 
                 {{-- 1. Card Dokumentasi --}}
                 <div class="overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900">

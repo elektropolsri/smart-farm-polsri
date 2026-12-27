@@ -24,16 +24,11 @@
                 ? $fmtDec($p->actual_value) . (!empty($p->unit) ? ' ' . $p->unit : '')
                 : 'Data tidak tersedia';
 
-            $condStr = $p->threshold_value !== null && $p->threshold_value !== ''
-                ? $fmtDec($p->threshold_value) . (!empty($p->unit) ? ' ' . $p->unit : '')
-                : '-';
 
             return [
                 'id' => $p->id,
                 'parameter' => $p->parameter ?? ($p->device_name ?? '-'),
                 'actual' => $actualStr,
-                'operator' => $p->operator ?? '-',
-                'threshold' => $condStr,
             ];
         })->values();
 
@@ -165,10 +160,10 @@
     </div>
 
     {{-- Konten Utama 2 Kolom --}}
-    <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+    <div class="grid grid-cols-1 items-start gap-5 2xl:grid-cols-12">
 
         {{-- Kolom Kiri (8/12): Navigasi, Filter, Tabel 11 Kolom & Kasus Serupa --}}
-        <div class="space-y-5 xl:col-span-8">
+        <div class="space-y-5 2xl:col-span-8">
 
             {{-- Card Tabel Engineering Case --}}
             <div class="overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900">
@@ -432,7 +427,7 @@
         </div>
 
         {{-- 5. Panel Detail Engineering Case (Sebelah Kanan Tabel) --}}
-        <div class="xl:col-span-4 xl:sticky xl:top-6">
+        <div class="2xl:col-span-4 2xl:sticky 2xl:top-6">
             <div class="overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900">
                 <div class="flex items-center justify-between gap-2 bg-blue-600 px-4 py-3 text-white">
                     <div class="flex items-center gap-2">
@@ -493,7 +488,7 @@
                             <svg class="h-4 w-4 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
                             </svg>
-                            <span>Parameter Kondisi Case</span>
+                            <span>Parameter Sensor pada Case</span>
                         </div>
 
                         <div class="overflow-x-auto">
@@ -503,8 +498,7 @@
                                         <th class="px-2 py-2 text-center">No</th>
                                         <th class="px-2 py-2">Parameter</th>
                                         <th class="px-2 py-2 text-center">Nilai Sensor</th>
-                                        <th class="px-2 py-2 text-center">Operator</th>
-                                        <th class="px-2 py-2 text-center">Nilai Kondisi</th>
+
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100 dark:divide-gray-800">
@@ -514,14 +508,12 @@
                                                 <td class="px-2 py-2 text-center text-slate-500" x-text="pIdx + 1"></td>
                                                 <td class="px-2 py-2 font-medium text-slate-800 dark:text-gray-200" x-text="param.parameter"></td>
                                                 <td class="px-2 py-2 text-center text-slate-700 dark:text-gray-300" x-text="param.actual"></td>
-                                                <td class="px-2 py-2 text-center font-semibold text-slate-700 dark:text-gray-200" x-text="param.operator"></td>
-                                                <td class="px-2 py-2 text-center font-semibold text-slate-900 dark:text-white" x-text="param.threshold"></td>
-                                            </tr>
+                                                                                            </tr>
                                         </template>
                                     </template>
                                     <template x-if="!selectedCase?.parameters || selectedCase.parameters.length === 0">
                                         <tr>
-                                            <td colspan="5" class="px-3 py-4 text-center text-slate-400 dark:text-gray-500">
+                                            <td colspan="3" class="px-3 py-4 text-center text-slate-400 dark:text-gray-500">
                                                 Belum ada parameter kondisi case.
                                             </td>
                                         </tr>

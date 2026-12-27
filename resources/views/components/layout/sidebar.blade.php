@@ -95,6 +95,48 @@
     </a>
 </li>
 
+                    <!-- ══════ Group: Engineering Knowledge ══════ -->
+                    <li>
+                        <a href="#" @click.prevent="selected = selected === 'EngineeringKnowledge' ? '' : 'EngineeringKnowledge'"
+                            class="menu-item group {{ request()->routeIs(['engineering-knowledge.*', 'engineering-cases.*', 'adaptive-recommendation.*']) ? 'menu-item-active' : 'menu-item-inactive' }}">
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                 viewBox="0 0 24 24"
+                                 width="24"
+                                 height="24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                                <path d="M8 7h8"/>
+                                <path d="M8 11h8"/>
+                            </svg>
+                            <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
+                                Engineering Knowledge
+                            </span>
+                            <svg :class="[selected === 'EngineeringKnowledge' ? 'rotate-180' : '', sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block']"
+                                class="ml-auto h-5 w-5 shrink-0 transition-transform duration-200"
+                                xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                            </svg>
+                        </a>
+                        <ul x-show="selected === 'EngineeringKnowledge'" x-collapse
+                            class="mt-1 ml-3 space-y-0.5 border-l-2 border-gray-200 pl-4 dark:border-gray-700"
+                            :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:block' : 'block'">
+                            <li>
+                                <a href="{{ route('engineering-knowledge.index') }}"
+                                    class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-all duration-150
+                                        {{ request()->routeIs('engineering-knowledge.*')
+                                            ? 'text-primary-500 font-semibold bg-primary-50 dark:bg-primary-500/10 dark:text-primary-400'
+                                            : 'text-gray-600 dark:text-gray-400 hover:text-primary-500 hover:bg-gray-50 dark:hover:bg-white/5 dark:hover:text-primary-400' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('engineering-knowledge.*') ? 'bg-primary-500 dark:bg-primary-400' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
+                                    Reasoning
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
                     <!-- ══════ Engineering Memory (Stand-alone) ══════ -->
                     <li>
                         <a href="{{ route('engineering-memory.index') }}"

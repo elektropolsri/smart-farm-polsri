@@ -20,7 +20,10 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\FertilizerRecommendationController;
 
 Route::middleware('auth')->group(function () {
-        // Rekomendasi Pemupukan
+    // Engineering Knowledge - Reasoning
+    Route::get("/engineering-knowledge", [\App\Http\Controllers\EngineeringKnowledgeController::class, "index"])->name("engineering-knowledge.index");
+
+    // Rekomendasi Pemupukan
     Route::get('/rekomendasi-pemupukan',
         [FertilizerRecommendationController::class, 'index']
     )->name('rekomendasi-pemupukan.index');
@@ -32,7 +35,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/rekomendasi-pemupukan/export-excel',
         [FertilizerRecommendationController::class, 'exportExcel']
     )->name('rekomendasi-pemupukan.export-excel');
-            // DATA PETANI
+
+    // DATA PETANI
     Route::get('/data-petani', [FarmerDataController::class, 'index'])
         ->name('farmer.index');
 
