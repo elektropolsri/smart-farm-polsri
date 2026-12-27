@@ -19,6 +19,7 @@ use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
+    Route::get("/engineering-knowledge", [\App\Http\Controllers\EngineeringKnowledgeController::class, "index"])->name("engineering-knowledge.index");
         // DATA PETANI
     Route::get('/data-petani', [FarmerDataController::class, 'index'])
         ->name('farmer.index');
