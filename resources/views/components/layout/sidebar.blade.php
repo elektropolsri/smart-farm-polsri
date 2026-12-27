@@ -117,7 +117,7 @@
 
                             <span class="menu-item-text"
                                 :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
-                                {{ __('fertilizer.title', [], session('fertilizer_lang', 'id')) }}
+                                {{ __('fertilizer.title', [], session('fertilizer_lang', 'id')) }} (Fuzzy Mamdani)
                             </span>
                         </a>
                     </li>
