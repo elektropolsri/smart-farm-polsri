@@ -187,6 +187,25 @@
                         </a>
                     </li>
 
+                    <!-- Machine Learning - Random Forest & SVM -->
+                    @can('view-sensors')
+                    <li>
+                        <a href="{{ route('machine-learning.index') }}"
+                            class="menu-item group {{ request()->routeIs('machine-learning.*') ? 'menu-item-active' : 'menu-item-inactive' }}">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="3" width="6" height="6" rx="1"/>
+                                <rect x="15" y="3" width="6" height="6" rx="1"/>
+                                <rect x="9" y="15" width="6" height="6" rx="1"/>
+                                <path d="M6 9v3h12V9M12 12v3"/>
+                            </svg>
+                            <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
+                                Machine Learning (RF &amp; SVM)
+                            </span>
+                        </a>
+                    </li>
+                    @endcan
+
                     <!-- ══════ Group: Monitoring ══════ -->
                     @canany(['view-trending', 'view-logs'])
                     <li>

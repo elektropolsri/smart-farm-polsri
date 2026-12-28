@@ -1,5 +1,5 @@
-<?php
 
+<?php
 
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AlarmLogController;
@@ -18,12 +18,14 @@ use App\Http\Controllers\TrendingController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\FertilizerRecommendationController;
+use App\Http\Controllers\RekomendasiPemupukanController;
 
 Route::middleware('auth')->group(function () {
+
     // Engineering Knowledge - Reasoning
     Route::get("/engineering-knowledge", [\App\Http\Controllers\EngineeringKnowledgeController::class, "index"])->name("engineering-knowledge.index");
 
-    // Rekomendasi Pemupukan
+    // Rekomendasi Pemupukan - Fuzzy Mamdani
     Route::get('/rekomendasi-pemupukan',
         [FertilizerRecommendationController::class, 'index']
     )->name('rekomendasi-pemupukan.index');
@@ -35,6 +37,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/rekomendasi-pemupukan/export-excel',
         [FertilizerRecommendationController::class, 'exportExcel']
     )->name('rekomendasi-pemupukan.export-excel');
+
+    // Machine Learning - Random Forest & SVM
+    Route::get('/machine-learning',
+        [RekomendasiPemupukanController::class, 'index']
+    )->middleware('permission:view-sensors')
+     ->name('machine-learning.index');
 
     // DATA PETANI
     Route::get('/data-petani', [FarmerDataController::class, 'index'])
@@ -118,6 +126,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('nodes/{node}', [\App\Http\Controllers\NodeController::class, 'destroy'])->name('nodes.destroy');
     });
 
+    // MQTT Broker mutations
     Route::middleware('permission:manage-mqtt-brokers')->group(function () {
         Route::post('mqtt-brokers', [\App\Http\Controllers\MqttBrokerController::class, 'store'])->name('mqtt-brokers.store');
         Route::put('mqtt-brokers/{mqtt_broker}', [\App\Http\Controllers\MqttBrokerController::class, 'update'])->name('mqtt-brokers.update');
@@ -153,7 +162,7 @@ Route::middleware('auth')->group(function () {
 
     // User Management
     Route::middleware('permission:manage-users')->group(function () {
-        Route::resource('users', UserController::class)->only(['index', 'store', 'edit', 'update',  'destroy']);
+        Route::resource('users', UserController::class)->only(['index', 'store', 'edit', 'update', 'destroy']);
     });
 
     // Role Management
@@ -164,6 +173,7 @@ Route::middleware('auth')->group(function () {
     // Documentation
     Route::get('/docs/value-path-guide', fn () => view('pages.docs.value-path-guide'))->name('docs.value-path-guide');
 
+    // Profile
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
