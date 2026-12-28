@@ -285,7 +285,7 @@
                         </div>
                     </div>
                     <div class="grid grid-cols-1 gap-3">
-                        @foreach ($node->devices->sortBy('name') as $device)
+                        @foreach ($node->devices->filter(fn ($device) => in_array(strtolower(trim($device->name)), ['nitrogen (n)', 'phosphorus (p)', 'potassium (k)']))->sortBy(fn ($device) => array_search(strtolower(trim($device->name)), ['nitrogen (n)', 'phosphorus (p)', 'potassium (k)'])) as $device)
                             <div class="soil-value-box rounded-lg bg-gray-50 p-3"
                                  data-soil-device="{{ $device->id }}"
                                  data-soil-decimals="{{ $device->display_decimals ?? '' }}"
