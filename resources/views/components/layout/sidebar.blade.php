@@ -119,6 +119,36 @@
                         </a>
                     </li>
 
+                    <!-- ══════ Adaptive Recommendation (Stand-alone) ══════ -->
+                    <li>
+                        <a href="{{ route('adaptive-recommendation.index') }}"
+                            class="menu-item group {{ request()->routeIs('adaptive-recommendation.*') ? 'menu-item-active' : 'menu-item-inactive' }}">
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                 viewBox="0 0 24 24"
+                                 width="24"
+                                 height="24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <path d="M12 2v4"/>
+                                <path d="M12 18v4"/>
+                                <path d="m4.93 4.93 2.83 2.83"/>
+                                <path d="m16.24 16.24 2.83 2.83"/>
+                                <path d="M2 12h4"/>
+                                <path d="M18 12h4"/>
+                                <path d="m4.93 19.07 2.83-2.83"/>
+                                <path d="m16.24 7.76 2.83-2.83"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                            <span class="menu-item-text"
+                                :class="sidebarToggle ? 'lg:hidden group-hover/sidebar:lg:inline' : 'inline'">
+                                Adaptive Recommendation
+                            </span>
+                        </a>
+                    </li>
+
                     <!-- ══════ Group: Monitoring ══════ -->
                     @canany(['view-trending', 'view-logs'])
                     <li>
