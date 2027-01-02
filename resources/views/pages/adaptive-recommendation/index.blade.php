@@ -30,7 +30,7 @@
                 return this.actionStatus !== 'Belum Dilakukan';
             }
         }"
-        class="mx-auto max-w-7xl space-y-6 pb-10"
+        class="mx-auto w-full max-w-none space-y-6 px-1 pb-10 sm:px-2"
     >
         {{-- HEADER & SOURCE SELECTOR --}}
         <div class="rounded-2xl border border-blue-100 bg-white p-5 shadow-sm sm:p-6">
@@ -251,10 +251,10 @@
                         </p>
                     </div>
                 @else
-                    <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                    <div class="grid w-full min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(340px,0.9fr)]">
                         {{-- Tabel Kasus Serupa --}}
-                        <div class="overflow-x-auto rounded-xl border border-blue-100 lg:col-span-7">
-                            <table class="min-w-full divide-y divide-blue-100 text-left text-xs sm:text-sm">
+                        <div class="min-w-0 w-full overflow-x-auto rounded-xl border border-blue-100">
+                            <table class="w-full min-w-[760px] divide-y divide-blue-100 text-left text-xs sm:text-sm">
                                 <thead class="bg-blue-600 text-white">
                                     <tr>
                                         <th class="px-3 py-3 font-semibold">No</th>
@@ -311,7 +311,7 @@
                         </div>
 
                         {{-- Panel Detail Kasus Terpilih --}}
-                        <div class="rounded-xl border border-blue-200 bg-blue-50/30 p-4 lg:col-span-5" x-show="selectedCase">
+                        <div class="min-w-0 w-full rounded-xl border border-blue-200 bg-blue-50/30 p-4" x-show="selectedCase">
                             <div class="flex items-center justify-between border-b border-blue-100 pb-3">
                                 <div>
                                     <p class="text-xs font-bold uppercase tracking-wider text-blue-700">Detail Kasus Terpilih</p>
