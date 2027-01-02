@@ -9,6 +9,7 @@ use App\Models\FarmerData;
 use App\Models\Node;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -41,6 +42,12 @@ class AdaptiveRecommendationService
         'temperature' => 40.0,
         'salinity' => 500.0,
     ];
+
+    /**
+     * Cache in-memory per request untuk potongan workbook Engineering Knowledge yang sudah difilter.
+     */
+    protected static array $requestKbCache = [];
+    protected static array $requestRuleCache = [];
 
     public function __construct(
         protected EngineeringKnowledgeService $knowledgeService
@@ -109,6 +116,7 @@ class AdaptiveRecommendationService
         $ekError = null;
         $ekResult = null;
         try {
+            $this->prepareKnowledgeWorkbookForEvaluation($evalDevices);
             $ekResult = $this->knowledgeService->evaluateNodeSensors($evalDevices);
         } catch (\Throwable $e) {
             report($e);
@@ -769,5 +777,736 @@ class AdaptiveRecommendationService
         } while ($exists);
 
         return $candidate;
+    }
+
+    /**
+     * Siapkan potongan workbook Engineering Knowledge yang ringkas dan ter-cache
+     * sebelum memanggil EngineeringKnowledgeService::evaluateNodeSensors(),
+     * agar tidak memicu PhpSpreadsheet/cache full-workbook (~194-488 MB) yang melebihi batas 128 MB.
+     */
+    protected function prepareKnowledgeWorkbookForEvaluation(Collection $evalDevices): void
+    {
+        $hasAnyReading = $evalDevices->contains(function (Device $device) {
+            return $device->latestReading && $device->latestReading->value !== null;
+        });
+
+        if (!$hasAnyReading) {
+            $this->injectWorkbookCacheIntoKnowledgeService([
+                'knownladge base' => [],
+                'rule base' => [],
+                'reasoning' => [],
+            ]);
+            return;
+        }
+
+        $workbookPath = storage_path('app/knowledge/engineering knownladge.xlsx');
+        if (!file_exists($workbookPath) || (int) @filesize($workbookPath) <= 0) {
+            throw new \RuntimeException(
+                'File engineering knownladge.xlsx tidak ditemukan atau kosong di storage/app/knowledge.'
+            );
+        }
+
+        $farmerData = FarmerData::latest('tanggal_pengisian')->first();
+        $crop = $farmerData ? (string) $farmerData->jenis_tanaman : null;
+        $cropNorm = $this->normalizeCropForWorkbook($crop);
+
+        $mtime = @filemtime($workbookPath) ?: 0;
+        $size = @filesize($workbookPath) ?: 0;
+        $wbSignature = md5($workbookPath . '|' . $mtime . '|' . $size);
+
+        $kbCacheKey = 'ar_ek_kb_v1_' . $wbSignature . '_' . md5($cropNorm);
+        if (isset(self::$requestKbCache[$kbCacheKey])) {
+            $kbRows = self::$requestKbCache[$kbCacheKey];
+        } else {
+            $kbRows = Cache::remember($kbCacheKey, 86400 * 7, function () use ($workbookPath, $cropNorm) {
+                return $this->streamKnowledgeBaseForCrop($workbookPath, $cropNorm);
+            });
+            self::$requestKbCache[$kbCacheKey] = $kbRows;
+        }
+
+        // Suntikkan Knowledge Base terlebih dahulu agar classifyReading() tidak memuat workbook penuh
+        $this->injectWorkbookCacheIntoKnowledgeService([
+            'knownladge base' => $kbRows,
+            'rule base' => [],
+            'reasoning' => [],
+        ]);
+
+        // Klasifikasikan pembacaan sensor aktif untuk membentuk kondisi pencarian Rule Base
+        $observedByParam = [];
+        foreach ($evalDevices as $device) {
+            $reading = $device->latestReading;
+            if (!$reading || $reading->value === null) {
+                continue;
+            }
+            $paramKey = $this->knowledgeService->normalizeParamKey((string) $device->name);
+            $classification = $this->knowledgeService->classifyReading(
+                $paramKey,
+                (float) $reading->value,
+                $crop
+            );
+            $cond = $classification['kondisi'] ?? null;
+            if ($cond !== null && trim((string) $cond) !== '') {
+                $observedByParam[$paramKey][$this->normalizeConditionText((string) $cond)] = true;
+            }
+        }
+
+        if (empty($observedByParam)) {
+            return;
+        }
+
+        ksort($observedByParam);
+        foreach ($observedByParam as &$condSet) {
+            ksort($condSet);
+        }
+        unset($condSet);
+
+        $condSignature = md5((string) json_encode($observedByParam));
+        $evalCacheKey = 'ar_ek_eval_v1_' . $wbSignature . '_' . md5($cropNorm) . '_' . $condSignature;
+
+        if (isset(self::$requestRuleCache[$evalCacheKey])) {
+            $matchedBundle = self::$requestRuleCache[$evalCacheKey];
+        } else {
+            $matchedBundle = Cache::remember($evalCacheKey, 86400 * 7, function () use ($workbookPath, $cropNorm, $observedByParam) {
+                return $this->streamMatchedRulesAndReasoning($workbookPath, $cropNorm, $observedByParam);
+            });
+            self::$requestRuleCache[$evalCacheKey] = $matchedBundle;
+        }
+
+        $this->injectWorkbookCacheIntoKnowledgeService([
+            'knownladge base' => $kbRows,
+            'rule base' => $matchedBundle['rule base'] ?? [],
+            'reasoning' => $matchedBundle['reasoning'] ?? [],
+        ]);
+    }
+
+    /**
+     * Suntikkan array workbook ke properti cache in-memory EngineeringKnowledgeService pada request berjalan.
+     */
+    protected function injectWorkbookCacheIntoKnowledgeService(array $workbookData): void
+    {
+        $setter = \Closure::bind(function (array $data): void {
+            $this->workbookDataCache = $data;
+        }, $this->knowledgeService, EngineeringKnowledgeService::class);
+
+        $setter($workbookData);
+    }
+
+    protected function normalizeCropForWorkbook(?string $crop): string
+    {
+        return (string) preg_replace('/[^a-z0-9]/', '', strtolower(trim((string) $crop)));
+    }
+
+    protected function normalizeConditionText(string $value): string
+    {
+        $value = strtolower(trim($value));
+        $value = (string) preg_replace('/\s+/', ' ', $value);
+
+        return trim($value, " \t\n\r\0\x0B.");
+    }
+
+    protected function normalizeProgramText(string $program): string
+    {
+        $program = strtolower(trim($program));
+
+        return (string) preg_replace('/\s+/', ' ', $program);
+    }
+
+    /**
+     * Pecah kondisi IF (PROGRAM) mengikuti daftar alias EngineeringKnowledgeService.
+     */
+    protected function parseProgramConditionsForFilter(string $program): array
+    {
+        $aliases = [
+            'air temperature' => 'air_temperature',
+            'air humidity' => 'air_humidity',
+            'soil moisture' => 'moisture',
+            'soil ph' => 'ph',
+            'phosphorus' => 'phosphorus',
+            'potassium' => 'potassium',
+            'curah hujan' => 'rainfall',
+            'temperature' => 'soil_temperature',
+            'nitrogen' => 'nitrogen',
+            'moisture' => 'moisture',
+            'rainfall' => 'rainfall',
+            'fosfor' => 'phosphorus',
+            'kalium' => 'potassium',
+            'ph' => 'ph',
+        ];
+
+        $program = (string) preg_replace('/^IF\s+/i', '', trim($program));
+        $parts = preg_split('/\s+AND\s+/i', $program) ?: [];
+        $conditions = [];
+
+        foreach ($parts as $part) {
+            $part = strtolower(trim($part));
+            if ($part === '') {
+                continue;
+            }
+            $found = false;
+            foreach ($aliases as $alias => $paramKey) {
+                $pattern = '/^' . preg_quote($alias, '/') . '(?:\s*\([a-z]+\))?\s+(.+)$/iu';
+                if (preg_match($pattern, $part, $match)) {
+                    $conditions[] = [
+                        'param_key' => $paramKey,
+                        'condition' => $this->normalizeConditionText($match[1]),
+                    ];
+                    $found = true;
+                    break;
+                }
+            }
+            if (!$found) {
+                return [];
+            }
+        }
+
+        return $conditions;
+    }
+
+    /**
+     * Streaming pembacaan sheet 'knownladge base' khusus tanaman aktif tanpa PhpSpreadsheet Cell objects.
+     */
+    protected function streamKnowledgeBaseForCrop(string $workbookPath, string $cropNorm): array
+    {
+        $meta = $this->readWorkbookSheetMetadata($workbookPath);
+        $target = $meta['targets']['knownladge base'] ?? null;
+        if (!$target) {
+            throw new \RuntimeException("Sheet 'knownladge base' tidak ditemukan.");
+        }
+
+        $wantedIds = $this->collectSheetSharedStringIds($workbookPath, $target, range(1, 15));
+        $ssMap = $meta['hasSs'] ? $this->loadSelectiveSharedStrings($workbookPath, $wantedIds) : [];
+        unset($wantedIds);
+
+        $rows = $this->streamSelectiveSheetRows(
+            $workbookPath,
+            $target,
+            ['Tanaman', 'Parameter', 'Kondisi', 'Rentang Nilai', 'Knowledge', 'Rekomendasi Petani'],
+            $cropNorm,
+            $ssMap,
+            $meta['hasSs']
+        );
+
+        unset($ssMap);
+        gc_collect_cycles();
+
+        return $rows;
+    }
+
+    /**
+     * Streaming pembacaan sheet 'rule base' dan 'reasoning' dengan filter tanaman + kondisi sensor aktif,
+     * hanya mengekstrak sharedString dari baris yang benar-benar cocok agar penggunaan RAM tetap << 128 MB.
+     */
+    protected function streamMatchedRulesAndReasoning(string $workbookPath, string $cropNorm, array $observedByParam): array
+    {
+        $meta = $this->readWorkbookSheetMetadata($workbookPath);
+        $rbTarget = $meta['targets']['rule base'] ?? null;
+        $rsTarget = $meta['targets']['reasoning'] ?? null;
+
+        if (!$rbTarget || !$rsTarget) {
+            throw new \RuntimeException("Sheet 'rule base' atau 'reasoning' tidak ditemukan.");
+        }
+
+        // Deteksi indeks kolom lookup (Tanaman, IF, IF (PROGRAM)) secara dinamis dari baris header
+        $rbHeaderIds = $this->collectSheetSharedStringIds($workbookPath, $rbTarget, []);
+        $rsHeaderIds = $this->collectSheetSharedStringIds($workbookPath, $rsTarget, []);
+        $headerSsMap = $meta['hasSs'] ? $this->loadSelectiveSharedStrings($workbookPath, $rbHeaderIds + $rsHeaderIds) : [];
+
+        $rbLookupCols = $this->detectLookupColumnIndices($workbookPath, $rbTarget, $headerSsMap, $meta['hasSs']);
+        $rsLookupCols = $this->detectLookupColumnIndices($workbookPath, $rsTarget, $headerSsMap, $meta['hasSs']);
+        unset($rbHeaderIds, $rsHeaderIds, $headerSsMap);
+
+        $rbLookupIds = $this->collectSheetSharedStringIds($workbookPath, $rbTarget, $rbLookupCols);
+        $rsLookupIds = $this->collectSheetSharedStringIds($workbookPath, $rsTarget, $rsLookupCols);
+        $lookupSsMap = $meta['hasSs'] ? $this->loadSelectiveSharedStrings($workbookPath, $rbLookupIds + $rsLookupIds) : [];
+        unset($rbLookupIds, $rsLookupIds);
+
+        $matchedPrograms = [];
+        $matchedIfs = [];
+        $missingSsIds = [];
+
+        $rbWantedCols = [
+            'Tanaman',
+            'IF',
+            'THEN (Kondisi Lahan)',
+            'Rekomendasi Pupuk',
+            'Nama/Jenis Pupuk',
+            'Rekomendasi Petani',
+            'IF (PROGRAM)',
+        ];
+
+        $matchedRbRows = $this->streamSelectiveSheetRows(
+            $workbookPath,
+            $rbTarget,
+            $rbWantedCols,
+            $cropNorm,
+            $lookupSsMap,
+            $meta['hasSs'],
+            function (array $row) use ($observedByParam, &$matchedPrograms, &$matchedIfs): bool {
+                $prog = trim((string) ($row['IF (PROGRAM)'] ?? ''));
+                if ($prog === '') {
+                    return false;
+                }
+                $conditions = $this->parseProgramConditionsForFilter($prog);
+                if (empty($conditions)) {
+                    return false;
+                }
+                foreach ($conditions as $cond) {
+                    if (empty($observedByParam[$cond['param_key']][$cond['condition']])) {
+                        return false;
+                    }
+                }
+                $matchedPrograms[$this->normalizeProgramText($prog)] = true;
+                $ifTxt = trim((string) ($row['IF'] ?? ''));
+                if ($ifTxt !== '') {
+                    $matchedIfs[$this->normalizeProgramText($ifTxt)] = true;
+                }
+                return true;
+            },
+            $missingSsIds
+        );
+
+        $matchedRsRows = [];
+        if (!empty($matchedRbRows)) {
+            $rsWantedCols = [
+                'Tanaman',
+                'IF',
+                'Reasoning',
+                'THEN (Kondisi Lahan)',
+                'Rekomendasi Pupuk',
+                'Nama/Jenis Pupuk',
+                'Rekomendasi Petani',
+                'IF (PROGRAM)',
+            ];
+
+            $matchedRsRows = $this->streamSelectiveSheetRows(
+                $workbookPath,
+                $rsTarget,
+                $rsWantedCols,
+                $cropNorm,
+                $lookupSsMap,
+                $meta['hasSs'],
+                function (array $row) use ($matchedPrograms, $matchedIfs): bool {
+                    $p = $this->normalizeProgramText((string) ($row['IF (PROGRAM)'] ?? ''));
+                    if ($p !== '' && isset($matchedPrograms[$p])) {
+                        return true;
+                    }
+                    $i = $this->normalizeProgramText((string) ($row['IF'] ?? ''));
+                    if ($i !== '' && isset($matchedIfs[$i])) {
+                        return true;
+                    }
+                    return false;
+                },
+                $missingSsIds
+            );
+        }
+
+        unset($lookupSsMap);
+
+        if (!empty($missingSsIds) && $meta['hasSs']) {
+            $extraSsMap = $this->loadSelectiveSharedStrings($workbookPath, $missingSsIds);
+            $matchedRbRows = $this->hydrateSharedStringPlaceholders($matchedRbRows, $extraSsMap);
+            $matchedRsRows = $this->hydrateSharedStringPlaceholders($matchedRsRows, $extraSsMap);
+            unset($extraSsMap);
+        } else {
+            $matchedRbRows = $this->hydrateSharedStringPlaceholders($matchedRbRows, []);
+            $matchedRsRows = $this->hydrateSharedStringPlaceholders($matchedRsRows, []);
+        }
+
+        gc_collect_cycles();
+
+        return [
+            'rule base' => $matchedRbRows,
+            'reasoning' => $matchedRsRows,
+        ];
+    }
+
+    protected function readWorkbookSheetMetadata(string $workbookPath): array
+    {
+        $zip = new \ZipArchive();
+        if ($zip->open($workbookPath) !== true) {
+            throw new \RuntimeException('Gagal membuka file workbook Engineering Knowledge.');
+        }
+
+        $wbContent = $zip->getFromName('xl/workbook.xml');
+        $relsContent = $zip->getFromName('xl/_rels/workbook.xml.rels');
+        $hasSs = $zip->locateName('xl/sharedStrings.xml') !== false;
+        $zip->close();
+
+        if ($wbContent === false || $relsContent === false) {
+            throw new \RuntimeException('Struktur XML workbook Engineering Knowledge tidak valid.');
+        }
+
+        $wbXml = simplexml_load_string($wbContent);
+        $relsXml = simplexml_load_string($relsContent);
+
+        $relMap = [];
+        foreach ($relsXml->Relationship as $rel) {
+            $relMap[(string) $rel['Id']] = (string) $rel['Target'];
+        }
+
+        $ns = $wbXml->getNamespaces(true);
+        $rNs = $ns['r'] ?? 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+
+        $targets = [];
+        foreach ($wbXml->sheets->sheet as $sh) {
+            $rid = (string) $sh->attributes($rNs)['id'];
+            if (!isset($relMap[$rid])) {
+                continue;
+            }
+            $t = ltrim($relMap[$rid], '/');
+            $targets[(string) $sh['name']] = str_starts_with($t, 'xl/') ? $t : 'xl/' . $t;
+        }
+
+        return [
+            'targets' => $targets,
+            'hasSs' => $hasSs,
+        ];
+    }
+
+    protected function columnIndexFromCellRef(string $cellRef): int
+    {
+        if (!preg_match('/^([A-Z]+)/', $cellRef, $m)) {
+            return 0;
+        }
+        $col = $m[1];
+        $idx = 0;
+        for ($i = 0, $len = strlen($col); $i < $len; $i++) {
+            $idx = $idx * 26 + (ord($col[$i]) - 64);
+        }
+
+        return $idx;
+    }
+
+    protected function collectSheetSharedStringIds(string $workbookPath, string $target, array $onlyCols): array
+    {
+        $ids = [];
+        $xr = new \XMLReader();
+        if (!$xr->open('zip://' . $workbookPath . '#' . $target)) {
+            return [];
+        }
+
+        $rowIdx = 0;
+        $cellCol = 0;
+        $cellType = '';
+        $inV = false;
+        $valBuf = '';
+        $onlyHeader = empty($onlyCols);
+
+        while ($xr->read()) {
+            $nt = $xr->nodeType;
+            $ln = $xr->localName;
+
+            if ($nt === \XMLReader::ELEMENT && $ln === 'row') {
+                $rowIdx++;
+                if ($onlyHeader && $rowIdx > 1) {
+                    break;
+                }
+            } elseif ($nt === \XMLReader::ELEMENT && $ln === 'c') {
+                $c = $this->columnIndexFromCellRef((string) $xr->getAttribute('r'));
+                if (($rowIdx === 1 && $c >= 1 && $c <= 15) || in_array($c, $onlyCols, true)) {
+                    $cellCol = $c;
+                    $cellType = (string) $xr->getAttribute('t');
+                } else {
+                    $cellCol = 0;
+                }
+                $valBuf = '';
+            } elseif ($cellCol > 0) {
+                if ($nt === \XMLReader::ELEMENT && $ln === 'v') {
+                    $inV = true;
+                } elseif ($inV && ($nt === \XMLReader::TEXT || $nt === \XMLReader::CDATA)) {
+                    $valBuf .= $xr->value;
+                } elseif ($nt === \XMLReader::END_ELEMENT && $ln === 'v') {
+                    $inV = false;
+                } elseif ($nt === \XMLReader::END_ELEMENT && $ln === 'c') {
+                    if ($cellType === 's' && $valBuf !== '') {
+                        $ids[(int) $valBuf] = true;
+                    }
+                    $cellCol = 0;
+                    $inV = false;
+                }
+            }
+        }
+        $xr->close();
+
+        return $ids;
+    }
+
+    protected function detectLookupColumnIndices(string $workbookPath, string $target, array $headerSsMap, bool $hasSs): array
+    {
+        $xr = new \XMLReader();
+        if (!$xr->open('zip://' . $workbookPath . '#' . $target)) {
+            return [1, 2, 7, 8];
+        }
+
+        $rowIdx = 0;
+        $cellCol = 0;
+        $cellType = '';
+        $inV = false;
+        $inIs = false;
+        $inT = false;
+        $valBuf = '';
+        $cols = [];
+
+        while ($xr->read()) {
+            $nt = $xr->nodeType;
+            $ln = $xr->localName;
+
+            if ($nt === \XMLReader::ELEMENT && $ln === 'row') {
+                $rowIdx++;
+                if ($rowIdx > 1) {
+                    break;
+                }
+            } elseif ($nt === \XMLReader::ELEMENT && $ln === 'c') {
+                $c = $this->columnIndexFromCellRef((string) $xr->getAttribute('r'));
+                $cellCol = ($c >= 1 && $c <= 15) ? $c : 0;
+                $cellType = (string) $xr->getAttribute('t');
+                $valBuf = '';
+            } elseif ($cellCol > 0) {
+                if ($nt === \XMLReader::ELEMENT && $ln === 'v') {
+                    $inV = true;
+                } elseif ($nt === \XMLReader::ELEMENT && $ln === 'is') {
+                    $inIs = true;
+                } elseif ($inIs && $nt === \XMLReader::ELEMENT && $ln === 't') {
+                    $inT = true;
+                } elseif (($inV || ($inIs && $inT)) && ($nt === \XMLReader::TEXT || $nt === \XMLReader::CDATA)) {
+                    $valBuf .= $xr->value;
+                } elseif ($nt === \XMLReader::END_ELEMENT && $ln === 'v') {
+                    $inV = false;
+                } elseif ($nt === \XMLReader::END_ELEMENT && $ln === 't') {
+                    $inT = false;
+                } elseif ($nt === \XMLReader::END_ELEMENT && $ln === 'is') {
+                    $inIs = false;
+                } elseif ($nt === \XMLReader::END_ELEMENT && $ln === 'c') {
+                    $text = ($cellType === 's' && $hasSs && $valBuf !== '')
+                        ? ($headerSsMap[(int) $valBuf] ?? '')
+                        : $valBuf;
+                    $norm = strtolower((string) preg_replace('/[^a-z0-9]/', '', trim((string) $text)));
+                    if (in_array($norm, ['tanaman', 'if', 'ifprogram'], true)) {
+                        $cols[] = $cellCol;
+                    }
+                    $cellCol = 0;
+                    $inV = false;
+                    $inIs = false;
+                    $inT = false;
+                }
+            }
+        }
+        $xr->close();
+
+        return !empty($cols) ? $cols : [1, 2, 7, 8];
+    }
+
+    protected function loadSelectiveSharedStrings(string $workbookPath, array $wantedIds): array
+    {
+        if (empty($wantedIds)) {
+            return [];
+        }
+
+        $map = [];
+        $xr = new \XMLReader();
+        if (!$xr->open('zip://' . $workbookPath . '#xl/sharedStrings.xml')) {
+            return [];
+        }
+
+        $idx = -1;
+        $inSi = false;
+        $inT = false;
+        $inRPh = false;
+        $wanted = false;
+        $buf = '';
+
+        while ($xr->read()) {
+            $nt = $xr->nodeType;
+            $ln = $xr->localName;
+
+            if ($nt === \XMLReader::ELEMENT && $ln === 'si') {
+                $idx++;
+                $inSi = true;
+                $wanted = isset($wantedIds[$idx]);
+                $buf = '';
+            } elseif ($wanted && $inSi && $nt === \XMLReader::ELEMENT && $ln === 'rPh') {
+                $inRPh = true;
+            } elseif ($wanted && $inSi && $nt === \XMLReader::END_ELEMENT && $ln === 'rPh') {
+                $inRPh = false;
+            } elseif ($wanted && $inSi && !$inRPh && $nt === \XMLReader::ELEMENT && $ln === 't') {
+                $inT = true;
+            } elseif ($wanted && $inSi && !$inRPh && $nt === \XMLReader::END_ELEMENT && $ln === 't') {
+                $inT = false;
+            } elseif ($wanted && $inSi && $inT && ($nt === \XMLReader::TEXT || $nt === \XMLReader::CDATA || $nt === \XMLReader::SIGNIFICANT_WHITESPACE)) {
+                $buf .= $xr->value;
+            } elseif ($nt === \XMLReader::END_ELEMENT && $ln === 'si') {
+                if ($wanted) {
+                    $map[$idx] = $buf;
+                }
+                $inSi = false;
+                $inT = false;
+                $inRPh = false;
+                $wanted = false;
+            }
+        }
+        $xr->close();
+
+        return $map;
+    }
+
+    protected function streamSelectiveSheetRows(
+        string $workbookPath,
+        string $target,
+        array $wantedCols,
+        string $cropNorm,
+        array $ssMap,
+        bool $hasSs,
+        ?callable $rowFilter = null,
+        ?array &$missingSsIds = null
+    ): array {
+        $xr = new \XMLReader();
+        if (!$xr->open('zip://' . $workbookPath . '#' . $target)) {
+            return [];
+        }
+
+        $isHeaderRow = true;
+        $colToHeader = [];
+        $tanamanColIdx = null;
+        $currRow = [];
+        $currRawSs = [];
+        $cellCol = 0;
+        $cellType = '';
+        $inV = false;
+        $inIs = false;
+        $inT = false;
+        $inRPh = false;
+        $valBuf = '';
+        $rows = [];
+
+        while ($xr->read()) {
+            $nt = $xr->nodeType;
+            $ln = $xr->localName;
+
+            if ($nt === \XMLReader::ELEMENT && $ln === 'row') {
+                $currRow = [];
+                $currRawSs = [];
+            } elseif ($nt === \XMLReader::ELEMENT && $ln === 'c') {
+                $c = $this->columnIndexFromCellRef((string) $xr->getAttribute('r'));
+                if ($c >= 1 && $c <= 15) {
+                    $cellCol = $c;
+                    $cellType = (string) $xr->getAttribute('t');
+                } else {
+                    $cellCol = 0;
+                }
+                $valBuf = '';
+            } elseif ($cellCol > 0) {
+                if ($nt === \XMLReader::ELEMENT && $ln === 'v') {
+                    $inV = true;
+                } elseif ($nt === \XMLReader::ELEMENT && $ln === 'is') {
+                    $inIs = true;
+                } elseif ($inIs && $nt === \XMLReader::ELEMENT && $ln === 'rPh') {
+                    $inRPh = true;
+                } elseif ($inIs && $nt === \XMLReader::END_ELEMENT && $ln === 'rPh') {
+                    $inRPh = false;
+                } elseif ($inIs && !$inRPh && $nt === \XMLReader::ELEMENT && $ln === 't') {
+                    $inT = true;
+                } elseif ($inIs && !$inRPh && $nt === \XMLReader::END_ELEMENT && $ln === 't') {
+                    $inT = false;
+                } elseif (($inV || ($inIs && $inT)) && ($nt === \XMLReader::TEXT || $nt === \XMLReader::CDATA || $nt === \XMLReader::SIGNIFICANT_WHITESPACE)) {
+                    $valBuf .= $xr->value;
+                } elseif ($nt === \XMLReader::END_ELEMENT && $ln === 'v') {
+                    $inV = false;
+                } elseif ($nt === \XMLReader::END_ELEMENT && $ln === 'is') {
+                    $inIs = false;
+                    $inT = false;
+                    $inRPh = false;
+                } elseif ($nt === \XMLReader::END_ELEMENT && $ln === 'c') {
+                    if ($cellType === 's' && $valBuf !== '' && $hasSs) {
+                        $sid = (int) $valBuf;
+                        if (isset($ssMap[$sid])) {
+                            $currRow[$cellCol] = $ssMap[$sid];
+                        } else {
+                            $currRawSs[$cellCol] = $sid;
+                        }
+                    } elseif ($cellType === 'b') {
+                        $currRow[$cellCol] = ($valBuf === '1');
+                    } elseif ($valBuf !== '') {
+                        $currRow[$cellCol] = $valBuf;
+                    }
+                    $cellCol = 0;
+                    $inV = false;
+                    $inIs = false;
+                    $inT = false;
+                    $inRPh = false;
+                }
+            }
+
+            if ($nt === \XMLReader::END_ELEMENT && $ln === 'row') {
+                if ($isHeaderRow) {
+                    foreach ($currRow as $cIdx => $hVal) {
+                        $h = trim((string) $hVal);
+                        if ($h === '') {
+                            continue;
+                        }
+                        if (in_array($h, $wantedCols, true)) {
+                            $colToHeader[$cIdx] = $h;
+                        }
+                        if (strtolower($h) === 'tanaman') {
+                            $tanamanColIdx = $cIdx;
+                        }
+                    }
+                    $isHeaderRow = false;
+                } else {
+                    if ($tanamanColIdx !== null && isset($currRow[$tanamanColIdx])) {
+                        $rc = trim((string) $currRow[$tanamanColIdx]);
+                        if ($rc !== '' && ($cropNorm === '' || $this->normalizeCropForWorkbook($rc) !== $cropNorm)) {
+                            continue;
+                        }
+                    }
+
+                    $record = [];
+                    $hasValue = false;
+                    foreach ($colToHeader as $cIdx => $hName) {
+                        if (array_key_exists($cIdx, $currRow)) {
+                            $record[$hName] = $currRow[$cIdx];
+                            if (trim((string) $currRow[$cIdx]) !== '') {
+                                $hasValue = true;
+                            }
+                        } elseif (isset($currRawSs[$cIdx])) {
+                            $record[$hName] = ['__ssid' => $currRawSs[$cIdx]];
+                            $hasValue = true;
+                        } else {
+                            $record[$hName] = null;
+                        }
+                    }
+
+                    if ($hasValue && ($rowFilter === null || $rowFilter($record))) {
+                        if ($missingSsIds !== null) {
+                            foreach ($record as $val) {
+                                if (is_array($val) && isset($val['__ssid'])) {
+                                    $missingSsIds[(int) $val['__ssid']] = true;
+                                }
+                            }
+                        }
+                        $rows[] = $record;
+                    }
+                }
+            }
+        }
+
+        $xr->close();
+
+        return $rows;
+    }
+
+    protected function hydrateSharedStringPlaceholders(array $rows, array $extraSsMap): array
+    {
+        foreach ($rows as &$row) {
+            foreach ($row as &$val) {
+                if (is_array($val) && array_key_exists('__ssid', $val)) {
+                    $sid = (int) $val['__ssid'];
+                    $val = $extraSsMap[$sid] ?? '';
+                }
+            }
+            unset($val);
+        }
+        unset($row);
+
+        return $rows;
     }
 }

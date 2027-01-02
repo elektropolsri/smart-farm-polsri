@@ -2,6 +2,7 @@
 
 
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\AdaptiveRecommendationController;
 use App\Http\Controllers\AlarmLogController;
 use App\Http\Controllers\AlarmRuleController;
 use App\Http\Controllers\AreaController;
@@ -54,6 +55,12 @@ Route::middleware('auth')->group(function () {
 
     Route::delete('/engineering-memory/{engineeringCase}', [EngineeringMemoryController::class, 'destroy'])
         ->name('engineering-memory.destroy');
+
+    // ADAPTIVE RECOMMENDATION (CBR)
+    Route::get('/adaptive-recommendation', [AdaptiveRecommendationController::class, 'index'])
+        ->name('adaptive-recommendation.index');
+    Route::post('/adaptive-recommendation/retain', [AdaptiveRecommendationController::class, 'retain'])
+        ->name('adaptive-recommendation.retain');
 
     // Dashboard access
     Route::middleware('permission:view-dashboard')->group(function () {
