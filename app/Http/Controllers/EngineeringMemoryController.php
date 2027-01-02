@@ -199,36 +199,26 @@ class EngineeringMemoryController extends Controller
             'feedback' => 'nullable|string',
             'status' => 'required|in:Selesai,Berhasil,Dalam Analisis,Gagal',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png|max:5120',
-            'parameters' => 'required|array|min:1',
-            'parameters.*.device_id' => 'required|integer|exists:devices,id',
-
-
+            'parameters' => 'required|array',
+            'parameters.moisture' => 'required|numeric',
+            'parameters.ph' => 'required|numeric',
+            'parameters.ec' => 'required|numeric',
+            'parameters.nitrogen' => 'required|numeric',
+            'parameters.phosphorus' => 'required|numeric',
+            'parameters.potassium' => 'required|numeric',
+            'parameters.temperature' => 'required|numeric',
+            'parameters.salinity' => 'required|numeric',
         ], [
             'node_id.required' => 'Sumber Soil Sensor wajib dipilih.',
-            'parameters.required' => 'Minimal harus ada satu parameter kondisi case.',
-            'parameters.min' => 'Minimal harus ada satu parameter kondisi case.',
-            'parameters.*.device_id.required' => 'Parameter pada setiap baris wajib dipilih.',
-
-
+            'parameters.*.required' => 'Semua nilai parameter kondisi wajib diisi.',
+            'parameters.*.numeric' => 'Nilai parameter harus berupa angka.',
         ]);
 
-        $soilNode = Node::with(['area', 'devices.latestReading'])
-            ->findOrFail($validated['node_id']);
-
+        $soilNode = Node::with('area')->findOrFail($validated['node_id']);
         if ($this->isWeatherOrRainNode($soilNode)) {
             throw ValidationException::withMessages([
                 'node_id' => 'Sumber data harus berupa Soil Sensor, bukan Weather Sensor.',
             ]);
-        }
-
-        $nodeDevicesById = $soilNode->devices->keyBy('id');
-
-        foreach ($validated['parameters'] as $idx => $paramRow) {
-            if (!$nodeDevicesById->has((int) $paramRow['device_id'])) {
-                throw ValidationException::withMessages([
-                    "parameters.{$idx}.device_id" => 'Device parameter harus berasal dari Soil Sensor yang dipilih.',
-                ]);
-            }
         }
 
         $photoPath = null;
@@ -237,33 +227,33 @@ class EngineeringMemoryController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($validated, $soilNode, $nodeDevicesById, $photoPath) {
+            DB::transaction(function () use ($validated, $soilNode, $photoPath) {
                 if (DB::getDriverName() === 'pgsql') {
                     DB::statement("SELECT pg_advisory_xact_lock(hashtext('engineering_cases_case_code'))");
                 }
 
-                $caseCode = $this->generateUniqueCaseCode();
-                $snapshot = $this->buildNodeSnapshot($soilNode);
-
+                $values = $this->normalizeManualParameters($validated['parameters']);
                 $case = EngineeringCase::create([
-                    'case_code' => $caseCode,
+                    'case_code' => $this->generateUniqueCaseCode(),
                     'node_id' => $soilNode->id,
-                    'sensor_source_name' => $snapshot['sensor_source_name'],
-                    'sensor_synced_at' => $snapshot['sensor_synced_at'],
+                    'sensor_source_name' => $soilNode->area?->name
+                        ? "{$soilNode->name} – {$soilNode->area->name}" : $soilNode->name,
+                    'sensor_synced_at' => null,
                     'crop' => $validated['crop'],
                     'variety' => $validated['variety'] ?? null,
                     'growth_stage' => $validated['growth_stage'],
                     'location' => $validated['location'],
                     'case_date' => $validated['case_date'],
                     'status' => $validated['status'],
-                    'temperature' => $snapshot['temperature'],
+                    'temperature' => $values['temperature'],
                     'humidity' => null,
-                    'soil_moisture' => $snapshot['soil_moisture'],
-                    'ph' => $snapshot['ph'],
-                    'nitrogen' => $snapshot['nitrogen'],
-                    'phosphorus' => $snapshot['phosphorus'],
-                    'potassium' => $snapshot['potassium'],
-                    'salinity' => $snapshot['salinity'],
+                    'soil_moisture' => $values['moisture'],
+                    'ph' => $values['ph'],
+                    'ec' => $values['ec'],
+                    'nitrogen' => $values['nitrogen'],
+                    'phosphorus' => $values['phosphorus'],
+                    'potassium' => $values['potassium'],
+                    'salinity' => $values['salinity'],
                     'problem' => $validated['problem'],
                     'action' => $validated['action'],
                     'result' => $validated['result'],
@@ -274,22 +264,18 @@ class EngineeringMemoryController extends Controller
                     'photo' => $photoPath,
                 ]);
 
-                foreach ($validated['parameters'] as $paramRow) {
-                    /** @var Device $device */
-                    $device = $nodeDevicesById->get((int) $paramRow['device_id']);
-                    $reading = $device->latestReading;
-
+                foreach ($values as $key => $value) {
                     CaseParameter::create([
                         'engineering_case_id' => $case->id,
-                        'device_id' => $device->id,
-                        'device_name' => $device->name,
-                        'parameter' => $device->name,
-			'operator' => null,
+                        'device_id' => null,
+                        'device_name' => $this->manualParameterLabel($key),
+                        'parameter' => $key,
+                        'operator' => null,
                         'threshold_value' => null,
-                        'actual_value' => $reading?->value,
-                        'unit' => $device->unit,
+                        'actual_value' => $value,
+                        'unit' => null,
                         'condition' => null,
-                        'sensor_synced_at' => $reading?->received_at,
+                        'sensor_synced_at' => null,
                     ]);
                 }
             });
@@ -300,9 +286,8 @@ class EngineeringMemoryController extends Controller
             throw $e;
         }
 
-        return redirect()
-            ->route('engineering-memory.index')
-            ->with('success', 'Engineering Case berhasil disimpan beserta snapshot sensor.');
+        return redirect()->route('engineering-memory.index')
+            ->with('success', 'Engineering Case berhasil disimpan.');
     }
 
     /**
@@ -311,20 +296,11 @@ class EngineeringMemoryController extends Controller
     public function edit(EngineeringCase $engineeringCase)
     {
         $engineeringCase->load(['node.area', 'parameters.device']);
-
-        $nodeOptions = [];
-        if ($engineeringCase->node) {
-            $nodeOptions = $this->deduplicateNodeDevices($engineeringCase->node);
-        } else {
-            $firstSoil = $this->getSoilSensorNodes()->first();
-            if ($firstSoil) {
-                $nodeOptions = $this->deduplicateNodeDevices($firstSoil);
-            }
-        }
+        $soilNodes = $this->getSoilSensorNodesPayload();
 
         return view('pages.engineering-memory.edit', [
             'case' => $engineeringCase,
-            'nodeDeviceOptions' => $nodeOptions,
+            'soilNodes' => $soilNodes,
         ]);
     }
 
@@ -339,6 +315,7 @@ class EngineeringMemoryController extends Controller
             'growth_stage' => 'required|string|max:100',
             'location' => 'required|string|max:150',
             'case_date' => 'required|date',
+            'node_id' => 'required|integer|exists:nodes,id',
             'problem' => 'required|string|max:255',
             'action' => 'required|string',
             'result' => 'required|string',
@@ -347,26 +324,40 @@ class EngineeringMemoryController extends Controller
             'feedback' => 'nullable|string',
             'status' => 'required|in:Selesai,Berhasil,Dalam Analisis,Gagal',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png|max:5120',
-            'parameters' => 'required|array|min:1',
-            'parameters.*.id' => 'nullable|integer',
-            'parameters.*.device_id' => 'nullable|integer|exists:devices,id',
-
-
+            'parameters' => 'required|array',
+            'parameters.moisture' => 'required|numeric',
+            'parameters.ph' => 'required|numeric',
+            'parameters.ec' => 'required|numeric',
+            'parameters.nitrogen' => 'required|numeric',
+            'parameters.phosphorus' => 'required|numeric',
+            'parameters.potassium' => 'required|numeric',
+            'parameters.temperature' => 'required|numeric',
+            'parameters.salinity' => 'required|numeric',
         ], [
-            'parameters.required' => 'Minimal harus ada satu parameter kondisi case.',
-            'parameters.min' => 'Minimal harus ada satu parameter kondisi case.',
+            'node_id.required' => 'Sumber Soil Sensor wajib dipilih.',
+            'parameters.*.required' => 'Semua nilai parameter kondisi wajib diisi.',
+            'parameters.*.numeric' => 'Nilai parameter harus berupa angka.',
         ]);
 
-        $newPhotoPath = null;
-        if ($request->hasFile('photo')) {
-            $newPhotoPath = $request->file('photo')->store('engineering-cases', 'public');
+        $soilNode = Node::with('area')->findOrFail($validated['node_id']);
+        if ($this->isWeatherOrRainNode($soilNode)) {
+            throw ValidationException::withMessages([
+                'node_id' => 'Sumber data harus berupa Soil Sensor, bukan Weather Sensor.',
+            ]);
         }
 
+        $newPhotoPath = $request->hasFile('photo')
+            ? $request->file('photo')->store('engineering-cases', 'public') : null;
         $oldPhoto = $engineeringCase->photo;
 
         try {
-            DB::transaction(function () use ($validated, $engineeringCase, $newPhotoPath) {
-                $updateData = [
+            DB::transaction(function () use ($validated, $engineeringCase, $soilNode, $newPhotoPath) {
+                $values = $this->normalizeManualParameters($validated['parameters']);
+                $engineeringCase->update([
+                    'node_id' => $soilNode->id,
+                    'sensor_source_name' => $soilNode->area?->name
+                        ? "{$soilNode->name} – {$soilNode->area->name}" : $soilNode->name,
+                    'sensor_synced_at' => null,
                     'crop' => $validated['crop'],
                     'variety' => $validated['variety'] ?? null,
                     'growth_stage' => $validated['growth_stage'],
@@ -380,59 +371,32 @@ class EngineeringMemoryController extends Controller
                     'feedback' => $validated['feedback'] ?? null,
                     'performance' => $validated['performance'],
                     'status' => $validated['status'],
-                ];
+                    'temperature' => $values['temperature'],
+                    'soil_moisture' => $values['moisture'],
+                    'ph' => $values['ph'],
+                    'ec' => $values['ec'],
+                    'nitrogen' => $values['nitrogen'],
+                    'phosphorus' => $values['phosphorus'],
+                    'potassium' => $values['potassium'],
+                    'salinity' => $values['salinity'],
+                    ...($newPhotoPath !== null ? ['photo' => $newPhotoPath] : []),
+                ]);
 
-                if ($newPhotoPath !== null) {
-                    $updateData['photo'] = $newPhotoPath;
+                $engineeringCase->parameters()->delete();
+                foreach ($values as $key => $value) {
+                    CaseParameter::create([
+                        'engineering_case_id' => $engineeringCase->id,
+                        'device_id' => null,
+                        'device_name' => $this->manualParameterLabel($key),
+                        'parameter' => $key,
+                        'operator' => null,
+                        'threshold_value' => null,
+                        'actual_value' => $value,
+                        'unit' => null,
+                        'condition' => null,
+                        'sensor_synced_at' => null,
+                    ]);
                 }
-
-                // Snapshot awal (node_id, sensor_source_name, sensor_synced_at, dan kolom sensor) tidak diubah
-                $engineeringCase->update($updateData);
-
-                $existingParams = $engineeringCase->parameters()->get()->keyBy('id');
-                $keptIds = [];
-
-                $sourceDevicesById = collect();
-                if ($engineeringCase->node_id) {
-                    $node = Node::with('devices.latestReading')->find($engineeringCase->node_id);
-                    if ($node && !$this->isWeatherOrRainNode($node)) {
-                        $sourceDevicesById = $node->devices->keyBy('id');
-                    }
-                }
-
-                foreach ($validated['parameters'] as $row) {
-                    $paramId = !empty($row['id']) ? (int) $row['id'] : null;
-
-                    if ($paramId && $existingParams->has($paramId)) {
-    // Pertahankan snapshot awal (device_id, device_name, parameter, actual_value, unit, sensor_synced_at)
-    $existing = $existingParams->get($paramId);
-    $keptIds[] = $existing->id;
-} elseif (!empty($row['device_id'])) {
-
-                        $device = $sourceDevicesById->get((int) $row['device_id'])
-                            ?? Device::with('latestReading')->find((int) $row['device_id']);
-
-                        if ($device && (!$device->node || !$this->isWeatherOrRainNode($device->node))) {
-                            $reading = $device->latestReading;
-                            $created = CaseParameter::create([
-                                'engineering_case_id' => $engineeringCase->id,
-                                'device_id' => $device->id,
-                                'device_name' => $device->name,
-                                'parameter' => $device->name,
-                                'operator' => null,
-                                'threshold_value' => null,
-				'actual_value' => $reading?->value,
-                                'unit' => $device->unit,
-                                'sensor_synced_at' => $reading?->received_at,
-                            ]);
-                            $keptIds[] = $created->id;
-                        }
-                    }
-                }
-
-                $engineeringCase->parameters()
-                    ->whereNotIn('id', $keptIds)
-                    ->delete();
             });
         } catch (\Throwable $e) {
             if ($newPhotoPath && Storage::disk('public')->exists($newPhotoPath)) {
@@ -447,8 +411,7 @@ class EngineeringMemoryController extends Controller
             }
         }
 
-        return redirect()
-            ->route('engineering-memory.index')
+        return redirect()->route('engineering-memory.index')
             ->with('success', 'Engineering Case berhasil diperbarui.');
     }
 
@@ -593,6 +556,7 @@ class EngineeringMemoryController extends Controller
             'sensor_synced_at' => $latestAt,
             'soil_moisture' => null,
             'ph' => null,
+            'ec' => null,
             'nitrogen' => null,
             'phosphorus' => null,
             'potassium' => null,
@@ -612,6 +576,8 @@ class EngineeringMemoryController extends Controller
                 $snapshot['soil_moisture'] = $val;
             } elseif ($name === 'ph' || str_contains($name, 'soil ph') || str_contains($name, 'ph tanah')) {
                 $snapshot['ph'] = $val;
+            } elseif ($name === 'ec' || str_contains($name, 'electrical conductivity') || str_contains($name, 'conductivity')) {
+                $snapshot['ec'] = $val;
             } elseif (str_contains($name, 'nitrogen') || preg_match('/(^|[^a-z])n($|[^a-z])/', $name)) {
                 $snapshot['nitrogen'] = $val;
             } elseif (str_contains($name, 'phosphorus') || str_contains($name, 'fosfor') || preg_match('/(^|[^a-z])p($|[^a-z])/', $name)) {
@@ -626,6 +592,34 @@ class EngineeringMemoryController extends Controller
         }
 
         return $snapshot;
+    }
+
+    private function normalizeManualParameters(array $parameters): array
+    {
+        return [
+            'moisture' => (float) $parameters['moisture'],
+            'ph' => (float) $parameters['ph'],
+            'ec' => (float) $parameters['ec'],
+            'nitrogen' => (float) $parameters['nitrogen'],
+            'phosphorus' => (float) $parameters['phosphorus'],
+            'potassium' => (float) $parameters['potassium'],
+            'temperature' => (float) $parameters['temperature'],
+            'salinity' => (float) $parameters['salinity'],
+        ];
+    }
+
+    private function manualParameterLabel(string $key): string
+    {
+        return [
+            'moisture' => 'Moisture',
+            'ph' => 'pH',
+            'ec' => 'EC',
+            'nitrogen' => 'Nitrogen (N)',
+            'phosphorus' => 'Phosphorus (P)',
+            'potassium' => 'Potassium (K)',
+            'temperature' => 'Suhu Tanah',
+            'salinity' => 'Salinity',
+        ][$key] ?? $key;
     }
 
     private function peekNextCaseCode(): string
@@ -678,7 +672,7 @@ class EngineeringMemoryController extends Controller
 
         $snap = $this->buildNodeSnapshot($firstSoil);
         $hasNumeric = false;
-        foreach (['soil_moisture', 'ph', 'nitrogen', 'phosphorus', 'potassium', 'temperature', 'salinity'] as $k) {
+        foreach (['soil_moisture', 'ph', 'ec', 'nitrogen', 'phosphorus', 'potassium', 'temperature', 'salinity'] as $k) {
             if ($snap[$k] !== null) {
                 $hasNumeric = true;
                 break;
@@ -695,6 +689,7 @@ class EngineeringMemoryController extends Controller
             'growth_stage' => $case->growth_stage ? strtolower(trim($case->growth_stage)) : null,
             'soil_moisture' => $case->soil_moisture !== null ? (float) $case->soil_moisture : null,
             'ph' => $case->ph !== null ? (float) $case->ph : null,
+            'ec' => $case->ec !== null ? (float) $case->ec : null,
             'nitrogen' => $case->nitrogen !== null ? (float) $case->nitrogen : null,
             'phosphorus' => $case->phosphorus !== null ? (float) $case->phosphorus : null,
             'potassium' => $case->potassium !== null ? (float) $case->potassium : null,
@@ -705,18 +700,22 @@ class EngineeringMemoryController extends Controller
 
     private function calculateSnapshotSimilarity(array $target, EngineeringCase $candidate): ?int
     {
+        // Bobot awal CBR: total 100%. Bobot ini perlu dievaluasi melalui pengujian penelitian.
         $weights = [
-            'crop' => 0.20,
+            'crop' => 0.15,
             'growth_stage' => 0.10,
-            'soil_moisture' => 0.20,
-            'ph' => 0.15,
+            'soil_moisture' => 0.15,
+            'ph' => 0.10,
+            'ec' => 0.10,
             'nitrogen' => 0.10,
-            'phosphorus' => 0.075,
-            'potassium' => 0.075,
+            'phosphorus' => 0.10,
+            'potassium' => 0.10,
             'temperature' => 0.05,
             'salinity' => 0.05,
         ];
 
+        // Rentang normalisasi yang sudah digunakan pada parameter terkait.
+        // EC menggunakan selisih relatif agar tidak menetapkan rentang teknis tanpa data/referensi.
         $ranges = [
             'soil_moisture' => 100.0,
             'ph' => 7.0,
@@ -739,7 +738,14 @@ class EngineeringMemoryController extends Controller
                 continue;
             }
 
-            if (isset($ranges[$key])) {
+            if ($key === 'ec') {
+                $a = (float) $tVal;
+                $b = (float) $cVal;
+                $denominator = max(abs($a), abs($b));
+                $sim = $denominator > 0.0
+                    ? max(0.0, 1.0 - (abs($a - $b) / $denominator))
+                    : 1.0;
+            } elseif (isset($ranges[$key])) {
                 $sim = max(0.0, 1.0 - (abs((float) $tVal - (float) $cVal) / $ranges[$key]));
             } else {
                 $sim = strtolower(trim((string) $tVal)) === strtolower(trim((string) $cVal)) ? 1.0 : 0.0;
